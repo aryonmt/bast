@@ -29,12 +29,21 @@ class Answer(BaseModel):
     items: list[Item]
 
 
-def provider(handler: Callable[[httpx.Request], httpx.Response]) -> GeminiProvider:
+def provider(
+    handler: Callable[[httpx.Request], httpx.Response],
+    waits: list[float] | None = None,
+) -> GeminiProvider:
     client = httpx.Client(
         base_url="https://gemini.test/v1beta",
         transport=httpx.MockTransport(handler),
     )
-    return GeminiProvider(api_key=FAKE_KEY, model="model-x", client=client)
+    recorded = waits if waits is not None else []
+    return GeminiProvider(
+        api_key=FAKE_KEY,
+        model="model-x",
+        client=client,
+        sleep=recorded.append,
+    )
 
 
 def request() -> LlmRequest[Answer]:
@@ -118,3 +127,33 @@ def test_answer_without_candidates_raises_invalid_output() -> None:
 
     with pytest.raises(LlmOutputInvalidError):
         provider(handler).generate_structured(request())
+
+
+def test_rate_limit_is_retried_after_the_advised_wait() -> None:
+    calls: list[int] = []
+    waits: list[float] = []
+
+    def handler(req: httpx.Request) -> httpx.Response:
+        calls.append(1)
+        if len(calls) == 1:
+            return httpx.Response(429, headers={"retry-after": "7"})
+        return httpx.Response(200, json=ok_body('{"items": []}'))
+
+    response = provider(handler, waits).generate_structured(request())
+    assert response.parsed == Answer(items=[])
+    assert len(calls) == 2
+    assert waits == [7.0]
+
+
+def test_rate_limit_gives_up_after_bounded_retries_and_caps_the_wait() -> None:
+    calls: list[int] = []
+    waits: list[float] = []
+
+    def handler(req: httpx.Request) -> httpx.Response:
+        calls.append(1)
+        return httpx.Response(429, headers={"retry-after": "9999"})
+
+    with pytest.raises(LlmUnavailableError):
+        provider(handler, waits).generate_structured(request())
+    assert len(calls) == 3
+    assert waits == [60.0, 60.0]
