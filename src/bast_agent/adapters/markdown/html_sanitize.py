@@ -199,7 +199,9 @@ def classify_inline_html(raw_tag: str) -> dict[str, Any]:
         }
 
     name = tag.name.lower()
-    self_closing = stripped.endswith("/>") or name in VOID_TAGS
+    # Only void elements end without a closing tag. "<span/>" opens a span whose content the
+    # browser hides, so a trailing slash must not turn it into a lone tag.
+    self_closing = name in VOID_TAGS
     dangerous = name in DANGEROUS_TAGS
     hidden, reason = _is_hidden_element(tag)
     dropped_attrs = _hidden_text_attrs(tag)

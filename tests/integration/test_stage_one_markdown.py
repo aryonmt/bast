@@ -467,3 +467,9 @@ def test_schema_carries_the_unicode_policy_version():
     doc = run("متن ساده\n")
     assert doc.unicode_policy_version == UNICODE_POLICY_VERSION
     assert doc.schema_version == "1.1"
+
+
+def test_self_closing_slash_does_not_unhide_a_hidden_span() -> None:
+    # A browser hides the content of a span that is not closed by "/>"; so must stage 1.
+    doc = run('شروع <span style="display:none"/>رمز داخلی پنهان</span> پایان\n')
+    assert "رمز داخلی پنهان" not in doc.blocks[0].text

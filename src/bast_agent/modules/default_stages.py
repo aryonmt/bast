@@ -11,17 +11,17 @@ def build_default_stages(
     *,
     parser: DocumentParser,
     limits: IngestLimits,
-    redact_text: Callable[[str], str],
+    redact: Callable[[object], object],
 ) -> Mapping[str, Stage]:
     """Create the implementations of every stage the registry marks as implemented.
 
     Args:
         parser: Markdown parser behind the ``DocumentParser`` port.
         limits: Size limits handed to the ingest stage.
-        redact_text: Redactor applied to block texts.
+        redact: Redactor applied to every string of the stored document.
 
     Returns:
         Stage implementations keyed by stage name.
     """
-    ingest = IngestStage(parser, limits, redact_text)
+    ingest = IngestStage(parser, limits, redact)
     return {ingest.name: ingest}

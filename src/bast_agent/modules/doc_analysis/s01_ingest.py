@@ -10,7 +10,7 @@ from dataclasses import dataclass
 
 from pydantic import JsonValue
 
-from bast_agent.domain.blocks import Block, DocumentBlocks, HeadingRef, TableContext
+from bast_agent.domain.blocks import DocumentBlocks
 from bast_agent.domain.request import RunRequest
 from bast_agent.domain.run import StageResult
 from bast_agent.domain.unicode_policy import UNICODE_POLICY_VERSION
@@ -39,7 +39,7 @@ class IngestStage:
     Args:
         parser: Markdown parser behind the ``DocumentParser`` port.
         limits: Document and block size limits.
-        redact_text: Removes known secrets from a text (the runner's redactor).
+        redact: Removes known secrets from any JSON-like value (the kernel redactor).
     """
 
     name = STAGE_NAME
@@ -48,12 +48,12 @@ class IngestStage:
         self,
         parser: DocumentParser,
         limits: IngestLimits,
-        redact_text: Callable[[str], str],
+        redact: Callable[[object], object],
     ) -> None:
         """Store the collaborators."""
         self._parser = parser
         self._limits = limits
-        self._redact = redact_text
+        self._redact = redact
 
     def run(self, request: RunRequest, ctx: StageContext) -> StageResult:
         """Validate the document, parse it, redact it and store ``blocks.json``.
@@ -85,10 +85,10 @@ class IngestStage:
             document_bytes=len(raw),
             leading_bom_removed=has_bom,
             unicode_policy_version=UNICODE_POLICY_VERSION,
-            blocks=[self._redact_block(block) for block in blocks],
+            blocks=blocks,
             document_sanitization_events=doc_events,
         )
-        ref = ctx.write_json(BLOCKS_ARTIFACT, document)
+        ref = ctx.write_json(BLOCKS_ARTIFACT, self._redact_document(document))
         return StageResult(
             stage=STAGE_NAME,
             artifacts=(ref,),
@@ -105,37 +105,10 @@ class IngestStage:
             raise DocumentTooLargeError(len(raw), self._limits.max_document_bytes)
         return raw
 
-    def _redact_block(self, block: Block) -> Block:
-        heading_path = tuple(
-            HeadingRef(level=h.level, text=self._redact(h.text), block_id=h.block_id)
-            for h in block.heading_path
-        )
-        list_context = block.list_context
-        if list_context is not None:
-            list_context = list_context.model_copy(
-                update={"ancestor_texts": [self._redact(t) for t in list_context.ancestor_texts]}
-            )
-        table_context = block.table_context
-        if table_context is not None:
-            table_context = _redact_table(table_context, self._redact)
-        return block.model_copy(
-            update={
-                "text": self._redact(block.text),
-                "heading_path": list(heading_path),
-                "list_context": list_context,
-                "table_context": table_context,
-            }
-        )
-
-
-def _redact_table(table: TableContext, redact: Callable[[str], str]) -> TableContext:
-    cells = [cell.model_copy(update={"text": redact(cell.text)}) for cell in table.cells]
-    return table.model_copy(
-        update={
-            "cells": cells,
-            "cell_by_header": {name: redact(text) for name, text in table.cell_by_header.items()},
-        }
-    )
+    def _redact_document(self, document: DocumentBlocks) -> DocumentBlocks:
+        """Redact every string of the stored document: texts, headers, event details."""
+        dumped = self._redact(document.model_dump(mode="json"))
+        return DocumentBlocks.model_validate(_redact_keys(dumped, self._redact))
 
 
 def _summary(document: DocumentBlocks) -> dict[str, JsonValue]:
@@ -147,3 +120,15 @@ def _summary(document: DocumentBlocks) -> dict[str, JsonValue]:
         "unicode_warnings": sum(len(block.unicode_warnings) for block in document.blocks),
         "oversized_blocks": sum(1 for block in document.blocks if block.oversized),
     }
+
+
+def _redact_keys(value: object, redact: Callable[[object], object]) -> object:
+    """Redact mapping keys as well as values: a header name can carry a secret too."""
+    if isinstance(value, dict):
+        return {
+            (str(redact(key)) if isinstance(key, str) else key): _redact_keys(item, redact)
+            for key, item in value.items()
+        }
+    if isinstance(value, list):
+        return [_redact_keys(item, redact) for item in value]
+    return value

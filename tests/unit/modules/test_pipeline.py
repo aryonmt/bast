@@ -129,7 +129,7 @@ def test_a_failing_sink_surfaces_its_error(store, clock, ids, run_request):
     stages = build_default_stages(
         parser=MarkdownDocumentParser(),
         limits=IngestLimits(max_document_bytes=2_000_000, max_block_bytes=6_000),
-        redact_text=lambda text: text,
+        redact=lambda value: value,
     )
     runner = PipelineRunner(stages, deps)
     with pytest.raises(OSError, match="sink is broken"):

@@ -78,7 +78,7 @@ def make_runner(
         stages = build_default_stages(
             parser=MarkdownDocumentParser(),
             limits=IngestLimits(max_document_bytes=max_document_bytes, max_block_bytes=6_000),
-            redact_text=lambda text: text,
+            redact=lambda value: value,
         )
         return PipelineRunner(stages, deps)
 

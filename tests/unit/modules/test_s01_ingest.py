@@ -35,7 +35,7 @@ def stage(
     return IngestStage(
         MarkdownDocumentParser(),
         limits,
-        redact_text=lambda text: str(redact(text)),
+        redact=redact,
     )
 
 
@@ -96,3 +96,11 @@ def test_leading_byte_order_mark_is_removed_and_recorded(store: InMemoryRunStore
     document = stored(store)
     assert document.leading_bom_removed is True
     assert document.blocks[0].text == "A"
+
+
+def test_secret_in_table_header_and_event_detail_is_redacted(store: InMemoryRunStore) -> None:
+    markdown = f"| {SECRET} | b |\n| --- | --- |\n| 1 | 2 |\n\n[{SECRET}]: https://example.com\n"
+    run(markdown, store)
+    dumped = json.dumps(stored(store).model_dump(mode="json"), ensure_ascii=False)
+    assert SECRET not in dumped
+    assert REDACTED in dumped

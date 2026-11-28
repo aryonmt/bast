@@ -83,13 +83,9 @@ def build_runner(runtime: Runtime) -> PipelineRunner:
             max_document_bytes=runtime.settings.max_document_bytes,
             max_block_bytes=runtime.settings.max_block_bytes,
         ),
-        redact_text=_redact_text,
+        redact=redact,
     )
     return PipelineRunner(stages, deps)
-
-
-def _redact_text(text: str) -> str:
-    return str(redact(text))
 
 
 def code_version() -> str:

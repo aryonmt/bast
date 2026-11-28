@@ -31,7 +31,7 @@ def stage_one(
     stage = IngestStage(
         MarkdownDocumentParser(),
         IngestLimits(max_document_bytes=max_document_bytes, max_block_bytes=max_block_bytes),
-        redact_text=lambda text: text,
+        redact=lambda value: value,
     )
     request = RunRequest(document=DocumentInput(doc_id="doc", version="1", markdown=markdown))
     stage.run(request, StageContext(run_id=RUN_ID, store=store))
