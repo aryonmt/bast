@@ -15,7 +15,7 @@ if TYPE_CHECKING:
     from bast_agent.domain.business_model import SectionExtractionPayload
     from bast_agent.modules.doc_analysis.chunking import ExtractionBatch
 
-PROMPT_VERSION = "1.0"
+PROMPT_VERSION = "1.1"
 
 _COMMON_RULES = """\
 Rules that apply to both passes:
@@ -103,28 +103,34 @@ content. Keep the prefixed ids so that references stay valid.
 
 
 def _neutralize(text: str) -> str:
-    """Make text unable to open or close a data tag.
+    """Replace ``<`` with the full-width character U+FF1C, which cannot open a tag.
 
-    Every ``<`` becomes the JSON escape ``\u003c``. Inside a JSON string that decodes to ``<``, so
-    the model reads the same content, but no literal ``</block>`` or ``</section_output>`` can
-    appear in the wrapped data.
+    No escape sequence or entity is introduced, so nothing in the wrapped data can be decoded
+    back into a tag. The text stays readable for the model.
 
     Args:
         text: Document text or serialized model output.
 
     Returns:
-        The text with ``<`` neutralized.
+        The text with ``<`` replaced.
     """
-    return text.replace("<", "\\u003c")
+    return text.replace("<", "\uff1c")
 
 
 def _attribute(text: str) -> str:
-    """Neutralize text placed inside a double-quoted attribute value.
+    """Make text safe inside a double-quoted attribute value.
 
-    Line breaks and other whitespace are collapsed; quotes, ``<`` and ``>`` are escaped.
+    Whitespace is collapsed. Double quotes become U+FF02 and ``>`` becomes U+FF1E; ``<`` is
+    replaced as in ``_neutralize``. No entity is introduced.
+
+    Args:
+        text: The attribute value.
+
+    Returns:
+        The inert attribute text.
     """
     flat = " ".join(text.split())
-    return _neutralize(flat).replace('"', "&quot;").replace(">", "&gt;")
+    return _neutralize(flat).replace('"', "\uff02").replace(">", "\uff1e")
 
 
 def build_pass1_user_prompt(batch: ExtractionBatch) -> str:
