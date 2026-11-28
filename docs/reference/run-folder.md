@@ -15,7 +15,7 @@
 | فایل `document.md` | `PipelineRunner` | متن سند با رمزهای شناخته‌شده‌ی پاک‌شده |
 | فایل `status.json` | `PipelineRunner` | `state`، `stage`، `stage_outcomes`، `error_code` |
 | فایل `trace.jsonl` | `PipelineRunner` از طریق `Tracer` | رویدادهای اجرا ([tracing.md](../tracing.md)) |
-| فایل `blocks.json` | مرحله‌ی 1 `s01_ingest` | بندهای شماره‌دار سند |
+| فایل `blocks.json` | مرحله‌ی 1 `s01_ingest` | بندهای شماره‌دار سند با بازه‌های بایتی و زمینه؛ شرح در [ingest.md](../ingest.md) |
 
 ## فایل‌های آینده
 

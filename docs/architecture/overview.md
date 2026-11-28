@@ -21,10 +21,10 @@ flowchart TD
 | بسته | مسئولیت | می‌تواند import کند |
 |---|---|---|
 | بسته‌ی `kernel` | شناسه، هش، خطاها، پاک‌سازی رمز، مدل رویداد | فقط stdlib و pydantic |
-| بسته‌ی `domain` | مدل‌های داده: بلوک، درخواست، وضعیت اجرا، ارجاع artifact | `kernel` و pydantic |
-| بسته‌ی `ports` | رابط‌های `Protocol`: `RunStore`، `TraceSink`، `Clock`، `IdSource` | `domain` و `kernel` |
+| بسته‌ی `domain` | مدل‌های داده: بلوک، درخواست، وضعیت اجرا، ارجاع artifact؛ سیاست یونیکد | `kernel` و pydantic |
+| بسته‌ی `ports` | رابط‌های `Protocol`: `RunStore`، `TraceSink`، `DocumentParser`، `Clock`، `IdSource` | `domain` و `kernel` |
 | بسته‌ی `modules` | مرحله‌ها، `PipelineRunner`، `Tracer`، registry | `ports`، `domain`، `kernel` |
-| بسته‌ی `adapters` | پیاده‌سازی واقعی: نوشتن اتمیک، `FsRunStore`، `JsonlSink`، ساعت و تصادف سیستم | `ports`، `domain`، `kernel` |
+| بسته‌ی `adapters` | پیاده‌سازی واقعی: نوشتن اتمیک، `FsRunStore`، `JsonlSink`، پارسر Markdown (`adapters/markdown`)، ساعت و تصادف سیستم | `ports`، `domain`، `kernel` و کتابخانه‌های پارس |
 | بسته‌ی `entrypoints` | دستور `bast`، API، `Settings`، `bootstrap` | همه‌ی لایه‌ها |
 
 ## مرحله‌ها
@@ -33,7 +33,7 @@ flowchart TD
 
 | مرحله | کار | وضعیت |
 |---|---|---|
-| مرحله‌ی 1 `s01_ingest` | خواندن سند و شماره‌زدن بندها | اسکلت ساده؛ پارسر واقعی T03 هنوز به `src` منتقل نشده |
+| مرحله‌ی 1 `s01_ingest` | خواندن سند و شماره‌زدن بندها | پیاده؛ شرح در [ingest.md](../ingest.md) |
 | مرحله‌های 2 تا 5 | مدل کسب‌وکار، چک ساختاری، داور معنایی، ماتریس مجوز | ثبت‌شده، پیاده‌نشده |
 | مرحله‌های 6 و 7 | نقشه‌ی سامانه، هدف‌های تست | ثبت‌شده، پیاده‌نشده |
 | مرحله‌ی 8 | عامل تست‌کننده | ثبت‌شده، پیاده‌نشده |

@@ -32,4 +32,5 @@ uv run coverage combine && uv run coverage report
 - دوبل‌های `FakeClock` و `FakeIdSource` در `tests/fakes/time_and_ids.py` زمان و شناسه‌ی قطعی می‌دهند.
 - دوبل `InMemoryRunStore` در `tests/fakes/run_store.py` جای `FsRunStore` را در آزمون‌ها می‌گیرد؛ قرارداد `RunStore` هر دو را با هم می‌سنجد.
 - دوبل‌های `InMemoryTraceSink` و `FailingSink` در `tests/fakes/trace_sink.py` رویدادها را ضبط یا خطا می‌دهند.
+- تابع `stage_one` در `tests/fakes/ingest.py` مرحله‌ی ۱ را با پارسر واقعی روی متن اجرا می‌کند و `blocks.json` را برمی‌گرداند؛ نمونه‌های سند در `tests/fixtures/md-samples/` هستند.
 - هر آزمون در یک پوشه‌ی موقت شروع می‌شود و بدون متغیر `BAST_*` (`tests/conftest.py`).
