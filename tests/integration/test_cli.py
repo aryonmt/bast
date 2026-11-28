@@ -4,6 +4,7 @@ import pytest
 
 from bast_agent.entrypoints.cli import main
 from bast_agent.entrypoints.demo_document import DEMO_DOCUMENT
+from tests.fakes.llm import ScriptedLlm
 from tests.fakes.time_and_ids import FakeClock, FakeIdSource
 
 pytestmark = pytest.mark.integration
@@ -12,7 +13,7 @@ RUN_ID = "20261125T101500Z-000001"
 
 
 def run(*argv: str) -> int:
-    return main(list(argv), clock=FakeClock(), ids=FakeIdSource())
+    return main(list(argv), clock=FakeClock(), ids=FakeIdSource(), llm=ScriptedLlm())
 
 
 def test_run_demo_with_the_built_in_sample_completes_and_writes_the_folder(tmp_path, capsys):
@@ -60,3 +61,14 @@ def test_unknown_command_is_a_usage_error(capsys):
     with pytest.raises(SystemExit) as exc:
         run("trace", "show", RUN_ID)
     assert exc.value.code == 2
+
+
+def test_run_demo_without_a_gemini_key_fails_clearly(tmp_path, monkeypatch, capsys):
+    monkeypatch.setenv("BAST_GEMINI_API_KEY", "")
+    code = main(
+        ["--runs-root", str(tmp_path / "runs"), "run-demo"],
+        clock=FakeClock(),
+        ids=FakeIdSource(),
+    )
+    assert code == 1
+    assert "BAST_GEMINI_API_KEY" in capsys.readouterr().err

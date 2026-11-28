@@ -8,18 +8,21 @@ import importlib.metadata
 from collections.abc import Callable
 from dataclasses import dataclass
 
+from bast_agent.adapters.llm.gemini import GeminiProvider
 from bast_agent.adapters.markdown.parser import MarkdownDocumentParser
 from bast_agent.adapters.observability.jsonl_sink import JsonlSink
 from bast_agent.adapters.storage.fs_run_store import FsRunStore
 from bast_agent.adapters.system import SecureIdSource, SystemClock
 from bast_agent.domain.run import RunConfig
 from bast_agent.entrypoints.settings import Settings
+from bast_agent.kernel.errors import PipelineConfigurationError
 from bast_agent.kernel.redaction import redact
 from bast_agent.modules.default_stages import build_default_stages
 from bast_agent.modules.doc_analysis.s01_ingest import IngestLimits
 from bast_agent.modules.pipeline import PipelineRunner, RunnerDeps
 from bast_agent.ports.clock import Clock
 from bast_agent.ports.id_source import IdSource
+from bast_agent.ports.llm_provider import LlmProvider
 
 TRACE_ARTIFACT = "trace.jsonl"
 
@@ -55,11 +58,16 @@ def build_runtime(
     )
 
 
-def build_runner(runtime: Runtime) -> PipelineRunner:
+def build_runner(runtime: Runtime, llm: LlmProvider | None = None) -> PipelineRunner:
     """Assemble the pipeline runner for ``runtime``.
 
     Args:
         runtime: Shared objects.
+        llm: Model A provider; defaults to Gemini with the key from the settings. Tests pass a
+            scripted provider here, so they run without a key and without network.
+
+    Raises:
+        PipelineConfigurationError: If no ``llm`` is given and no Gemini key is configured.
 
     Returns:
         A runner whose every run writes ``trace.jsonl`` into the run folder.
@@ -87,8 +95,18 @@ def build_runner(runtime: Runtime) -> PipelineRunner:
             max_block_bytes=runtime.settings.max_block_bytes,
         ),
         redact=_redactor(runtime.settings),
+        llm=llm or _gemini_provider(runtime.settings),
     )
     return PipelineRunner(stages, deps)
+
+
+def _gemini_provider(settings: Settings) -> GeminiProvider:
+    if settings.gemini_api_key is None or not settings.gemini_api_key.get_secret_value():
+        msg = "BAST_GEMINI_API_KEY is not set in .env: stage s02_extract needs Model A"
+        raise PipelineConfigurationError(msg)
+    return GeminiProvider(
+        api_key=settings.gemini_api_key.get_secret_value(), model=settings.gemini_model
+    )
 
 
 def _redactor(settings: Settings) -> Callable[[object], object]:

@@ -9,6 +9,7 @@ from pathlib import Path
 import pytest
 
 from bast_agent.entrypoints.cli import main
+from tests.fakes.llm import ScriptedLlm
 from tests.fakes.time_and_ids import FakeClock, FakeIdSource
 
 pytestmark = pytest.mark.e2e
@@ -20,7 +21,15 @@ RUN_ID = "20261125T101500Z-000001"
 @pytest.fixture
 def run_folder(tmp_path: Path) -> Path:
     runs = tmp_path / "runs"
-    assert main(["--runs-root", str(runs), "run-demo"], clock=FakeClock(), ids=FakeIdSource()) == 0
+    assert (
+        main(
+            ["--runs-root", str(runs), "run-demo"],
+            clock=FakeClock(),
+            ids=FakeIdSource(),
+            llm=ScriptedLlm(),
+        )
+        == 0
+    )
     return runs / RUN_ID
 
 
@@ -36,6 +45,6 @@ def test_every_stage_has_exactly_one_terminal_event(run_folder: Path) -> None:
     events = [line.split('"event":"')[1].split('"')[0] for line in lines]
     assert events[0] == "run.started"
     assert events[-1] == "run.completed"
-    assert events.count("stage.started") == 1
-    assert events.count("stage.completed") == 1
-    assert events.count("stage.skipped") == 9
+    assert events.count("stage.started") == 2
+    assert events.count("stage.completed") == 2
+    assert events.count("stage.skipped") == 8

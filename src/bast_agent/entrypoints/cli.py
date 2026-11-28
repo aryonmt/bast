@@ -22,6 +22,7 @@ from bast_agent.entrypoints.settings import Settings
 from bast_agent.kernel.errors import BastError, DocumentInvalidEncodingError
 from bast_agent.ports.clock import Clock
 from bast_agent.ports.id_source import IdSource
+from bast_agent.ports.llm_provider import LlmProvider
 
 EXIT_OK = 0
 EXIT_FAILED = 1
@@ -51,6 +52,7 @@ def main(
     *,
     clock: Clock | None = None,
     ids: IdSource | None = None,
+    llm: LlmProvider | None = None,
 ) -> int:
     """Entry point of the ``bast`` script.
 
@@ -58,6 +60,7 @@ def main(
         argv: Arguments without the program name (defaults to ``sys.argv[1:]``).
         clock: Replacement clock, for tests.
         ids: Replacement id source, for tests.
+        llm: Replacement Model A provider, for tests (default: Gemini from the settings).
 
     Returns:
         The process exit code.
@@ -66,7 +69,7 @@ def main(
     args = build_parser().parse_args(argv)
     settings = Settings(runs_root=args.runs_root) if args.runs_root else Settings()
     runtime = build_runtime(settings, clock=clock, ids=ids)
-    return _run_demo(runtime, args.document)
+    return _run_demo(runtime, args.document, llm)
 
 
 def _use_utf8_streams() -> None:
@@ -92,9 +95,9 @@ def _read_document(document: Path | None) -> str:
         raise DocumentInvalidEncodingError(msg) from exc
 
 
-def _run_demo(runtime: Runtime, document: Path | None) -> int:
-    runner = build_runner(runtime)
+def _run_demo(runtime: Runtime, document: Path | None, llm: LlmProvider | None) -> int:
     try:
+        runner = build_runner(runtime, llm)
         markdown = _read_document(document)
         request = RunRequest(document=DocumentInput(doc_id="demo", version="1", markdown=markdown))
         status = runner.run(request)

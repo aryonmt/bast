@@ -12,11 +12,11 @@ def test_stage_names_are_unique_and_numbered_in_order():
     assert [spec.number for spec in ALL_STAGES] == list(range(1, 11))
 
 
-def test_only_ingest_is_implemented_for_now():
+def test_ingest_and_extraction_are_implemented_for_now():
     implemented = [spec.name for spec in ALL_STAGES if spec.implemented]
-    assert implemented == ["s01_ingest"]
+    assert implemented == ["s01_ingest", "s02_extract"]
 
 
 def test_skip_reason_names_the_pending_tasks():
-    extract = next(spec for spec in ALL_STAGES if spec.name == "s02_extract")
-    assert extract.skip_reason == "not_implemented: tasks T04,T05 pending"
+    structural = next(spec for spec in ALL_STAGES if spec.name == "s03_structural_check")
+    assert structural.skip_reason == "not_implemented: tasks T05,T06 pending"

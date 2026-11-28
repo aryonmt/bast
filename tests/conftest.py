@@ -16,6 +16,7 @@ from bast_agent.modules.default_stages import build_default_stages
 from bast_agent.modules.doc_analysis.s01_ingest import IngestLimits
 from bast_agent.modules.pipeline import PipelineRunner, RunnerDeps
 from bast_agent.ports.trace import TraceSink
+from tests.fakes.llm import ScriptedLlm
 from tests.fakes.run_store import InMemoryRunStore
 from tests.fakes.time_and_ids import FakeClock, FakeIdSource
 from tests.fakes.trace_sink import InMemoryTraceSink
@@ -79,6 +80,7 @@ def make_runner(
             parser=MarkdownDocumentParser(),
             limits=IngestLimits(max_document_bytes=max_document_bytes, max_block_bytes=6_000),
             redact=lambda value: value,
+            llm=ScriptedLlm(),
         )
         return PipelineRunner(stages, deps)
 

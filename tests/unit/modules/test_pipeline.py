@@ -18,6 +18,7 @@ from bast_agent.modules.doc_analysis.s01_ingest import IngestLimits
 from bast_agent.modules.pipeline import PipelineRunner, RunnerDeps
 from bast_agent.modules.registry import STAGE_NAMES
 from bast_agent.modules.stage import StageContext
+from tests.fakes.llm import ScriptedLlm
 from tests.fakes.trace_sink import FailingSink
 
 pytestmark = pytest.mark.unit
@@ -44,14 +45,24 @@ def test_successful_run_writes_its_files_and_one_event_per_stage(
 
     assert status.state is RunState.COMPLETED
     assert status.stage_outcomes["s01_ingest"] is StageOutcome.OK
-    assert all(status.stage_outcomes[n] is StageOutcome.SKIPPED for n in STAGE_NAMES[1:])
+    assert status.stage_outcomes["s02_extract"] is StageOutcome.OK
+    assert all(status.stage_outcomes[n] is StageOutcome.SKIPPED for n in STAGE_NAMES[2:])
     written = {name for (run, name) in store.files if run == RUN_ID}
-    assert written == {"manifest.json", "request.json", "document.md", "blocks.json", "status.json"}
+    assert written == {
+        "manifest.json",
+        "request.json",
+        "document.md",
+        "blocks.json",
+        "model.raw.json",
+        "model.json",
+        "model_report.md",
+        "status.json",
+    }
 
     names = [e.event for e in sink.events]
     assert names[0] is EventName.RUN_STARTED
     assert names[-1] is EventName.RUN_COMPLETED
-    assert names.count(EventName.STAGE_SKIPPED) == len(STAGE_NAMES) - 1
+    assert names.count(EventName.STAGE_SKIPPED) == len(STAGE_NAMES) - 2
     completed = next(e for e in sink.events if e.event is EventName.STAGE_COMPLETED)
     assert completed.stage == "s01_ingest"
     assert completed.data["artifacts"] == ["blocks.json"]
@@ -60,7 +71,7 @@ def test_successful_run_writes_its_files_and_one_event_per_stage(
 def test_skipped_stages_say_why_they_were_not_run(make_runner, sink, run_request):
     make_runner().run(run_request, run_id=RUN_ID)
     skipped = [e for e in sink.events if e.event is EventName.STAGE_SKIPPED]
-    assert skipped[0].stage == "s02_extract"
+    assert skipped[0].stage == "s03_structural_check"
     assert str(skipped[0].data["reason"]).startswith("not_implemented:")
 
 
@@ -100,7 +111,13 @@ def test_failing_stage_is_traced_and_later_stages_are_skipped_with_the_cause(
 
 def test_keyboard_interrupt_cancels_the_run_and_is_re_raised(store, sink, clock, ids):
     deps = RunnerDeps(store=store, clock=clock, ids=ids, sink_factory=lambda _rid: sink)
-    runner = PipelineRunner({"s01_ingest": CancellingStage()}, deps)
+    default = build_default_stages(
+        parser=MarkdownDocumentParser(),
+        limits=IngestLimits(max_document_bytes=2_000_000, max_block_bytes=6_000),
+        redact=lambda value: value,
+        llm=ScriptedLlm(),
+    )
+    runner = PipelineRunner({**default, "s01_ingest": CancellingStage()}, deps)
     with pytest.raises(KeyboardInterrupt):
         runner.run(request_with("# A\n\ntext\n"), run_id=RUN_ID)
     status = json.loads(store.read_text(RUN_ID, "status.json"))
@@ -130,6 +147,7 @@ def test_a_failing_sink_surfaces_its_error(store, clock, ids, run_request):
         parser=MarkdownDocumentParser(),
         limits=IngestLimits(max_document_bytes=2_000_000, max_block_bytes=6_000),
         redact=lambda value: value,
+        llm=ScriptedLlm(),
     )
     runner = PipelineRunner(stages, deps)
     with pytest.raises(OSError, match="sink is broken"):

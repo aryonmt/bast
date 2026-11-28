@@ -35,7 +35,14 @@ ALL_STAGES: tuple[StageSpec, ...] = (
         ("T03",),
         implemented=True,
     ),
-    StageSpec(2, "s02_extract", "doc_analysis", "Extract the business model", ("T04", "T05")),
+    StageSpec(
+        2,
+        "s02_extract",
+        "doc_analysis",
+        "Extract the business model",
+        ("T04", "T05"),
+        implemented=True,
+    ),
     StageSpec(
         3, "s03_structural_check", "doc_analysis", "Structural check and coverage", ("T05", "T06")
     ),
