@@ -7,12 +7,15 @@ assembles the pipeline with a sink that writes each run's ``trace.jsonl``.
 import importlib.metadata
 from dataclasses import dataclass
 
+from bast_agent.adapters.markdown.parser import MarkdownDocumentParser
 from bast_agent.adapters.observability.jsonl_sink import JsonlSink
 from bast_agent.adapters.storage.fs_run_store import FsRunStore
 from bast_agent.adapters.system import SecureIdSource, SystemClock
 from bast_agent.domain.run import RunConfig
 from bast_agent.entrypoints.settings import Settings
+from bast_agent.kernel.redaction import redact
 from bast_agent.modules.default_stages import build_default_stages
+from bast_agent.modules.doc_analysis.s01_ingest import IngestLimits
 from bast_agent.modules.pipeline import PipelineRunner, RunnerDeps
 from bast_agent.ports.clock import Clock
 from bast_agent.ports.id_source import IdSource
@@ -74,8 +77,19 @@ def build_runner(runtime: Runtime) -> PipelineRunner:
             settings=runtime.settings.model_dump(mode="json", exclude={"runs_root"}),
         ),
     )
-    stages = build_default_stages(max_document_bytes=runtime.settings.max_document_bytes)
+    stages = build_default_stages(
+        parser=MarkdownDocumentParser(),
+        limits=IngestLimits(
+            max_document_bytes=runtime.settings.max_document_bytes,
+            max_block_bytes=runtime.settings.max_block_bytes,
+        ),
+        redact_text=_redact_text,
+    )
     return PipelineRunner(stages, deps)
+
+
+def _redact_text(text: str) -> str:
+    return str(redact(text))
 
 
 def code_version() -> str:

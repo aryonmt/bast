@@ -4,7 +4,8 @@ import json
 
 import pytest
 
-from bast_agent.domain.blocks import DocumentInput, RunRequest
+from bast_agent.adapters.markdown.parser import MarkdownDocumentParser
+from bast_agent.domain.request import DocumentInput, RunRequest
 from bast_agent.domain.run import RunState, StageOutcome, StageResult
 from bast_agent.kernel.errors import (
     DocumentEmptyError,
@@ -13,6 +14,7 @@ from bast_agent.kernel.errors import (
 )
 from bast_agent.kernel.trace_events import EventName
 from bast_agent.modules.default_stages import build_default_stages
+from bast_agent.modules.doc_analysis.s01_ingest import IngestLimits
 from bast_agent.modules.pipeline import PipelineRunner, RunnerDeps
 from bast_agent.modules.registry import STAGE_NAMES
 from bast_agent.modules.stage import StageContext
@@ -124,7 +126,12 @@ def test_invalid_utf8_text_has_no_document_hash_and_fails_in_ingest(make_runner,
 
 def test_a_failing_sink_surfaces_its_error(store, clock, ids, run_request):
     deps = RunnerDeps(store=store, clock=clock, ids=ids, sink_factory=lambda _rid: FailingSink())
-    runner = PipelineRunner(build_default_stages(max_document_bytes=1_000_000), deps)
+    stages = build_default_stages(
+        parser=MarkdownDocumentParser(),
+        limits=IngestLimits(max_document_bytes=2_000_000, max_block_bytes=6_000),
+        redact_text=lambda text: text,
+    )
+    runner = PipelineRunner(stages, deps)
     with pytest.raises(OSError, match="sink is broken"):
         runner.run(run_request, run_id=RUN_ID)
 

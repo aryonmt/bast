@@ -14,7 +14,7 @@ import sys
 from collections.abc import Sequence
 from pathlib import Path
 
-from bast_agent.domain.blocks import DocumentInput, RunRequest
+from bast_agent.domain.request import DocumentInput, RunRequest
 from bast_agent.domain.run import RunState
 from bast_agent.entrypoints.bootstrap import Runtime, build_runner, build_runtime
 from bast_agent.entrypoints.demo_document import DEMO_DOCUMENT

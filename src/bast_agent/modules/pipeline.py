@@ -20,7 +20,7 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from datetime import datetime
 
-from bast_agent.domain.blocks import RunRequest
+from bast_agent.domain.request import RunRequest
 from bast_agent.domain.run import (
     RequestRecord,
     RunConfig,

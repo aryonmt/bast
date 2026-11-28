@@ -1,4 +1,4 @@
-"""Domain models: run input, numbered document blocks, run files and artifact references.
+"""Domain models: run input and files, numbered document blocks, unicode policy.
 
-Layer: ``domain``. Depends on: ``kernel`` and pydantic only. No I/O.
+Layer: ``domain``. Depends on: ``kernel`` and pydantic only. No I/O and no parser library.
 """

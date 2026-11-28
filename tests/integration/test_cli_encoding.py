@@ -1,4 +1,3 @@
-# ruff: noqa: RUF001 - Persian test data
 """The CLI prints Persian text on a console whose code page cannot encode it (Windows cp1252).
 
 pytest captures output into UTF-8 buffers, so the in-process tests cannot see this.

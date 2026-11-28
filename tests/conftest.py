@@ -10,8 +10,10 @@ from pathlib import Path
 
 import pytest
 
-from bast_agent.domain.blocks import DocumentInput, RunRequest
+from bast_agent.adapters.markdown.parser import MarkdownDocumentParser
+from bast_agent.domain.request import DocumentInput, RunRequest
 from bast_agent.modules.default_stages import build_default_stages
+from bast_agent.modules.doc_analysis.s01_ingest import IngestLimits
 from bast_agent.modules.pipeline import PipelineRunner, RunnerDeps
 from bast_agent.ports.trace import TraceSink
 from tests.fakes.run_store import InMemoryRunStore
@@ -65,7 +67,7 @@ def make_runner(
     def factory(
         *,
         sink_factory: Callable[[str], TraceSink] | None = None,
-        max_document_bytes: int = 1_000_000,
+        max_document_bytes: int = 2_000_000,
     ) -> PipelineRunner:
         deps = RunnerDeps(
             store=store,
@@ -73,6 +75,11 @@ def make_runner(
             ids=ids,
             sink_factory=sink_factory or (lambda _run_id: sink),
         )
-        return PipelineRunner(build_default_stages(max_document_bytes=max_document_bytes), deps)
+        stages = build_default_stages(
+            parser=MarkdownDocumentParser(),
+            limits=IngestLimits(max_document_bytes=max_document_bytes, max_block_bytes=6_000),
+            redact_text=lambda text: text,
+        )
+        return PipelineRunner(stages, deps)
 
     return factory

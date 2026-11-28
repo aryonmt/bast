@@ -1,12 +1,21 @@
-"""Unit tests for the walking-skeleton ingest stage (``s01_ingest``)."""
+"""Unit tests for the stage 1 ingest stage: limits, redaction, summary and the stored document."""
 
+import hashlib
 import json
 
 import pytest
 
-from bast_agent.domain.blocks import DocumentInput, RunRequest
-from bast_agent.kernel.errors import DocumentEmptyError, DocumentTooLargeError
-from bast_agent.modules.doc_analysis.s01_ingest import IngestStage, split_blocks
+from bast_agent.adapters.markdown.parser import MarkdownDocumentParser
+from bast_agent.domain.blocks import DocumentBlocks
+from bast_agent.domain.request import DocumentInput, RunRequest
+from bast_agent.domain.run import StageResult
+from bast_agent.kernel.errors import (
+    DocumentEmptyError,
+    DocumentInvalidEncodingError,
+    DocumentTooLargeError,
+)
+from bast_agent.kernel.redaction import REDACTED, redact
+from bast_agent.modules.doc_analysis.s01_ingest import BLOCKS_ARTIFACT, IngestLimits, IngestStage
 from bast_agent.modules.stage import StageContext
 from tests.fakes.run_store import InMemoryRunStore
 
@@ -14,44 +23,76 @@ pytestmark = pytest.mark.unit
 
 RUN_ID = "20261125T101500Z-000001"
 SAMPLE = "intro\n\n# A\n\npara one\nline two\n\n- x\n- y\n\n# B\n\n1. z\n"
+SECRET = "sk-FAKEFAKEFAKEFAKE0123456789"
+
+
+def stage(
+    *,
+    max_document_bytes: int = 2_000_000,
+    max_block_bytes: int = 6_000,
+) -> IngestStage:
+    limits = IngestLimits(max_document_bytes=max_document_bytes, max_block_bytes=max_block_bytes)
+    return IngestStage(
+        MarkdownDocumentParser(),
+        limits,
+        redact_text=lambda text: str(redact(text)),
+    )
 
 
 def request_with(markdown: str) -> RunRequest:
     return RunRequest(document=DocumentInput(doc_id="d", version="1", markdown=markdown))
 
 
-def test_blocks_follow_headings_paragraphs_and_list_items():
-    rows = [(b.id, b.type.value, b.text, b.line_start, b.line_end) for b in split_blocks(SAMPLE)]
-    assert rows == [
-        ("B-00-01", "paragraph", "intro", 1, 1),
-        ("B-01-01", "heading", "A", 3, 3),
-        ("B-01-02", "paragraph", "para one\nline two", 5, 6),
-        ("B-01-03", "list_item", "x", 8, 8),
-        ("B-01-04", "list_item", "y", 9, 9),
-        ("B-02-01", "heading", "B", 11, 11),
-        ("B-02-02", "list_item", "z", 13, 13),
-    ]
+def run(markdown: str, store: InMemoryRunStore, **limits: int) -> StageResult:
+    return stage(**limits).run(request_with(markdown), StageContext(run_id=RUN_ID, store=store))
 
 
-def test_run_writes_blocks_json_and_reports_counts(store: InMemoryRunStore) -> None:
-    stage = IngestStage(max_document_bytes=1_000_000)
-    result = stage.run(request_with(SAMPLE), StageContext(run_id=RUN_ID, store=store))
+def stored(store: InMemoryRunStore) -> DocumentBlocks:
+    return DocumentBlocks.model_validate_json(store.read_text(RUN_ID, BLOCKS_ARTIFACT))
 
-    stored = json.loads(store.read_text(RUN_ID, "blocks.json"))
-    assert stored["run_id"] == RUN_ID
-    assert stored["document_hash"].startswith("sha256:")
-    assert len(stored["blocks"]) == 7
-    assert result.summary == {"block_count": 7, "section_count": 3}
-    assert result.artifact_paths() == ["blocks.json"]
+
+def test_stored_document_has_the_raw_hash_and_size(store: InMemoryRunStore) -> None:
+    run(SAMPLE, store)
+    document = stored(store)
+    raw = SAMPLE.encode("utf-8")
+    assert document.document_hash == f"sha256:{hashlib.sha256(raw).hexdigest()}"
+    assert document.document_bytes == len(raw)
+    assert document.run_id == RUN_ID
+
+
+def test_summary_counts_blocks_sections_and_warnings(store: InMemoryRunStore) -> None:
+    result = run(SAMPLE, store)
+    assert result.artifact_paths() == [BLOCKS_ARTIFACT]
+    assert result.summary["block_count"] == 7
+    assert result.summary["section_count"] == 3
+    assert result.summary["oversized_blocks"] == 0
+
+
+def test_known_secret_is_redacted_in_stored_block_text(store: InMemoryRunStore) -> None:
+    run(f"# A\n\nkey {SECRET} here\n", store)
+    blocks = [b.text for b in stored(store).blocks]
+    assert all(SECRET not in text for text in blocks)
+    assert any(REDACTED in text for text in blocks)
+    assert SECRET not in json.dumps(stored(store).model_dump(mode="json"))
 
 
 def test_empty_document_is_rejected(store: InMemoryRunStore) -> None:
-    stage = IngestStage(max_document_bytes=1_000_000)
     with pytest.raises(DocumentEmptyError):
-        stage.run(request_with("  \n"), StageContext(run_id=RUN_ID, store=store))
+        run("  \n", store)
 
 
-def test_oversized_document_is_rejected(store: InMemoryRunStore) -> None:
-    stage = IngestStage(max_document_bytes=10)
+def test_oversized_document_is_rejected_before_parsing(store: InMemoryRunStore) -> None:
     with pytest.raises(DocumentTooLargeError):
-        stage.run(request_with("x" * 11), StageContext(run_id=RUN_ID, store=store))
+        run("x" * 11, store, max_document_bytes=10)
+
+
+def test_text_that_cannot_be_encoded_as_utf8_is_rejected(store: InMemoryRunStore) -> None:
+    with pytest.raises(DocumentInvalidEncodingError):
+        run("broken \ud800 text", store)
+
+
+def test_leading_byte_order_mark_is_removed_and_recorded(store: InMemoryRunStore) -> None:
+    run("\ufeff# A\n\ntext\n", store)
+    document = stored(store)
+    assert document.leading_bom_removed is True
+    assert document.blocks[0].text == "A"

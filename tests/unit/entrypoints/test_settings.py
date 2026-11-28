@@ -15,7 +15,8 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 def test_defaults_when_nothing_is_set():
     settings = Settings()
     assert settings.runs_root == Path("runs")
-    assert settings.max_document_bytes == 1_000_000
+    assert settings.max_document_bytes == 2_000_000
+    assert settings.max_block_bytes == 6_000
 
 
 def test_environment_overrides_defaults(monkeypatch):

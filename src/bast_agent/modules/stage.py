@@ -8,7 +8,7 @@ what they did through their return value; the runner writes the trace events.
 from dataclasses import dataclass
 from typing import Protocol
 
-from bast_agent.domain.blocks import RunRequest
+from bast_agent.domain.request import RunRequest
 from bast_agent.domain.run import ArtifactRef, StageResult
 from bast_agent.ports.run_store import RunStore
 

@@ -63,3 +63,24 @@ class PipelineConfigurationError(BastError):
     """The stage registry and the supplied stage implementations disagree."""
 
     code: ClassVar[str] = "PIPELINE_CONFIGURATION_INVALID"
+
+
+class DocumentTooDeeplyNestedError(BastError):
+    """The document nests deeper than the parser can read without losing content.
+
+    Past the limit the parser stops building structure, so the rest of the document would
+    vanish without a block, an event or an error. Failing loudly keeps that from happening.
+    """
+
+    code: ClassVar[str] = "DOCUMENT_TOO_DEEPLY_NESTED"
+
+    def __init__(self, depth: int, limit: int) -> None:
+        """Build the message from the measured depth and the limit.
+
+        Args:
+            depth: Nesting depth of the document.
+            limit: Depth at which the document is rejected.
+        """
+        super().__init__(f"document nests {depth} levels deep, at or beyond the limit of {limit}")
+        self.depth = depth
+        self.limit = limit

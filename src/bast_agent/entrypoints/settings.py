@@ -19,6 +19,7 @@ class Settings(BaseSettings):
     Attributes:
         runs_root: Folder holding one sub-folder per run.
         max_document_bytes: Largest accepted document, in UTF-8 bytes.
+        max_block_bytes: Blocks above this size are flagged as oversized (never cut).
     """
 
     model_config = SettingsConfigDict(
@@ -30,4 +31,5 @@ class Settings(BaseSettings):
     )
 
     runs_root: Path = Path("runs")
-    max_document_bytes: int = Field(default=1_000_000, gt=0)
+    max_document_bytes: int = Field(default=2_000_000, gt=0)
+    max_block_bytes: int = Field(default=6_000, gt=0)
