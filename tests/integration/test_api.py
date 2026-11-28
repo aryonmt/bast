@@ -4,14 +4,20 @@ The app is driven through its raw ASGI interface, so the tests need no HTTP clie
 """
 
 from collections.abc import Coroutine, MutableMapping
+from pathlib import Path
 from typing import Any
 
 import pytest
+from pydantic import SecretStr
 
 from bast_agent.entrypoints.api.app import create_app
 from bast_agent.entrypoints.settings import Settings
 
 pytestmark = pytest.mark.integration
+
+
+def _settings(runs_root: Path) -> Settings:
+    return Settings(service_token=SecretStr("test-service-token"), runs_root=runs_root)
 
 
 def _drive(coro: Coroutine[Any, Any, None]) -> None:
@@ -47,7 +53,7 @@ def get(path: str) -> tuple[int, bytes]:
     async def send(message: MutableMapping[str, Any]) -> None:
         messages.append(dict(message))
 
-    _drive(create_app(Settings())(scope, receive, send))
+    _drive(create_app(_settings(Path("unused-runs-root")))(scope, receive, send))
     status = messages[0]["status"]
     return status, b"".join(m.get("body", b"") for m in messages[1:])
 
@@ -59,5 +65,5 @@ def test_healthz_reports_ok() -> None:
 
 
 def test_unknown_path_is_404() -> None:
-    status, _ = get("/v1/runs")
+    status, _ = get("/v1/unknown")
     assert status == 404
