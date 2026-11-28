@@ -33,6 +33,9 @@ ReasonCode = Literal[
 ]
 
 
+MAX_REASON_CHARS = 300
+
+
 class _StrictModel(BaseModel):
     """Base model forbidding unexpected fields."""
 
@@ -103,7 +106,7 @@ class BlockCoverage(_StrictModel):
     rule_refs: list[str] = Field(default_factory=list)
     principle_refs: list[str] = Field(default_factory=list)
     reason_code: ReasonCode | None = None
-    reason: str | None = None
+    reason: str | None = Field(default=None, max_length=MAX_REASON_CHARS)
     semantic_review: SemanticReviewStatus = "not_required"
 
     @model_validator(mode="after")
@@ -121,7 +124,7 @@ class UnresolvedItem(_StrictModel):
     block_ids: list[str] = Field(default_factory=list)
     section_id: str | None = None
     reason_code: ReasonCode
-    reason: str
+    reason: str = Field(max_length=MAX_REASON_CHARS)
 
 
 class ExtractionMetadata(_StrictModel):

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from collections import Counter
 from typing import TYPE_CHECKING
 
@@ -9,6 +10,22 @@ from bast_agent.domain.cards import NumericLimitCard
 
 if TYPE_CHECKING:
     from bast_agent.domain.business_model import BusinessModel
+
+
+_MD_SPECIAL = re.compile(r"([\`*_{}\[\]()#+\-.!|<>~])")
+
+
+def escape_md(text: str) -> str:
+    """Escape model free text so it renders as plain text inside the report.
+
+    Args:
+        text: Free text produced by the model.
+
+    Returns:
+        The text with Markdown and HTML delimiters escaped and line breaks flattened.
+    """
+    flat = " ".join(text.split())
+    return _MD_SPECIAL.sub(r"\\\1", flat)
 
 
 def render_model_report_fa(model: BusinessModel, extraction_errors: list[str]) -> str:
@@ -99,7 +116,7 @@ def render_model_report_fa(model: BusinessModel, extraction_errors: list[str]) -
     if model.unresolved_items:
         for item in model.unresolved_items:
             lines.append(
-                f"- مورد حلنشده (`{item.reason_code}`): {item.reason} "
+                f"- مورد حلنشده (`{item.reason_code}`): {escape_md(item.reason)} "
                 f"— بندها: `{', '.join(item.block_ids)}`"
             )
     if extraction_errors:
