@@ -15,6 +15,10 @@
 | فایل `document.md` | `PipelineRunner` | متن سند با رمزهای شناخته‌شده‌ی پاک‌شده |
 | فایل `status.json` | `PipelineRunner` | `state`، `stage`، `stage_outcomes`، `error_code` |
 | فایل `trace.jsonl` | `PipelineRunner` از طریق `Tracer` | رویدادهای اجرا ([tracing.md](../tracing.md)) |
+| فایل `target.json` | REST API | آدرس هدف تأییدشده‌ی اجرا: طرح، میزبان و پورت (بدون اطلاعات ورود) |
+| فایل `accounts.json` | REST API | نقش، نام کاربری و نام متغیر محیطی رمز هر حساب؛ هرگز مقدار رمز |
+| فایل `run_config.json` | REST API | `build`، `gate`، `run_level` و `api_docs` درخواست |
+| فایل `hints.json` و `rules_override.json` | REST API | فقط وقتی در درخواست آمده باشند |
 | فایل `blocks.json` | مرحله‌ی 1 `s01_ingest` | بندهای شماره‌دار سند با بازه‌های بایتی و زمینه؛ شرح در [ingest.md](../ingest.md) |
 
 ## فایل‌های آینده
@@ -26,4 +30,4 @@
 - مسیر `evidence/` (مرحله‌ی 8)
 - فایل `report.md` و فایل `summary.json` (مرحله‌ی 10)
 
-وضعیت `state` یکی از `RUNNING`، `COMPLETED`، `CANCELLED` یا `ERROR` است.
+وضعیت `state` یکی از `QUEUED`، `RUNNING`، `COMPLETED`، `CANCELLED`، `ABORTED` یا `ERROR` است. `QUEUED` را فقط REST API می‌نویسد؛ `ABORTED` یعنی اجرا با راه‌اندازی دوباره‌ی سرویس نیمه‌کاره مانده و هرگز PASS نیست.
