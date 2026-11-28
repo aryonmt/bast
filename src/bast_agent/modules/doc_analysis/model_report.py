@@ -12,7 +12,8 @@ if TYPE_CHECKING:
     from bast_agent.domain.business_model import BusinessModel
 
 
-_MD_SPECIAL = re.compile(r"([\`*_{}\[\]()#+\-.!|<>~])")
+_MD_CHARS = '\\`*_{}[]()#+-.!|<>~&"'
+_MD_SPECIAL = re.compile("([" + re.escape(_MD_CHARS) + "])")
 
 
 def escape_md(text: str) -> str:

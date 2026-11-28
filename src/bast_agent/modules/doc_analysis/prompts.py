@@ -102,6 +102,27 @@ content. Keep the prefixed ids so that references stay valid.
 )
 
 
+def _neutralize(text: str) -> str:
+    """Make text unable to open or close a data tag.
+
+    Every ``<`` becomes the JSON escape ``\u003c``. Inside a JSON string that decodes to ``<``, so
+    the model reads the same content, but no literal ``</block>`` or ``</section_output>`` can
+    appear in the wrapped data.
+
+    Args:
+        text: Document text or serialized model output.
+
+    Returns:
+        The text with ``<`` neutralized.
+    """
+    return text.replace("<", "\\u003c")
+
+
+def _attribute(text: str) -> str:
+    """Neutralize text placed inside a double-quoted attribute value."""
+    return _neutralize(text).replace('"', "&quot;")
+
+
 def build_pass1_user_prompt(batch: ExtractionBatch) -> str:
     """Render one extraction batch: its blocks, with oversized blocks split into parts.
 
@@ -117,14 +138,14 @@ def build_pass1_user_prompt(batch: ExtractionBatch) -> str:
         if chunks:
             parts.extend(
                 f'<block id="{block.id}" part="{chunk.chunk_index}/{chunk.chunk_count}" '
-                f'type="{block.type}">\n{chunk.text}\n</block>'
+                f'type="{block.type}">\n{_neutralize(chunk.text)}\n</block>'
                 for chunk in chunks
             )
         else:
-            heading = " > ".join(h.text for h in block.heading_path)
+            heading = _attribute(" > ".join(h.text for h in block.heading_path))
             parts.append(
                 f'<block id="{block.id}" type="{block.type}" path="{heading}">\n'
-                f"{block.text}\n</block>"
+                f"{_neutralize(block.text)}\n</block>"
             )
     return "\n".join(parts)
 
@@ -143,7 +164,7 @@ def build_pass2_user_prompt(
     parts: list[str] = [PASS2_DATA_PREAMBLE]
     for batch_id, payload in prefixed_sections:
         parts.append(f'<section_output id="{batch_id}">')
-        parts.append(payload.model_dump_json(indent=2))
+        parts.append(_neutralize(payload.model_dump_json(indent=2)))
         parts.append("</section_output>")
         parts.append("")
     return "\n".join(parts)
