@@ -36,7 +36,7 @@ Rules that apply to both passes:
   and reason for non_security and unresolved.
 """
 
-_SCHEMA_RULES = """Schema rules. The validator drops a whole section that breaks one of them:
+_SCHEMA_RULES = """Schema rules (field names and values are exact):
 - Condition items use only these kinds: "state_in" (resource_ref, states), "owner_relation"
   (resource_ref, relation), "role_in" (actor_roles). No other kind exists.
 - Card "type" is exactly one of: role_permission, data_scope_permission, ownership,
@@ -49,6 +49,9 @@ _SCHEMA_RULES = """Schema rules. The validator drops a whole section that breaks
   source_blocks must list exactly the block ids that appear in source_links.
 - block_coverage[].disposition is one of: has_rules, supporting_only, context_only,
   non_security, unresolved.
+If a rule from the text does not fit these shapes, never omit it: record the block with
+disposition unresolved, a reason_code (AMBIGUOUS_MEANING or INSUFFICIENT_CONTEXT) and a reason that
+quotes the rule, and add an unresolved item. Unfit content must stay visible for review.
 Examples of valid pieces (the field names are exact; "kind" is the condition type):
   condition: {"kind": "role_in", "actor_roles": ["role_01"]}
   condition: {"kind": "state_in", "resource_ref": "entity_01", "states": ["registered"]}
