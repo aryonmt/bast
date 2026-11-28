@@ -1,0 +1,51 @@
+# نمای کلی معماری
+
+رفتار کامل مرحله‌ها در `architecture.md` است؛ این سند ساختار کد فعلی را نشان می‌دهد. اگر دو سند تناقض داشتند، `decisions.md` تصمیم آخر است.
+
+## لایه‌ها
+
+پیکان یعنی «مجاز است import کند». برعکس آن ممنوع است و import-linter جلوی آن را می‌گیرد.
+
+```mermaid
+flowchart TD
+    E[entrypoints: CLI، API، Settings] --> A[adapters: فایل، ساعت، تصادفی]
+    A --> M[modules: مرحله‌ها و runner]
+    M --> P[ports: رابط‌ها]
+    P --> D[domain: مدل‌های داده]
+    D --> K[kernel: ابزار پایه]
+    E -.->|سیم‌کشی در bootstrap| M
+```
+
+## بسته‌ها
+
+| بسته | مسئولیت | می‌تواند import کند |
+|---|---|---|
+| بسته‌ی `kernel` | شناسه، هش، خطاها، پاک‌سازی رمز، مدل رویداد | فقط stdlib و pydantic |
+| بسته‌ی `domain` | مدل‌های داده: بلوک، درخواست، وضعیت اجرا، ارجاع artifact | `kernel` و pydantic |
+| بسته‌ی `ports` | رابط‌های `Protocol`: `RunStore`، `TraceSink`، `Clock`، `IdSource` | `domain` و `kernel` |
+| بسته‌ی `modules` | مرحله‌ها، `PipelineRunner`، `Tracer`، registry | `ports`، `domain`، `kernel` |
+| بسته‌ی `adapters` | پیاده‌سازی واقعی: نوشتن اتمیک، `FsRunStore`، `JsonlSink`، ساعت و تصادف سیستم | `ports`، `domain`، `kernel` |
+| بسته‌ی `entrypoints` | دستور `bast`، API، `Settings`، `bootstrap` | همه‌ی لایه‌ها |
+
+## مرحله‌ها
+
+مرحله‌ها در `modules/registry.py` ثبت‌اند. مرحله‌ی پیاده‌نشده در اجرا با رویداد `stage.skipped` و دلیلش گزارش می‌شود، نه بی‌صدا.
+
+| مرحله | کار | وضعیت |
+|---|---|---|
+| مرحله‌ی 1 `s01_ingest` | خواندن سند و شماره‌زدن بندها | اسکلت ساده؛ پارسر واقعی T03 هنوز به `src` منتقل نشده |
+| مرحله‌های 2 تا 5 | مدل کسب‌وکار، چک ساختاری، داور معنایی، ماتریس مجوز | ثبت‌شده، پیاده‌نشده |
+| مرحله‌های 6 و 7 | نقشه‌ی سامانه، هدف‌های تست | ثبت‌شده، پیاده‌نشده |
+| مرحله‌ی 8 | عامل تست‌کننده | ثبت‌شده، پیاده‌نشده |
+| مرحله‌های 9 و 10 | داوری با شواهد، گزارش و وضعیت gate | ثبت‌شده، پیاده‌نشده |
+
+## جریان یک اجرا
+
+دستور `bast run-demo` (یا متد `PipelineRunner.run`) این کارها را به ترتیب انجام می‌دهد:
+
+1. رویداد `run.started` را در `trace.jsonl` می‌نویسد.
+2. فایل‌های ورودی `manifest.json`، `request.json` و `document.md` را می‌نویسد.
+3. هر مرحله را اجرا می‌کند؛ مرحله‌ی پیاده‌شده رویداد `stage.started` و سپس `stage.completed` یا `stage.failed` می‌گیرد.
+4. فایل `status.json` را پس از هر مرحله به‌روز می‌کند و در پایان `run.completed` یا `run.failed` می‌نویسد.
+
+فهرست فایل‌ها در `reference/run-folder.md` و رویدادها در `tracing.md` است.
