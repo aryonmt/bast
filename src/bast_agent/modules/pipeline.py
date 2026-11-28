@@ -42,6 +42,11 @@ from bast_agent.ports.id_source import IdSource
 from bast_agent.ports.run_store import RunStore
 from bast_agent.ports.trace import TraceSink
 
+
+class _CancelRequested(BaseException):
+    """Raised between stages when the caller asks the run to stop (never escapes ``run``)."""
+
+
 STATUS_ARTIFACT = "status.json"
 MANIFEST_ARTIFACT = "manifest.json"
 REQUEST_ARTIFACT = "request.json"
@@ -88,12 +93,20 @@ class PipelineRunner:
         self._stages = dict(stages)
         self._deps = deps
 
-    def run(self, request: RunRequest, *, run_id: str | None = None) -> RunStatus:
+    def run(
+        self,
+        request: RunRequest,
+        *,
+        run_id: str | None = None,
+        is_cancelled: Callable[[], bool] | None = None,
+    ) -> RunStatus:
         """Execute the pipeline and return the final status.
 
         Args:
             request: Run input.
             run_id: Use this run id instead of generating one.
+            is_cancelled: Polled before every stage; when it returns true the run stops
+                between stages, records ``CANCELLED`` and returns normally.
 
         Returns:
             The final ``RunStatus`` (also stored as ``status.json``).
@@ -120,9 +133,13 @@ class PipelineRunner:
         try:
             self._write_inputs(request, ctx, progress)
             for spec in ALL_STAGES:
+                if is_cancelled is not None and is_cancelled():
+                    raise _CancelRequested  # noqa: TRY301 - caught by the handler below on purpose
                 progress.current = spec.name
                 self._write_status(progress, RunState.RUNNING, stage=spec.name)
                 progress.outcomes[spec.name] = self._execute(spec, request, ctx, tracer)
+        except _CancelRequested as exc:
+            return self._abort(exc, tracer, progress)
         except BaseException as exc:
             self._abort(exc, tracer, progress)
             raise
@@ -172,11 +189,11 @@ class PipelineRunner:
         )
         return StageOutcome.OK
 
-    def _abort(self, exc: BaseException, tracer: Tracer, progress: _Progress) -> None:
+    def _abort(self, exc: BaseException, tracer: Tracer, progress: _Progress) -> RunStatus:
         """Record a failed or cancelled run: skip what never finished, write the final status."""
         cancelled = not isinstance(exc, Exception)
         culprit = progress.current
-        if culprit is not None:
+        if culprit is not None and culprit not in progress.outcomes:
             progress.outcomes[culprit] = StageOutcome.FAILED
         cause = "cancelled" if cancelled else "upstream_failed"
         reason = f"{cause}:{culprit or 'run_input'}"
@@ -186,8 +203,9 @@ class PipelineRunner:
                 progress.outcomes[spec.name] = StageOutcome.SKIPPED
         state = RunState.CANCELLED if cancelled else RunState.ERROR
         code = _error_code(exc)
-        self._write_status(progress, state, stage=culprit, error_code=code)
+        status = self._write_status(progress, state, stage=culprit, error_code=code)
         tracer.emit(EventName.RUN_FAILED, data={"state": state.value, "error_code": code})
+        return status
 
     def _write_status(
         self,
