@@ -119,8 +119,12 @@ def _neutralize(text: str) -> str:
 
 
 def _attribute(text: str) -> str:
-    """Neutralize text placed inside a double-quoted attribute value."""
-    return _neutralize(text).replace('"', "&quot;")
+    """Neutralize text placed inside a double-quoted attribute value.
+
+    Line breaks and other whitespace are collapsed; quotes, ``<`` and ``>`` are escaped.
+    """
+    flat = " ".join(text.split())
+    return _neutralize(flat).replace('"', "&quot;").replace(">", "&gt;")
 
 
 def build_pass1_user_prompt(batch: ExtractionBatch) -> str:
