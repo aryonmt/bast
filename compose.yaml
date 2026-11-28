@@ -1,0 +1,45 @@
+# Production-like local stack: one API container, no database (runs are JSON folders).
+# Needs Docker with Compose v2.24+ (optional env_file). Start: docker compose up --build
+# Registry and deployment are deferred.
+#
+# Configuration comes from a git-ignored .env file (copy .env.example). The container reads
+# the BAST_* variables through bast_agent.entrypoints.settings.Settings only.
+name: bast-agent
+
+services:
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: bast-agent:dev
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      BAST_RUNS_ROOT: /data/runs
+    ports:
+      - "127.0.0.1:8000:8000" # loopback only; put a reverse proxy in front for anything else
+    init: true
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    volumes:
+      - runs:/data/runs
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import sys, urllib.request; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/healthz', timeout=2).status == 200 else 1)"
+      interval: 30s
+      timeout: 3s
+      retries: 3
+      start_period: 10s
+
+volumes:
+  runs:

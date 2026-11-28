@@ -1,0 +1,27 @@
+# Normalize every text file to LF in the repository and on checkout (Windows included);
+# pair with `git config core.autocrlf false` (`just setup` sets it). CRLF breaks shell
+# scripts inside containers and makes ruff format, uv.lock and the hygiene hook fight.
+* text=auto eol=lf
+
+# Windows-only scripts keep CRLF.
+*.ps1 text eol=crlf
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# Generated lock file: never shown in diffs, never merged textually.
+uv.lock text eol=lf -diff linguist-generated
+
+# Binary assets.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.pdf binary
+*.zip binary
+*.gz binary
+*.docx binary
+*.xlsx binary
+*.pptx binary
+*.woff binary
+*.woff2 binary

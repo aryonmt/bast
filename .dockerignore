@@ -1,0 +1,45 @@
+# Keep the Docker build context minimal and free of secrets and local state.
+.git
+.gitignore
+.gitattributes
+.azuredevops
+.claude
+.venv
+**/__pycache__
+**/*.py[cod]
+.mypy_cache
+.ruff_cache
+.pytest_cache
+.hypothesis
+.import_linter_cache
+.coverage
+.coverage.*
+htmlcov
+reports
+coverage.xml
+.scannerwork
+.sonarqube
+
+# Run artifacts and anything environment-specific.
+runs
+.env
+.env.*
+!.env.example
+
+# Not needed to build or run the service.
+tests
+docs
+tools
+*.md
+!README.md
+architecture.html
+git-flow
+md-samples_T03
+Dockerfile
+compose*.yaml
+justfile
+azure-pipelines.yml
+sonar-project.properties
+.pre-commit-config.yaml
+.gitleaks.toml
+.editorconfig

@@ -1,0 +1,194 @@
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[project]
+name = "bast-agent"
+version = "0.1.0"
+description = "Business-aware security testing agent: reads a business analysis document, generates and runs authorization/workflow attack scenarios, and gates a CI pipeline."
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+license = { text = "Proprietary" }
+classifiers = ["Private :: Do Not Upload", "Typing :: Typed"]
+dependencies = [
+  "fastapi>=0.115",
+  "uvicorn[standard]>=0.30",
+  "pydantic>=2.8,<3",
+  "pydantic-settings>=2.4",
+]
+
+[project.scripts]
+bast = "bast_agent.entrypoints.cli:main"
+
+# PEP 735 groups: local-only, never published. `dev` is what developers and CI sync.
+[dependency-groups]
+test = [
+  "pytest>=9,<10",
+  "pytest-socket>=0.7",
+  "pytest-timeout>=2.3",
+  "pytest-randomly>=3.15",
+  "coverage[toml]>=7.6",
+  "hypothesis>=6.100",
+]
+lint = ["ruff>=0.8", "import-linter>=2.1"]
+typecheck = ["mypy>=1.13"]
+hooks = ["pre-commit>=4.0"]
+dev = [
+  { include-group = "test" },
+  { include-group = "lint" },
+  { include-group = "typecheck" },
+  { include-group = "hooks" },
+]
+
+[tool.uv]
+default-groups = ["dev"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/bast_agent"]
+
+# --------------------------------------------------------------------------- ruff
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+src = ["src", "tests", "tools"]
+extend-exclude = [".venv", "runs", "reports"]
+
+[tool.ruff.format]
+quote-style = "double"
+line-ending = "lf"
+docstring-code-format = true
+
+[tool.ruff.lint]
+select = [
+  "E", "W", "F", "I", "B", "UP", "SIM", "C4", "C90", "PL", "TID", "N", "D", "ANN", "S",
+  "T20", "PERF", "RUF", "TC", "LOG", "G", "TRY", "EM", "FBT", "ARG", "PTH", "DTZ", "RET",
+  "A", "BLE", "ERA", "PIE", "PT",
+]
+# D203/D213 conflict with D211/D212; COM812/ISC001 conflict with the formatter;
+# TRY003 conflicts with EM (long messages live in dedicated exception classes).
+# D104 stays ON: every package needs a docstring (docs/conventions.md).
+ignore = ["D203", "D213", "COM812", "ISC001", "TRY003"]
+
+[tool.ruff.lint.mccabe]
+max-complexity = 10          # ratchet target: 8 (docs/conventions.md)
+
+[tool.ruff.lint.pylint]
+max-args = 6
+max-positional-args = 4
+max-statements = 40          # ratchet target: 30
+max-branches = 12
+max-returns = 6
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
+[tool.ruff.lint.isort]
+known-first-party = ["bast_agent"]
+
+[tool.ruff.lint.flake8-tidy-imports]
+ban-relative-imports = "all"
+
+[tool.ruff.lint.flake8-tidy-imports.banned-api]
+"requests".msg = "Use the safety gateway (bast_agent.adapters.http) for target traffic."
+"urllib.request".msg = "Use the safety gateway (bast_agent.adapters.http) for target traffic."
+
+[tool.ruff.lint.per-file-ignores]
+"__init__.py" = ["F401"]
+"tests/**" = ["S101", "D", "ANN", "PLR2004", "ARG", "S105", "S106", "FBT", "PT011"]
+"tools/**" = ["T20"]
+"src/bast_agent/entrypoints/cli.py" = ["T20"]
+
+# --------------------------------------------------------------------------- mypy
+[tool.mypy]
+python_version = "3.12"
+strict = true
+plugins = ["pydantic.mypy"]
+files = ["src", "tests", "tools"]
+mypy_path = "src"
+warn_unreachable = true
+enable_error_code = ["ignore-without-code", "redundant-expr", "truthy-bool"]
+
+[[tool.mypy.overrides]]
+module = ["tests.*"]
+disallow_untyped_defs = false
+disallow_untyped_decorators = false
+
+[tool.pydantic-mypy]
+init_forbid_extra = true
+init_typed = true
+warn_required_dynamic_aliases = true
+
+# --------------------------------------------------------------------------- pytest
+# pytest>=9 native TOML table. Do NOT add pytest.ini or [tool.pytest.ini_options].
+# --cov is deliberately absent: coverage is measured via `coverage run -m pytest`
+# (see azure-pipelines.yml), so a plain `pytest` stays fast and single-measured.
+[tool.pytest]
+minversion = "9.0"
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = ["-ra", "--strict-markers", "--strict-config", "--disable-socket", "--allow-unix-socket"]
+strict = true
+xfail_strict = true
+filterwarnings = ["error"]
+timeout = "60"
+markers = [
+  "unit: fast, pure, no I/O",
+  "integration: several components, local files and fakes only",
+  "e2e: the whole pipeline on the built-in sample document",
+  "architecture: repo-structure, layering and consistency checks",
+]
+
+# --------------------------------------------------------------------------- coverage
+[tool.coverage.run]
+branch = true
+source = ["src/bast_agent"]
+relative_files = true
+parallel = true
+patch = ["subprocess"]
+
+[tool.coverage.report]
+fail_under = 85
+show_missing = true
+exclude_also = ["if TYPE_CHECKING:", "raise NotImplementedError", "\\.\\.\\."]
+
+[tool.coverage.xml]
+output = "reports/coverage.xml"
+
+# --------------------------------------------------------------------------- import-linter
+# Dependency direction (high -> low): entrypoints > adapters > modules > ports > domain > kernel.
+# Verified by `uv run lint-imports` (run in CI and before every commit).
+[tool.importlinter]
+root_package = "bast_agent"
+include_external_packages = true
+
+[[tool.importlinter.contracts]]
+name = "Clean architecture layers"
+type = "layers"
+layers = [
+  "bast_agent.entrypoints",
+  "bast_agent.adapters",
+  "bast_agent.modules",
+  "bast_agent.ports",
+  "bast_agent.domain",
+  "bast_agent.kernel",
+]
+
+[[tool.importlinter.contracts]]
+name = "Domain and kernel are pure (stdlib + pydantic only)"
+type = "forbidden"
+source_modules = ["bast_agent.domain", "bast_agent.kernel"]
+forbidden_modules = ["httpx", "fastapi", "uvicorn", "requests", "urllib3", "aiohttp"]
+
+[[tool.importlinter.contracts]]
+name = "Core layers never touch HTTP clients or web frameworks"
+type = "forbidden"
+source_modules = ["bast_agent.ports", "bast_agent.modules"]
+forbidden_modules = ["httpx", "fastapi", "uvicorn", "requests", "urllib3", "aiohttp"]
+
+[[tool.importlinter.contracts]]
+name = "Adapters are independent of each other"
+type = "independence"
+modules = [
+  "bast_agent.adapters.storage",
+  "bast_agent.adapters.observability",
+]

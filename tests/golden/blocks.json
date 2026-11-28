@@ -1,0 +1,62 @@
+{
+  "run_id": "20261125T101500Z-000001",
+  "doc_id": "demo",
+  "version": "1",
+  "document_hash": "sha256:9b6e16e13dd09376bd2aabaffc087062114c946ace094d51cb008f062de4a9a5",
+  "blocks": [
+    {
+      "id": "B-01-01",
+      "type": "heading",
+      "text": "سفارش‌ها",
+      "section_no": 1,
+      "block_no": 1,
+      "line_start": 1,
+      "line_end": 1
+    },
+    {
+      "id": "B-01-02",
+      "type": "paragraph",
+      "text": "مشتری فقط می‌تواند سفارش‌های خودش را ببیند.",
+      "section_no": 1,
+      "block_no": 2,
+      "line_start": 3,
+      "line_end": 3
+    },
+    {
+      "id": "B-01-03",
+      "type": "list_item",
+      "text": "مدیر می‌تواند همه‌ی سفارش‌ها را ببیند.",
+      "section_no": 1,
+      "block_no": 3,
+      "line_start": 5,
+      "line_end": 5
+    },
+    {
+      "id": "B-01-04",
+      "type": "list_item",
+      "text": "پشتیبان فقط وضعیت سفارش را می‌بیند.",
+      "section_no": 1,
+      "block_no": 4,
+      "line_start": 6,
+      "line_end": 6
+    },
+    {
+      "id": "B-02-01",
+      "type": "heading",
+      "text": "پرداخت",
+      "section_no": 2,
+      "block_no": 1,
+      "line_start": 8,
+      "line_end": 8
+    },
+    {
+      "id": "B-02-02",
+      "type": "paragraph",
+      "text": "پرداخت فقط برای سفارش ثبت‌شده انجام می‌شود.",
+      "section_no": 2,
+      "block_no": 2,
+      "line_start": 10,
+      "line_end": 10
+    }
+  ]
+}

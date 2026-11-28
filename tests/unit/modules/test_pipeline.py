@@ -1,0 +1,143 @@
+"""Unit tests for ``PipelineRunner``: run files, stage events, failures and wiring."""
+
+import json
+
+import pytest
+
+from bast_agent.domain.blocks import DocumentInput, RunRequest
+from bast_agent.domain.run import RunState, StageOutcome, StageResult
+from bast_agent.kernel.errors import (
+    DocumentEmptyError,
+    DocumentInvalidEncodingError,
+    PipelineConfigurationError,
+)
+from bast_agent.kernel.trace_events import EventName
+from bast_agent.modules.default_stages import build_default_stages
+from bast_agent.modules.pipeline import PipelineRunner, RunnerDeps
+from bast_agent.modules.registry import STAGE_NAMES
+from bast_agent.modules.stage import StageContext
+from tests.fakes.trace_sink import FailingSink
+
+pytestmark = pytest.mark.unit
+
+RUN_ID = "20261125T101500Z-000001"
+SECRET = "sk-FAKEFAKEFAKEFAKE0123456789"
+
+
+def request_with(markdown: str) -> RunRequest:
+    return RunRequest(document=DocumentInput(doc_id="d", version="1", markdown=markdown))
+
+
+class CancellingStage:
+    name = "s01_ingest"
+
+    def run(self, request: RunRequest, ctx: StageContext) -> StageResult:
+        raise KeyboardInterrupt
+
+
+def test_successful_run_writes_its_files_and_one_event_per_stage(
+    make_runner, store, sink, run_request
+):
+    status = make_runner().run(run_request, run_id=RUN_ID)
+
+    assert status.state is RunState.COMPLETED
+    assert status.stage_outcomes["s01_ingest"] is StageOutcome.OK
+    assert all(status.stage_outcomes[n] is StageOutcome.SKIPPED for n in STAGE_NAMES[1:])
+    written = {name for (run, name) in store.files if run == RUN_ID}
+    assert written == {"manifest.json", "request.json", "document.md", "blocks.json", "status.json"}
+
+    names = [e.event for e in sink.events]
+    assert names[0] is EventName.RUN_STARTED
+    assert names[-1] is EventName.RUN_COMPLETED
+    assert names.count(EventName.STAGE_SKIPPED) == len(STAGE_NAMES) - 1
+    completed = next(e for e in sink.events if e.event is EventName.STAGE_COMPLETED)
+    assert completed.stage == "s01_ingest"
+    assert completed.data["artifacts"] == ["blocks.json"]
+
+
+def test_skipped_stages_say_why_they_were_not_run(make_runner, sink, run_request):
+    make_runner().run(run_request, run_id=RUN_ID)
+    skipped = [e for e in sink.events if e.event is EventName.STAGE_SKIPPED]
+    assert skipped[0].stage == "s02_extract"
+    assert str(skipped[0].data["reason"]).startswith("not_implemented:")
+
+
+def test_status_file_is_valid_json_with_final_state(make_runner, store, run_request):
+    make_runner().run(run_request, run_id=RUN_ID)
+    status = json.loads(store.read_text(RUN_ID, "status.json"))
+    assert status["state"] == "COMPLETED"
+    assert status["finished_at"] is not None
+
+
+def test_run_id_is_generated_from_clock_and_id_source_when_not_given(make_runner, run_request):
+    status = make_runner().run(run_request)
+    assert status.run_id == "20261125T101500Z-000001"
+
+
+def test_failing_stage_is_traced_and_later_stages_are_skipped_with_the_cause(
+    make_runner, store, sink
+):
+    runner = make_runner()
+    with pytest.raises(DocumentEmptyError):
+        runner.run(request_with("   "), run_id=RUN_ID)
+
+    failed = next(e for e in sink.events if e.event is EventName.STAGE_FAILED)
+    assert failed.stage == "s01_ingest"
+    assert failed.data["error_code"] == "DOCUMENT_EMPTY"
+    skipped = [e for e in sink.events if e.event is EventName.STAGE_SKIPPED]
+    assert skipped[0].data["reason"] == "upstream_failed:s01_ingest"
+    assert sink.events[-1].event is EventName.RUN_FAILED
+    status = json.loads(store.read_text(RUN_ID, "status.json"))
+    assert (status["state"], status["stage"], status["error_code"]) == (
+        "ERROR",
+        "s01_ingest",
+        "DOCUMENT_EMPTY",
+    )
+    assert status["stage_outcomes"]["s01_ingest"] == "failed"
+
+
+def test_keyboard_interrupt_cancels_the_run_and_is_re_raised(store, sink, clock, ids):
+    deps = RunnerDeps(store=store, clock=clock, ids=ids, sink_factory=lambda _rid: sink)
+    runner = PipelineRunner({"s01_ingest": CancellingStage()}, deps)
+    with pytest.raises(KeyboardInterrupt):
+        runner.run(request_with("# A\n\ntext\n"), run_id=RUN_ID)
+    status = json.loads(store.read_text(RUN_ID, "status.json"))
+    assert status["state"] == "CANCELLED"
+    assert status["error_code"] == "KEYBOARD_INTERRUPT"
+    assert sink.events[-1].event is EventName.RUN_FAILED
+
+
+def test_secrets_are_redacted_in_the_stored_document(make_runner, store):
+    make_runner().run(request_with(f"# A\n\nkey {SECRET} here\n"), run_id=RUN_ID)
+    stored = store.read_text(RUN_ID, "document.md")
+    assert SECRET not in stored
+    assert "[REDACTED]" in stored
+
+
+def test_invalid_utf8_text_has_no_document_hash_and_fails_in_ingest(make_runner, store):
+    with pytest.raises(DocumentInvalidEncodingError):
+        make_runner().run(request_with("# A\n\n\ud800\n"), run_id=RUN_ID)
+    request = json.loads(store.read_text(RUN_ID, "request.json"))
+    assert request["document_hash"] is None
+    assert "document.md" not in {name for (_, name) in store.files}
+
+
+def test_a_failing_sink_surfaces_its_error(store, clock, ids, run_request):
+    deps = RunnerDeps(store=store, clock=clock, ids=ids, sink_factory=lambda _rid: FailingSink())
+    runner = PipelineRunner(build_default_stages(max_document_bytes=1_000_000), deps)
+    with pytest.raises(OSError, match="sink is broken"):
+        runner.run(run_request, run_id=RUN_ID)
+
+
+def test_registry_and_implementations_must_agree(store, clock, ids, sink):
+    deps = RunnerDeps(store=store, clock=clock, ids=ids, sink_factory=lambda _rid: sink)
+    with pytest.raises(PipelineConfigurationError, match="no implementation"):
+        PipelineRunner({}, deps)
+    with pytest.raises(PipelineConfigurationError, match="not in the registry"):
+        PipelineRunner({"s99_unknown": CancellingStage()}, deps)
+
+
+def test_clock_drives_timestamps_in_the_status_file(make_runner, store, run_request):
+    make_runner().run(run_request, run_id=RUN_ID)
+    status = json.loads(store.read_text(RUN_ID, "status.json"))
+    assert status["started_at"].startswith("2026-11-25T10:15:00")

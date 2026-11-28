@@ -1,0 +1,24 @@
+# Light local hooks: stdlib python only (no uv needed). Heavy checks run in CI and via
+# `uv run ruff check . && uv run mypy && uv run lint-imports && uv run pytest`.
+# Install once:  uv run pre-commit install -t pre-commit -t commit-msg -t pre-push
+repos:
+  - repo: local
+    hooks:
+      - id: no-commit-to-protected
+        name: no direct commits on main/develop/release
+        entry: python tools/git_check.py not-protected
+        language: system
+        always_run: true
+        pass_filenames: false
+      - id: commit-msg-format
+        name: commit message is type(scope) subject
+        entry: python tools/git_check.py commit-msg
+        language: system
+        stages: [commit-msg]
+      - id: branch-name
+        name: branch is feature/kebab-case
+        entry: python tools/git_check.py branch-name
+        language: system
+        always_run: true
+        pass_filenames: false
+        stages: [pre-push]

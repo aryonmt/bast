@@ -1,0 +1,35 @@
+# Azure DevOps Server pipeline (Linux agent). Note: `pr:` triggers are ignored for Azure Repos;
+# configure this file as a *build validation* branch policy on develop (docs/git-workflow.md).
+trigger:
+  branches:
+    include: [develop, release/*]
+
+pool:
+  name: Default   # self-hosted Linux agent with Python 3.12 and uv
+
+variables:
+  UV_PYTHON_DOWNLOADS: never
+  # UV_INDEX_URL: <internal PyPI mirror>   # set when the agent has no internet
+
+steps:
+  - script: uv sync --locked
+    displayName: Install (locked)
+  - script: |
+      uv run ruff check .
+      uv run ruff format --check .
+      uv run mypy
+      uv run lint-imports
+    displayName: Lint, types, layers
+  - script: |
+      uv run coverage run -m pytest --junitxml=reports/junit.xml
+      uv run coverage combine
+      uv run coverage xml
+      uv run coverage report
+    displayName: Tests with coverage (offline)
+  - task: PublishTestResults@2
+    condition: always()
+    inputs: {testResultsFiles: reports/junit.xml, testRunner: JUnit}
+  # SonarQube (company PR gate): enable once the Sonar service connection exists.
+  # - task: SonarQubePrepare@8 ...   (uses sonar-project.properties)
+  # - task: SonarQubeAnalyze@8
+  # - task: SonarQubePublish@8

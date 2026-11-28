@@ -1,0 +1,13 @@
+{"ts":"2026-11-25T10:15:00.020Z","run_id":"20261125T101500Z-000001","event":"run.started","stage":null,"data":{}}
+{"ts":"2026-11-25T10:15:00.030Z","run_id":"20261125T101500Z-000001","event":"stage.started","stage":"s01_ingest","data":{}}
+{"ts":"2026-11-25T10:15:00.040Z","run_id":"20261125T101500Z-000001","event":"stage.completed","stage":"s01_ingest","data":{"artifacts":["blocks.json"],"summary":{"block_count":6,"section_count":2}}}
+{"ts":"2026-11-25T10:15:00.050Z","run_id":"20261125T101500Z-000001","event":"stage.skipped","stage":"s02_extract","data":{"reason":"not_implemented: tasks T04,T05 pending"}}
+{"ts":"2026-11-25T10:15:00.060Z","run_id":"20261125T101500Z-000001","event":"stage.skipped","stage":"s03_structural_check","data":{"reason":"not_implemented: tasks T05,T06 pending"}}
+{"ts":"2026-11-25T10:15:00.070Z","run_id":"20261125T101500Z-000001","event":"stage.skipped","stage":"s04_semantic_judge","data":{"reason":"not_implemented: tasks T05 pending"}}
+{"ts":"2026-11-25T10:15:00.080Z","run_id":"20261125T101500Z-000001","event":"stage.skipped","stage":"s05_matrix","data":{"reason":"not_implemented: tasks T04,T10 pending"}}
+{"ts":"2026-11-25T10:15:00.090Z","run_id":"20261125T101500Z-000001","event":"stage.skipped","stage":"s06_system_map","data":{"reason":"not_implemented: tasks T10,T12 pending"}}
+{"ts":"2026-11-25T10:15:00.100Z","run_id":"20261125T101500Z-000001","event":"stage.skipped","stage":"s07_objectives","data":{"reason":"not_implemented: tasks T07,T08,T09,T10 pending"}}
+{"ts":"2026-11-25T10:15:00.110Z","run_id":"20261125T101500Z-000001","event":"stage.skipped","stage":"s08_agent_loop","data":{"reason":"not_implemented: tasks T11,T12,T13,T14 pending"}}
+{"ts":"2026-11-25T10:15:00.120Z","run_id":"20261125T101500Z-000001","event":"stage.skipped","stage":"s09_adjudicator","data":{"reason":"not_implemented: tasks T15 pending"}}
+{"ts":"2026-11-25T10:15:00.130Z","run_id":"20261125T101500Z-000001","event":"stage.skipped","stage":"s10_report","data":{"reason":"not_implemented: tasks T16 pending"}}
+{"ts":"2026-11-25T10:15:00.150Z","run_id":"20261125T101500Z-000001","event":"run.completed","stage":null,"data":{"state":"COMPLETED"}}
