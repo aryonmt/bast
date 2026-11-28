@@ -36,6 +36,28 @@ Rules that apply to both passes:
   and reason for non_security and unresolved.
 """
 
+_SCHEMA_RULES = """Schema rules. The validator drops a whole section that breaks one of them:
+- Condition items use only these kinds: "state_in" (resource_ref, states), "owner_relation"
+  (resource_ref, relation), "role_in" (actor_roles). No other kind exists.
+- Card "type" is exactly one of: role_permission, data_scope_permission, ownership,
+  workflow_transition, operation_constraint, numeric_limit, sensitive_operation.
+- numeric_limit: when applies_to_rule_refs is empty, target.business_action is required.
+  When target.kind is "execution_count", field_ref must be null and business_action is required.
+- Restriction axis is one of: actor_allowlist, actor_capability_allowlist, resource_scope,
+  condition_scope.
+- source_links[].relation is one of: primary, condition, exception, definition, supporting.
+  source_blocks must list exactly the block ids that appear in source_links.
+- block_coverage[].disposition is one of: has_rules, supporting_only, context_only,
+  non_security, unresolved.
+Examples of valid pieces (the field names are exact; "kind" is the condition type):
+  condition: {"kind": "role_in", "actor_roles": ["role_01"]}
+  condition: {"kind": "state_in", "resource_ref": "entity_01", "states": ["registered"]}
+  numeric_limit: {"type": "numeric_limit", "target": {"kind": "execution_count",
+    "resource_ref": "entity_01", "field_ref": null, "business_action": {"verb": "approve",
+    "resource_ref": "entity_01", "label": "approve order"}}, "operator": "lte", "value": 1,
+    "aggregation": "per_resource", "applies_to_rule_refs": []}
+"""
+
 PASS1_SYSTEM_PROMPT = (
     """\
 You extract the business model of one section of a Persian business analysis document.
@@ -48,6 +70,8 @@ sensitive_operation), explicit principles (general statements the document makes
 invariants), block coverage, and unresolved items.
 
 """
+    + _SCHEMA_RULES
+    + "\n"
     + _COMMON_RULES
 )
 
@@ -61,6 +85,8 @@ and record the ambiguity. Keep every card and every block coverage entry; do not
 content. Keep the prefixed ids so that references stay valid.
 
 """
+    + _SCHEMA_RULES
+    + "\n"
     + _COMMON_RULES
 )
 
