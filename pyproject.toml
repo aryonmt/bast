@@ -18,6 +18,7 @@ dependencies = [
   "markdown-it-py>=3.0.0,<4.0.0",
   "beautifulsoup4>=4.12.0,<5.0.0",
   "tinycss2>=1.3.0,<1.6.0",
+  "httpx>=0.27,<1",
 ]
 
 [project.scripts]
@@ -106,6 +107,10 @@ ban-relative-imports = "all"
 "src/bast_agent/adapters/markdown/html_sanitize.py" = ["C901"]
 "src/bast_agent/adapters/markdown/builder.py" = ["PLR0913"]
 "src/bast_agent/adapters/markdown/line_index.py" = ["PLR0917"]
+# Stage 2 report and card prefixing: one branch per report section or card type, which reads
+# better than a combined expression. Splitting them is recorded as debt in docs/ingest.md.
+"src/bast_agent/modules/doc_analysis/model_report.py" = ["C901", "PLR0912", "PERF401"]
+"src/bast_agent/modules/doc_analysis/prefixing.py" = ["PLR0911"]
 # One return per Unicode category: the table reads better than a combined expression.
 "src/bast_agent/domain/unicode_policy.py" = ["PLR0911"]
 "tools/**" = ["T20"]

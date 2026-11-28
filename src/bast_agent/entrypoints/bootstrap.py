@@ -5,6 +5,7 @@ assembles the pipeline with a sink that writes each run's ``trace.jsonl``.
 """
 
 import importlib.metadata
+from collections.abc import Callable
 from dataclasses import dataclass
 
 from bast_agent.adapters.markdown.parser import MarkdownDocumentParser
@@ -74,7 +75,9 @@ def build_runner(runtime: Runtime) -> PipelineRunner:
         sink_factory=sink_for,
         config=RunConfig(
             code_version=code_version(),
-            settings=runtime.settings.model_dump(mode="json", exclude={"runs_root"}),
+            settings=runtime.settings.model_dump(
+                mode="json", exclude={"runs_root", "gemini_api_key", "nvidia_api_key"}
+            ),
         ),
     )
     stages = build_default_stages(
@@ -83,9 +86,14 @@ def build_runner(runtime: Runtime) -> PipelineRunner:
             max_document_bytes=runtime.settings.max_document_bytes,
             max_block_bytes=runtime.settings.max_block_bytes,
         ),
-        redact=redact,
+        redact=_redactor(runtime.settings),
     )
     return PipelineRunner(stages, deps)
+
+
+def _redactor(settings: Settings) -> Callable[[object], object]:
+    secrets = settings.secret_values()
+    return lambda value: redact(value, secrets)
 
 
 def code_version() -> str:
