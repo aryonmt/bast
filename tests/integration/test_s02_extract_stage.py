@@ -1,0 +1,479 @@
+"""Integration tests for stage 2 (s02_extract) using a fake LlmProvider and RunStore."""
+
+from __future__ import annotations
+
+import hashlib
+import json
+from typing import TypeVar
+
+import pytest
+from pydantic import BaseModel
+
+from bast_agent.domain.blocks import Block, DocumentBlocks
+from bast_agent.domain.business_model import (
+    BlockCoverage,
+    BusinessField,
+    BusinessModel,
+    BusinessRole,
+    Entity,
+    ExplicitPrinciple,
+    PrincipleScope,
+    PrincipleStatement,
+    SectionExtractionPayload,
+)
+from bast_agent.domain.cards import (
+    BusinessAction,
+    ConditionGroup,
+    DataScope,
+    DataScopePermissionCard,
+    FieldScope,
+    NumericLimitCard,
+    NumericTarget,
+    Restriction,
+    RolePermissionCard,
+    SourceLink,
+    StateInCondition,
+)
+from bast_agent.domain.request import DocumentInput, RunRequest
+from bast_agent.domain.run import ArtifactRef
+from bast_agent.modules.doc_analysis.s02_extract import ExtractLimits, ExtractStage
+from bast_agent.modules.stage import StageContext
+from bast_agent.ports.llm_provider import (
+    LlmOutputInvalidError,
+    LlmRequest,
+    LlmResponse,
+    LlmUnavailableError,
+)
+
+T = TypeVar("T", bound=BaseModel)
+
+_UNUSED_REQUEST = RunRequest(document=DocumentInput(doc_id="d", version="1", markdown=""))
+
+
+class _MemoryRunStore:
+    """In-memory RunStore double for offline integration tests."""
+
+    def __init__(self) -> None:
+        self.files: dict[tuple[str, str], str] = {}
+
+    def write_json(self, run_id: str, name: str, data: object) -> ArtifactRef:
+        if isinstance(data, BaseModel):
+            text = data.model_dump_json(indent=2)
+        else:
+            text = json.dumps(data, ensure_ascii=False, indent=2)
+        return self.write_text(run_id, name, text)
+
+    def write_text(self, run_id: str, name: str, text: str) -> ArtifactRef:
+        self.files[(run_id, name)] = text
+        raw = text.encode("utf-8")
+        return ArtifactRef(
+            name=name,
+            sha256=f"sha256:{hashlib.sha256(raw).hexdigest()}",
+            size_bytes=len(raw),
+        )
+
+    def read_text(self, run_id: str, name: str) -> str:
+        return self.files[(run_id, name)]
+
+
+class _FakeLlmProvider:
+    """Deterministic scripted LlmProvider double (zero network)."""
+
+    def __init__(self, responses: list[SectionExtractionPayload | Exception]) -> None:
+        self._responses = list(responses)
+        self.calls: list[LlmRequest[BaseModel]] = []
+
+    def generate_structured(self, request: LlmRequest[T]) -> LlmResponse[T]:
+        self.calls.append(request)
+        nxt = self._responses.pop(0)
+        if isinstance(nxt, Exception):
+            raise nxt
+        parsed = request.response_schema.model_validate(nxt.model_dump())
+        return LlmResponse(
+            parsed=parsed,
+            raw_text=parsed.model_dump_json(),
+            model="fake-model-a",
+            model_version="2026-11",
+            duration_ms=12,
+        )
+
+
+def _sample_blocks() -> DocumentBlocks:
+    blocks = [
+        Block(
+            id="B-03-02",
+            type="paragraph",
+            text="مشتری فقط سفارش خودش را میبیند.",
+            section_no="03",
+            block_no="02",
+            line_start=1,
+            line_end=1,
+            source_start_byte=0,
+            source_end_byte=50,
+        ),
+        Block(
+            id="B-04-03",
+            type="paragraph",
+            text="فقط مدیر سفارش ثبتشده را تأیید میکند.",
+            section_no="04",
+            block_no="03",
+            line_start=2,
+            line_end=2,
+            source_start_byte=51,
+            source_end_byte=110,
+        ),
+        Block(
+            id="B-04-04",
+            type="paragraph",
+            text="مبلغ سفارش برای تأیید نباید از ۱۰٬۰۰۰٬۰۰۰ ریال بیشتر باشد.",
+            section_no="04",
+            block_no="04",
+            line_start=3,
+            line_end=3,
+            source_start_byte=111,
+            source_end_byte=190,
+        ),
+        Block(
+            id="B-07-01",
+            type="paragraph",
+            text="هیچکس سفارش خودش را تأیید نمیکند.",
+            section_no="07",
+            block_no="01",
+            line_start=4,
+            line_end=4,
+            source_start_byte=191,
+            source_end_byte=240,
+        ),
+    ]
+    return DocumentBlocks(
+        run_id="r17",
+        document_hash="sha256:1234",
+        document_bytes=240,
+        unicode_policy_version="1.1",
+        blocks=blocks,
+    )
+
+
+def _redact_secret(obj: object) -> object:
+    if isinstance(obj, str):
+        return obj.replace("SECRET_TOKEN_123", "[REDACTED]")
+    if isinstance(obj, list):
+        return [_redact_secret(v) for v in obj]
+    if isinstance(obj, dict):
+        return {k: _redact_secret(v) for k, v in obj.items()}
+    return obj
+
+
+@pytest.mark.integration
+def test_extract_stage_runs_two_passes_and_writes_artifacts() -> None:
+    """Stage 2 executes Pass 1 per section, Pass 2 consolidation, and writes all 3 files."""
+    store = _MemoryRunStore()
+    store.write_json("r17", "blocks.json", _sample_blocks())
+
+    p_s03 = SectionExtractionPayload(
+        entities=[
+            Entity(
+                local_id="entity_01",
+                name="سفارش",
+                description="سفارش SECRET_TOKEN_123",
+                source_blocks=["B-03-02"],
+            )
+        ],
+        business_roles=[
+            BusinessRole(
+                local_id="role_01",
+                name="مشتری",
+                description="مشتری",
+                source_blocks=["B-03-02"],
+            )
+        ],
+        cards=[
+            DataScopePermissionCard(
+                local_id="rule_01",
+                actor_roles=["role_01"],
+                resource_ref="entity_01",
+                actions=["read"],
+                effect="allow",
+                scope=DataScope(kind="owned_by_actor"),
+                fields=FieldScope(mode="all"),
+                source_blocks=["B-03-02"],
+                source_links=[SourceLink(block_id="B-03-02", relation="primary")],
+            )
+        ],
+        block_coverage=[
+            BlockCoverage(
+                block_id="B-03-02",
+                disposition="has_rules",
+                rule_refs=["rule_01"],
+                semantic_review="not_required",
+            )
+        ],
+    )
+    p_s04 = SectionExtractionPayload(
+        entities=[
+            Entity(
+                local_id="entity_01",
+                name="سفارش",
+                description="سفارش",
+                source_blocks=["B-04-03"],
+            )
+        ],
+        business_roles=[
+            BusinessRole(
+                local_id="role_01",
+                name="مدیر",
+                description="مدیر",
+                source_blocks=["B-04-03"],
+            )
+        ],
+        business_fields=[
+            BusinessField(
+                local_id="field_01",
+                entity_ref="entity_01",
+                name="مبلغ کل",
+                description="مبلغ سفارش",
+                source_blocks=["B-04-04"],
+            )
+        ],
+        cards=[
+            RolePermissionCard(
+                local_id="rule_01",
+                actor_roles=["role_01"],
+                business_actions=[
+                    BusinessAction(verb="approve", resource_ref="entity_01", label="تأیید")
+                ],
+                effect="allow",
+                restrictions=[Restriction(axis="actor_allowlist", closed=True)],
+                conditions=ConditionGroup(
+                    items=[StateInCondition(resource_ref="entity_01", states=["submitted"])]
+                ),
+                source_blocks=["B-04-03"],
+                source_links=[SourceLink(block_id="B-04-03", relation="primary")],
+            ),
+            NumericLimitCard(
+                local_id="rule_02",
+                target=NumericTarget(
+                    kind="resource_field",
+                    resource_ref="entity_01",
+                    field_ref="field_01",
+                    business_action=BusinessAction(
+                        verb="approve", resource_ref="entity_01", label="تأیید"
+                    ),
+                ),
+                operator="lte",
+                value=10000000,
+                unit="IRR",
+                aggregation="per_resource",
+                applies_to_rule_refs=["rule_01"],
+                source_blocks=["B-04-04"],
+                source_links=[SourceLink(block_id="B-04-04", relation="primary")],
+            ),
+        ],
+        block_coverage=[
+            BlockCoverage(
+                block_id="B-04-03",
+                disposition="has_rules",
+                rule_refs=["rule_01"],
+                semantic_review="not_required",
+            ),
+            BlockCoverage(
+                block_id="B-04-04",
+                disposition="has_rules",
+                rule_refs=["rule_02"],
+                semantic_review="not_required",
+            ),
+        ],
+    )
+    p_s07 = SectionExtractionPayload(
+        entities=[
+            Entity(
+                local_id="entity_01",
+                name="سفارش",
+                description="سفارش",
+                source_blocks=["B-07-01"],
+            )
+        ],
+        explicit_principles=[
+            ExplicitPrinciple(
+                local_id="principle_01",
+                kind="separation_of_duties",
+                statement=PrincipleStatement(
+                    subject_ref="entity_01", invariant="creator_must_not_be_approver"
+                ),
+                scope=PrincipleScope(resource_ref="entity_01", actor_refs=[]),
+                source_blocks=["B-07-01"],
+            )
+        ],
+        block_coverage=[
+            BlockCoverage(
+                block_id="B-07-01",
+                disposition="has_rules",
+                principle_refs=["principle_01"],
+                semantic_review="not_required",
+            )
+        ],
+    )
+    consolidated = SectionExtractionPayload(
+        entities=[
+            Entity(
+                local_id="entity_01",
+                name="سفارش",
+                description="موجودیت سفارش SECRET_TOKEN_123",
+                source_blocks=["B-03-02", "B-04-03", "B-07-01"],
+            )
+        ],
+        business_roles=[
+            BusinessRole(
+                local_id="role_01",
+                name="مدیر",
+                description="مدیر",
+                source_blocks=["B-04-03"],
+            ),
+            BusinessRole(
+                local_id="role_02",
+                name="مشتری",
+                description="مشتری",
+                source_blocks=["B-03-02"],
+            ),
+        ],
+        business_fields=p_s04.business_fields,
+        cards=[
+            p_s04.cards[0],
+            p_s04.cards[1],
+            DataScopePermissionCard(
+                local_id="rule_03",
+                actor_roles=["role_02"],
+                resource_ref="entity_01",
+                actions=["read"],
+                effect="allow",
+                scope=DataScope(kind="owned_by_actor"),
+                fields=FieldScope(mode="all"),
+                source_blocks=["B-03-02"],
+                source_links=[SourceLink(block_id="B-03-02", relation="primary")],
+            ),
+        ],
+        explicit_principles=[
+            ExplicitPrinciple(
+                local_id="principle_01",
+                kind="separation_of_duties",
+                statement=PrincipleStatement(
+                    subject_ref="entity_01", invariant="creator_must_not_be_approver"
+                ),
+                scope=PrincipleScope(resource_ref="entity_01", actor_refs=["role_01", "role_02"]),
+                source_blocks=["B-07-01"],
+            )
+        ],
+        block_coverage=[
+            BlockCoverage(
+                block_id="B-03-02",
+                disposition="has_rules",
+                rule_refs=["rule_03"],
+                semantic_review="not_required",
+            ),
+            BlockCoverage(
+                block_id="B-04-03",
+                disposition="has_rules",
+                rule_refs=["rule_01"],
+                semantic_review="not_required",
+            ),
+            BlockCoverage(
+                block_id="B-04-04",
+                disposition="has_rules",
+                rule_refs=["rule_02"],
+                semantic_review="not_required",
+            ),
+            BlockCoverage(
+                block_id="B-07-01",
+                disposition="has_rules",
+                principle_refs=["principle_01"],
+                semantic_review="not_required",
+            ),
+        ],
+    )
+
+    llm = _FakeLlmProvider([p_s03, p_s04, p_s07, consolidated])
+    stage = ExtractStage(llm=llm, limits=ExtractLimits(), redact=_redact_secret)
+    ctx = StageContext(run_id="r17", store=store)
+
+    result = stage.run(request=_UNUSED_REQUEST, ctx=ctx)
+
+    assert result.stage == "s02_extract"
+    assert set(result.artifact_paths()) == {"model.raw.json", "model.json", "model_report.md"}
+    assert len(llm.calls) == 4
+    model_raw = store.read_text("r17", "model.json")
+    assert "SECRET_TOKEN_123" not in model_raw
+    parsed = BusinessModel.model_validate_json(model_raw)
+    assert len(parsed.cards) == 3
+    assert len(parsed.explicit_principles) == 1
+    assert len(parsed.block_coverage) == 4
+    assert parsed.extraction_metadata.temperature == 0.0
+
+
+@pytest.mark.integration
+def test_extract_stage_marks_failed_section_as_unresolved_not_pass() -> None:
+    """When one section fails schema validation after retries, its blocks become unresolved."""
+    store = _MemoryRunStore()
+    store.write_json("r17", "blocks.json", _sample_blocks())
+
+    valid_s03 = SectionExtractionPayload(
+        block_coverage=[
+            BlockCoverage(
+                block_id="B-03-02",
+                disposition="non_security",
+                reason_code="GENERAL_OVERVIEW",
+                reason="توضیح عمومی",
+                semantic_review="pending",
+            )
+        ]
+    )
+    # s03 succeeds, s04 fails twice (max_retries=1), s07 succeeds, consolidation fails once
+    llm = _FakeLlmProvider(
+        [
+            valid_s03,
+            LlmOutputInvalidError("bad json 1"),
+            LlmOutputInvalidError("bad json 2"),
+            SectionExtractionPayload(
+                block_coverage=[
+                    BlockCoverage(
+                        block_id="B-07-01",
+                        disposition="non_security",
+                        reason_code="GENERAL_OVERVIEW",
+                        reason="توضیح عمومی",
+                        semantic_review="pending",
+                    )
+                ]
+            ),
+            LlmOutputInvalidError("consolidation failed"),
+            LlmOutputInvalidError("consolidation failed retry"),
+        ]
+    )
+    stage = ExtractStage(llm=llm, limits=ExtractLimits(max_retries=1), redact=_redact_secret)
+    ctx = StageContext(run_id="r17", store=store)
+
+    stage.run(request=_UNUSED_REQUEST, ctx=ctx)
+    model = BusinessModel.model_validate_json(store.read_text("r17", "model.json"))
+    cov = {c.block_id: c for c in model.block_coverage}
+
+    assert cov["B-04-03"].disposition == "unresolved"
+    assert cov["B-04-04"].disposition == "unresolved"
+    assert len(model.unresolved_items) >= 1
+
+
+@pytest.mark.integration
+def test_extract_stage_raises_when_llm_completely_unavailable() -> None:
+    """If every Pass 1 batch fails because the LLM is unavailable, the stage fails explicitly."""
+    store = _MemoryRunStore()
+    store.write_json("r17", "blocks.json", _sample_blocks())
+
+    llm = _FakeLlmProvider(
+        [
+            LlmUnavailableError("timeout"),
+            LlmUnavailableError("timeout"),
+            LlmUnavailableError("timeout"),
+        ]
+    )
+    stage = ExtractStage(llm=llm, limits=ExtractLimits(max_retries=0), redact=_redact_secret)
+    ctx = StageContext(run_id="r17", store=store)
+
+    with pytest.raises(LlmUnavailableError):
+        stage.run(request=_UNUSED_REQUEST, ctx=ctx)
