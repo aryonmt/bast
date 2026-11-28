@@ -84,7 +84,8 @@ def build_runner(runtime: Runtime, llm: LlmProvider | None = None) -> PipelineRu
         config=RunConfig(
             code_version=code_version(),
             settings=runtime.settings.model_dump(
-                mode="json", exclude={"runs_root", "gemini_api_key", "nvidia_api_key"}
+                mode="json",
+                exclude={"runs_root", "gemini_api_key", "nvidia_api_key", "service_token"},
             ),
         ),
     )

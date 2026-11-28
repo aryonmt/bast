@@ -41,9 +41,11 @@ class StageResult(BaseModel):
 class RunState(StrEnum):
     """Lifecycle state of a run."""
 
+    QUEUED = "QUEUED"
     RUNNING = "RUNNING"
     COMPLETED = "COMPLETED"
     CANCELLED = "CANCELLED"
+    ABORTED = "ABORTED"
     ERROR = "ERROR"
 
 
