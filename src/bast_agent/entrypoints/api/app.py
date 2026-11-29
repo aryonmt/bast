@@ -95,6 +95,7 @@ def create_app(
         manager=manager,
         allowlist=allowlist,
         password_env_prefix=cfg.password_env_prefix,
+        target_token_env_prefix=cfg.target_token_env_prefix,
         max_document_bytes=cfg.max_document_bytes,
         auth_dep=make_bearer_auth(token),
         env=env_map,

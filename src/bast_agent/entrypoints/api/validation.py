@@ -143,6 +143,27 @@ def validate_accounts(
             )
 
 
+def validate_target_token(token_env: str | None, *, prefix: str, env: Mapping[str, str]) -> None:
+    """Verify the probe token variable has the allowed prefix and is set.
+
+    Never reads or includes the token value in error messages.
+    """
+    if token_env is None:
+        return
+    if not token_env.startswith(prefix) or not _ENV_NAME_RE.match(token_env):
+        raise ApiError(
+            422,
+            "VALIDATION_ERROR",
+            f"token_env '{token_env}' must be an uppercase env var starting with '{prefix}'.",
+        )
+    if not env.get(token_env):
+        raise ApiError(
+            422,
+            "TARGET_TOKEN_MISSING",
+            f"Required target token environment variable is not set: {token_env}",
+        )
+
+
 def validate_document(markdown: str, *, max_bytes: int) -> None:
     """Validate that Markdown content is non-empty UTF-8 within ``max_bytes``."""
     try:

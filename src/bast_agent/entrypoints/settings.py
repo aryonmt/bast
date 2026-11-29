@@ -41,6 +41,8 @@ class Settings(BaseSettings):
             test systems the API may run against. Empty refuses every target.
         password_env_prefix: Required prefix of the environment variables that hold test
             account passwords.
+        target_token_env_prefix: Required prefix of the environment variables that hold the
+            bearer token a run's probes send to the test system.
     """
 
     model_config = SettingsConfigDict(
@@ -65,6 +67,7 @@ class Settings(BaseSettings):
     service_token: SecretStr = SecretStr("")
     target_allowlist: Annotated[list[str], NoDecode] = Field(default_factory=list)
     password_env_prefix: str = "BAST_PW_"  # noqa: S105 - env var name prefix, not a credential
+    target_token_env_prefix: str = "BAST_TARGET_TOKEN_"  # noqa: S105 - env var name prefix
 
     @field_validator("target_allowlist", mode="before")
     @classmethod

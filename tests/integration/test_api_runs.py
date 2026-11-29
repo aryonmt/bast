@@ -799,3 +799,52 @@ def test_run_writes_probes_and_summary_for_two_get_paths_ok_and_denied(tmp_path:
     assert summary_disk["run_id"] == run_id
     assert summary_disk["verdict"] == "not_assessed"
     assert summary_disk["probes"] == {"total": 2, "ok": 1, "denied": 1, "errors": 0}
+
+
+@pytest.mark.integration
+def test_target_token_env_must_use_the_token_prefix_and_be_set(tmp_path: Path) -> None:
+    """A caller cannot name an arbitrary variable (such as the service token) as the probe token."""
+    env = {
+        "BAST_PW_ALICE": "pw1",
+        "BAST_PW_MINA": "pw2",
+        "BAST_SERVICE_TOKEN": "test-service-token",
+        "BAST_TARGET_TOKEN_QA": "qa-probe-token",
+    }
+    app = create_app(
+        settings=_make_settings(tmp_path),
+        llm=_FakeLlm(),
+        probe_factory=_OfflineProbeFactory(),
+        clock=FakeClock(),
+        ids=_SeqIds(),
+        env=env,
+    )
+    client = _Client(app)
+
+    def body_with_token(token_env: str) -> dict[str, Any]:
+        body = _valid_body()
+        body["target"] = {"base_url": "https://orders-qa.internal:8443", "token_env": token_env}
+        return body
+
+    # The service token is not a probe token, even though it is set in the environment.
+    leaked = client.post(
+        "/v1/runs", json=body_with_token("BAST_SERVICE_TOKEN"), headers=_auth_headers()
+    )
+    assert leaked.status_code == 422
+    assert leaked.json()["code"] == "VALIDATION_ERROR"
+
+    lowercase = client.post(
+        "/v1/runs", json=body_with_token("bast_target_token_qa"), headers=_auth_headers()
+    )
+    assert lowercase.status_code == 422
+
+    missing = client.post(
+        "/v1/runs", json=body_with_token("BAST_TARGET_TOKEN_PROD"), headers=_auth_headers()
+    )
+    assert missing.status_code == 422
+    assert missing.json()["code"] == "TARGET_TOKEN_MISSING"
+    assert "qa-probe-token" not in str(missing.json())
+
+    ok = client.post(
+        "/v1/runs", json=body_with_token("BAST_TARGET_TOKEN_QA"), headers=_auth_headers()
+    )
+    assert ok.status_code == 202
