@@ -38,6 +38,12 @@
     <label>مرحله:
       <select id="stage"></select>
     </label>
+    <details open>
+      <summary>سامانه‌ی آزمایشی (اختیاری: بدون آن فقط مرحله‌های سند اجرا می‌شوند)</summary>
+      <label>آدرس پایه: <input id="baseUrl" placeholder="http://127.0.0.1:8081"></label>
+      <label>نام متغیر توکن: <input id="tokenEnv" placeholder="BAST_TARGET_TOKEN_QA"></label>
+      <label>آدرس OpenAPI: <input id="openapiUrl" placeholder="http://127.0.0.1:8081/openapi.json"></label>
+    </details>
     <div>سند (Markdown):</div>
     <textarea id="doc" placeholder="متن سند را اینجا بچسبانید یا از فایل بخوانید"></textarea>
     <div>
@@ -61,6 +67,18 @@
   </div>
 </main>
 <script>
+function buildRunBody(stage, markdown) {
+  const baseUrl = document.getElementById("baseUrl").value.trim();
+  if (!baseUrl) return { stage, markdown };
+  const tokenEnv = document.getElementById("tokenEnv").value.trim();
+  const openapiUrl = document.getElementById("openapiUrl").value.trim();
+  const target = { base_url: baseUrl };
+  if (tokenEnv) target.token_env = tokenEnv;
+  const body = { stage, markdown, target };
+  if (openapiUrl) body.api_docs = { openapi_url: openapiUrl };
+  return body;
+}
+
 function consoleHeaders() {
   return { "x-console-token": document.querySelector('meta[name="console-token"]').content };
 }
@@ -137,7 +155,7 @@ async function startRun() {
   const res = await fetch("/api/runs", {
     method: "POST",
     headers: { ...consoleHeaders(), "content-type": "application/json" },
-    body: JSON.stringify({ stage, markdown }),
+    body: JSON.stringify(buildRunBody(stage, markdown)),
   });
   const body = await res.json().catch(() => ({}));
   if (res.status === 202) {

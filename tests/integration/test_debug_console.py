@@ -4,6 +4,7 @@ Driven through the raw ASGI interface like ``test_api.py``; no sockets, no LLM.
 """
 
 import json
+import time
 from collections.abc import Awaitable, Coroutine, MutableMapping
 from datetime import UTC, datetime
 from pathlib import Path
@@ -14,6 +15,7 @@ import pytest
 from bast_agent.domain.request import RunRequest
 from bast_agent.domain.run import RunState, RunStatus
 from bast_agent.entrypoints.debug.app import create_debug_app
+from bast_agent.ports.target_probe import ProbeResponse
 
 pytestmark = pytest.mark.integration
 
@@ -137,6 +139,7 @@ def post(
     path: str,
     body: bytes = b"",
     headers: list[tuple[bytes, bytes]] | None = None,
+    **app_kwargs: Any,
 ) -> tuple[int, bytes]:
     """Send one POST request and return ``(status, body)``."""
     scope: dict[str, Any] = {
@@ -164,16 +167,15 @@ def post(
     async def send(message: MutableMapping[str, Any]) -> None:
         messages.append(dict(message))
 
-    _drive(
-        create_debug_app(runs_root, runner_factory=_scripted_runner, token=TEST_TOKEN)(
-            scope, receive, send
-        )
-    )
+    factory = app_kwargs.pop("runner_factory", _scripted_runner)
+    app = create_debug_app(runs_root, runner_factory=factory, token=TEST_TOKEN, **app_kwargs)
+    _drive(app(scope, receive, send))
     return messages[0]["status"], b"".join(m.get("body", b"") for m in messages[1:])
 
 
-def _scripted_runner() -> "_NoopRunner":
+def _scripted_runner(target: object = None) -> "_NoopRunner":
     """A runner that never touches the disk or a model: these tests only check HTTP."""
+    del target
     return _NoopRunner()
 
 
@@ -281,7 +283,7 @@ def test_stage_run_with_the_console_token_starts(runs_root: Path) -> None:
         "server": ("testserver", 80),
         "client": ("testclient", 50000),
     }
-    app = create_debug_app(runs_root, runner_factory=_NoopRunner, token=TEST_TOKEN)
+    app = create_debug_app(runs_root, runner_factory=_scripted_runner, token=TEST_TOKEN)
     _drive(app(scope, receive, send))
 
     assert messages[0]["status"] == 202
@@ -298,3 +300,83 @@ def test_read_routes_need_the_console_token(runs_root: Path) -> None:
 
     status, _, _ = get(runs_root, "/api/runs", [LOCAL_HOST, _token_header("guess")])
     assert status == 403
+
+
+class _RecordingFactory:
+    """Runner factory that records the target inputs of every run it is asked to build."""
+
+    def __init__(self) -> None:
+        self.targets: list[object] = []
+
+    def __call__(self, target: object = None) -> _NoopRunner:
+        self.targets.append(target)
+        return _NoopRunner()
+
+
+class _NoProbe:
+    """A probe double: the target answers 404 and serves no OpenAPI document."""
+
+    def get(self, path: str) -> ProbeResponse:
+        del path
+        return ProbeResponse(status=404)
+
+    def get_json(self, path: str) -> dict[str, Any]:
+        del path
+        msg = "no OpenAPI in this test"
+        raise OSError(msg)
+
+
+def _target_body(base_url: str, token_env: str | None = None) -> bytes:
+    target: dict[str, Any] = {"base_url": base_url}
+    if token_env is not None:
+        target["token_env"] = token_env
+    return json.dumps({"stage": "s01_ingest", "markdown": "# A", "target": target}).encode()
+
+
+def test_target_outside_the_allowlist_is_refused(runs_root: Path) -> None:
+    status, body = post(
+        runs_root,
+        "/api/runs",
+        _target_body("http://10.0.0.5:8081"),
+        runner_factory=_RecordingFactory(),
+        target_allowlist=["http://127.0.0.1:8081"],
+        env={},
+    )
+
+    assert status == 403
+    assert json.loads(body)["error"] == "TARGET_NOT_ALLOWED"
+
+
+def test_token_env_without_the_prefix_is_refused(runs_root: Path) -> None:
+    status, body = post(
+        runs_root,
+        "/api/runs",
+        _target_body("http://127.0.0.1:8081", token_env="BAST_SERVICE_TOKEN"),
+        runner_factory=_RecordingFactory(),
+        target_allowlist=["http://127.0.0.1:8081"],
+        env={"BAST_SERVICE_TOKEN": "service-secret"},
+    )
+
+    assert status == 422
+    assert json.loads(body)["error"] == "VALIDATION_ERROR"
+    assert b"service-secret" not in body
+
+
+def test_an_allowed_target_is_probed_and_passed_to_the_runner(runs_root: Path) -> None:
+    factory = _RecordingFactory()
+    status, _ = post(
+        runs_root,
+        "/api/runs",
+        _target_body("http://127.0.0.1:8081"),
+        runner_factory=factory,
+        target_allowlist=["http://127.0.0.1:8081"],
+        env={},
+        probe_factory=lambda base_url, token: _NoProbe(),
+    )
+
+    assert status == 202
+    deadline = time.monotonic() + 5
+    while not factory.targets and time.monotonic() < deadline:
+        time.sleep(0.01)
+    assert factory.targets
+    assert factory.targets[0] is not None

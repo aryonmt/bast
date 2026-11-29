@@ -9,19 +9,24 @@ written. One run may be active at a time. Bind the console to localhost only.
 
 import json
 import secrets
-import threading
-from collections.abc import Awaitable, Callable, MutableMapping
-from datetime import UTC, datetime
+from collections.abc import Awaitable, Callable, Mapping, MutableMapping, Sequence
 from pathlib import Path
-from typing import Any, Protocol
+from typing import Any
 
-from bast_agent.domain.request import DocumentInput, RunRequest
-from bast_agent.domain.run import RunStatus
-from bast_agent.entrypoints.bootstrap import build_runner, build_runtime
+from bast_agent.entrypoints.api.errors import ApiError
+from bast_agent.entrypoints.api.validation import parse_allowlist
 from bast_agent.entrypoints.debug.guard import lower_headers, request_error
-from bast_agent.entrypoints.settings import Settings
+from bast_agent.entrypoints.debug.runs import (
+    RunInProgressError,
+    RunnerFactory,
+    _default_runner_factory,
+    _RunStarter,
+)
+from bast_agent.entrypoints.debug.targets import TargetPlanner
+from bast_agent.entrypoints.settings import environment_snapshot
+from bast_agent.entrypoints.target_inputs import ProbeFactory, target_inputs_factory
 from bast_agent.kernel.errors import BastError
-from bast_agent.kernel.ids import RUN_ID_TOKEN_BYTES, generate_run_id, validate_run_id
+from bast_agent.kernel.ids import validate_run_id
 from bast_agent.modules.registry import STAGE_NAMES
 from bast_agent.modules.run_timeline import EventEntry, build_timeline
 
@@ -38,24 +43,15 @@ CONSOLE_TOKEN_BYTES = 32
 _TOKEN_PLACEHOLDER = b"__CONSOLE_TOKEN__"
 
 
-class StageRunner(Protocol):
-    """What the console needs from the pipeline (``PipelineRunner`` satisfies it)."""
-
-    def run(
-        self, request: RunRequest, *, run_id: str | None = None, only_stage: str | None = None
-    ) -> RunStatus:
-        """Run the whole pipeline, or only ``only_stage``, and return the final status."""
-        ...
-
-
-RunnerFactory = Callable[[], StageRunner]
-
-
-def create_debug_app(
+def create_debug_app(  # noqa: PLR0913 - keyword-only options of one console
     runs_root: Path,
     *,
     runner_factory: RunnerFactory | None = None,
     token: str | None = None,
+    target_allowlist: Sequence[str] = (),
+    env: Mapping[str, str] | None = None,
+    token_env_prefix: str = "BAST_TARGET_TOKEN_",  # noqa: S107 - env var name prefix, not a token
+    probe_factory: ProbeFactory | None = None,
 ) -> Callable[[Scope, Receive, Send], Awaitable[None]]:
     """Build the ASGI console over ``runs_root``.
 
@@ -69,12 +65,23 @@ def create_debug_app(
         runner_factory: Builds the runner for a stage run (tests inject a scripted one).
             Defaults to the configured pipeline.
         token: Console token. A random one is generated when ``None``.
+        target_allowlist: Test systems a run may probe, as in ``BAST_TARGET_ALLOWLIST``.
+        env: Environment that holds probe tokens (default: the process environment).
+        token_env_prefix: Required prefix of the variables that hold a probe token.
+        probe_factory: Builds the probe of a target (tests inject a fake one).
 
     Returns:
         An ASGI application.
     """
     starter = _RunStarter(runs_root, runner_factory or _default_runner_factory)
     console_token = token or secrets.token_urlsafe(CONSOLE_TOKEN_BYTES)
+    env_map: Mapping[str, str] = environment_snapshot() if env is None else env
+    planner = TargetPlanner(
+        allowlist=parse_allowlist(target_allowlist),
+        env=env_map,
+        token_env_prefix=token_env_prefix,
+        build=target_inputs_factory(probe_factory, env_map),
+    )
 
     async def app(scope: Scope, receive: Receive, send: Send) -> None:
         if scope["type"] != "http":
@@ -90,7 +97,7 @@ def create_debug_app(
             if path != "/api/runs":
                 await _respond(send, 405, "application/json", {"error": "method_not_allowed"})
                 return
-            await _start(send, starter, await _read_body(receive))
+            await _start(send, starter, planner, await _read_body(receive))
             return
         if scope["method"] != "GET":
             await _respond(send, 405, "application/json", {"error": "method_not_allowed"})
@@ -120,49 +127,6 @@ async def _serve_get(send: Send, runs_root: Path, path: str, console_token: str)
     await _respond(send, 404, "application/json", {"error": "not_found"})
 
 
-class RunInProgressError(Exception):
-    """Raised when a stage run is requested while another one is still active."""
-
-
-class _RunStarter:
-    """Runs one stage (or all) in a new run folder on a background thread; one at a time."""
-
-    def __init__(self, runs_root: Path, factory: RunnerFactory) -> None:
-        self._runs_root = runs_root
-        self._factory = factory
-        self._lock = threading.Lock()
-        self._active = False
-
-    def start(self, stage: str, markdown: str) -> str:
-        """Start the run and return its id; raise ``RunInProgressError`` if one is active."""
-        with self._lock:
-            if self._active:
-                raise RunInProgressError
-            self._active = True
-        request = RunRequest(document=DocumentInput(doc_id="debug", version="1", markdown=markdown))
-        only = None if stage == _ALL else stage
-        run_id = generate_run_id(datetime.now(UTC), secrets.token_hex(RUN_ID_TOKEN_BYTES))
-        thread = threading.Thread(
-            target=self._work,
-            args=(request, run_id, only),
-            name=f"bast-debug-{run_id}",
-            daemon=True,
-        )
-        thread.start()
-        return run_id
-
-    def _work(self, request: RunRequest, run_id: str, only: str | None) -> None:
-        try:
-            self._factory().run(request, run_id=run_id, only_stage=only)
-        finally:
-            with self._lock:
-                self._active = False
-
-
-def _default_runner_factory() -> StageRunner:
-    return build_runner(build_runtime(Settings()))
-
-
 async def _read_body(receive: Receive) -> bytes:
     chunks: list[bytes] = []
     while True:
@@ -175,7 +139,7 @@ async def _read_body(receive: Receive) -> bytes:
     return b"".join(chunks)
 
 
-async def _start(send: Send, starter: _RunStarter, body: bytes) -> None:
+async def _start(send: Send, starter: _RunStarter, planner: TargetPlanner, body: bytes) -> None:
     try:
         payload = json.loads(body.decode("utf-8"))
     except (UnicodeDecodeError, json.JSONDecodeError):
@@ -193,7 +157,12 @@ async def _start(send: Send, starter: _RunStarter, body: bytes) -> None:
         await _respond(send, 400, "application/json", {"error": "document_empty"})
         return
     try:
-        run_id = starter.start(str(stage), markdown)
+        build_target = planner.plan(payload)
+    except ApiError as exc:
+        await _respond(send, exc.status_code, "application/json", {"error": exc.code})
+        return
+    try:
+        run_id = starter.start(str(stage), markdown, build_target)
     except RunInProgressError:
         await _respond(send, 409, "application/json", {"error": "run_in_progress"})
         return

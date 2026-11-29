@@ -22,7 +22,7 @@ from bast_agent.domain.run import RunState
 from bast_agent.entrypoints.bootstrap import Runtime, build_runner, build_runtime
 from bast_agent.entrypoints.debug.app import create_debug_app
 from bast_agent.entrypoints.demo_document import DEMO_DOCUMENT
-from bast_agent.entrypoints.settings import Settings
+from bast_agent.entrypoints.settings import Settings, environment_snapshot
 from bast_agent.kernel.errors import BastError, DocumentInvalidEncodingError
 from bast_agent.ports.clock import Clock
 from bast_agent.ports.id_source import IdSource
@@ -88,15 +88,21 @@ def main(
     args = build_parser().parse_args(argv)
     settings = Settings(runs_root=args.runs_root) if args.runs_root else Settings()
     if args.command == "console":
-        return _serve_console(settings.runs_root, args.host, args.port)
+        return _serve_console(settings, args.host, args.port)
     runtime = build_runtime(settings, clock=clock, ids=ids)
     return _run_demo(runtime, args.document, llm)
 
 
-def _serve_console(runs_root: Path, host: str, port: int) -> int:
+def _serve_console(settings: Settings, host: str, port: int) -> int:
     """Serve the debug console until interrupted; the page carries its own console token."""
     print(f"debug console: http://{host}:{port}/ (Ctrl+C to stop)")
-    uvicorn.run(create_debug_app(runs_root), host=host, port=port)
+    app = create_debug_app(
+        settings.runs_root,
+        target_allowlist=settings.target_allowlist,
+        env=environment_snapshot(),
+        token_env_prefix=settings.target_token_env_prefix,
+    )
+    uvicorn.run(app, host=host, port=port)
     return EXIT_OK
 
 
