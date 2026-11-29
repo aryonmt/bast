@@ -2,11 +2,12 @@
 
 from __future__ import annotations
 
+import json
 import secrets
 import threading
 from collections.abc import Callable
 from datetime import UTC, datetime
-from typing import TYPE_CHECKING, Protocol
+from typing import TYPE_CHECKING, Any, Protocol
 
 from bast_agent.domain.request import DocumentInput, RunRequest
 from bast_agent.entrypoints.bootstrap import build_runner, build_runtime
@@ -20,13 +21,19 @@ if TYPE_CHECKING:
     from bast_agent.domain.run import RunStatus
 
 _ALL = "all"
+_STATUS_FILE = "status.json"
 
 
 class StageRunner(Protocol):
     """What the console needs from the pipeline (``PipelineRunner`` satisfies it)."""
 
     def run(
-        self, request: RunRequest, *, run_id: str | None = None, only_stage: str | None = None
+        self,
+        request: RunRequest,
+        *,
+        run_id: str | None = None,
+        only_stage: str | None = None,
+        is_cancelled: Callable[[], bool] | None = None,
     ) -> RunStatus:
         """Run the whole pipeline, or only ``only_stage``, and return the final status."""
         ...
@@ -40,13 +47,18 @@ class RunInProgressError(Exception):
 
 
 class _RunStarter:
-    """Runs one stage (or all) in a new run folder on a background thread; one at a time."""
+    """Runs one stage (or all) in a new run folder on a background thread; one at a time.
+
+    The active run can be stopped by id. A run folder that still says RUNNING but has no
+    thread (the console was restarted) is marked ABORTED when someone asks to stop it.
+    """
 
     def __init__(self, runs_root: Path, factory: RunnerFactory) -> None:
         self._runs_root = runs_root
         self._factory = factory
         self._lock = threading.Lock()
-        self._active = False
+        self._active_id: str | None = None
+        self._cancel: threading.Event | None = None
 
     def start(
         self,
@@ -55,36 +67,69 @@ class _RunStarter:
         build_target: Callable[[], TargetInputs | None] | None = None,
     ) -> str:
         """Start the run and return its id; raise ``RunInProgressError`` if one is active."""
+        run_id = generate_run_id(datetime.now(UTC), secrets.token_hex(RUN_ID_TOKEN_BYTES))
+        cancel = threading.Event()
         with self._lock:
-            if self._active:
+            if self._active_id is not None:
                 raise RunInProgressError
-            self._active = True
+            self._active_id = run_id
+            self._cancel = cancel
         request = RunRequest(document=DocumentInput(doc_id="debug", version="1", markdown=markdown))
         only = None if stage == _ALL else stage
-        run_id = generate_run_id(datetime.now(UTC), secrets.token_hex(RUN_ID_TOKEN_BYTES))
         thread = threading.Thread(
             target=self._work,
-            args=(request, run_id, only, build_target),
+            args=(request, run_id, only, build_target, cancel),
             name=f"bast-debug-{run_id}",
             daemon=True,
         )
         thread.start()
         return run_id
 
-    def _work(
+    def stop(self, run_id: str) -> str:
+        """Ask the active run to stop; return ``stopping``, ``aborted`` or ``not_running``."""
+        with self._lock:
+            if self._active_id == run_id and self._cancel is not None:
+                self._cancel.set()
+                return "stopping"
+        return self._abort_orphan(run_id)
+
+    def _abort_orphan(self, run_id: str) -> str:
+        path = self._runs_root / run_id / _STATUS_FILE
+        status = _read_status(path)
+        if status.get("state") not in {"RUNNING", "QUEUED"}:
+            return "not_running"
+        status["state"] = "ABORTED"
+        status["finished_at"] = datetime.now(UTC).isoformat()
+        status["error_code"] = "CONSOLE_RESTARTED"
+        path.write_text(json.dumps(status, ensure_ascii=False), encoding="utf-8")
+        return "aborted"
+
+    def _work(  # noqa: PLR0917 - one thread's inputs, all needed
         self,
         request: RunRequest,
         run_id: str,
         only: str | None,
         build_target: Callable[[], TargetInputs | None] | None,
+        cancel: threading.Event,
     ) -> None:
         try:
             inputs = build_target() if build_target is not None else None
-            self._factory(inputs).run(request, run_id=run_id, only_stage=only)
+            self._factory(inputs).run(
+                request, run_id=run_id, only_stage=only, is_cancelled=cancel.is_set
+            )
         finally:
             with self._lock:
-                self._active = False
+                self._active_id = None
+                self._cancel = None
 
 
 def _default_runner_factory(target: TargetInputs | None = None) -> StageRunner:
     return build_runner(build_runtime(Settings()), target=target)
+
+
+def _read_status(path: Path) -> dict[str, Any]:
+    try:
+        value = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return {}
+    return value if isinstance(value, dict) else {}

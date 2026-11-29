@@ -4,8 +4,9 @@ Driven through the raw ASGI interface like ``test_api.py``; no sockets, no LLM.
 """
 
 import json
+import threading
 import time
-from collections.abc import Awaitable, Coroutine, MutableMapping
+from collections.abc import Awaitable, Callable, Coroutine, MutableMapping
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -173,7 +174,7 @@ def post(
     return messages[0]["status"], b"".join(m.get("body", b"") for m in messages[1:])
 
 
-def _scripted_runner(target: object = None) -> "_NoopRunner":
+def _scripted_runner(target: Any = None) -> "_NoopRunner":
     """A runner that never touches the disk or a model: these tests only check HTTP."""
     del target
     return _NoopRunner()
@@ -245,8 +246,14 @@ class _NoopRunner:
     """Returns at once without running a pipeline, so no background work outlives the test."""
 
     def run(
-        self, request: RunRequest, *, run_id: str | None = None, only_stage: str | None = None
+        self,
+        request: RunRequest,
+        *,
+        run_id: str | None = None,
+        only_stage: str | None = None,
+        is_cancelled: Callable[[], bool] | None = None,
     ) -> RunStatus:
+        del request, is_cancelled, only_stage
         return RunStatus(
             run_id=run_id or "noop",
             state=RunState.COMPLETED,
@@ -380,3 +387,116 @@ def test_an_allowed_target_is_probed_and_passed_to_the_runner(runs_root: Path) -
         time.sleep(0.01)
     assert factory.targets
     assert factory.targets[0] is not None
+
+
+class _BlockingFactory:
+    """Runner factory whose run lasts until it is asked to stop, like a long stage."""
+
+    def __init__(self) -> None:
+        self.finished = threading.Event()
+
+    def __call__(self, target: Any = None) -> "_BlockingRunner":
+        del target
+        return _BlockingRunner(self.finished)
+
+
+class _BlockingRunner:
+    def __init__(self, finished: threading.Event) -> None:
+        self._finished = finished
+
+    def run(
+        self,
+        request: RunRequest,
+        *,
+        run_id: str | None = None,
+        only_stage: str | None = None,
+        is_cancelled: Callable[[], bool] | None = None,
+    ) -> RunStatus:
+        del request, only_stage
+        deadline = time.monotonic() + 10
+        while (is_cancelled is None or not is_cancelled()) and time.monotonic() < deadline:
+            time.sleep(0.01)
+        self._finished.set()
+        return RunStatus(
+            run_id=run_id or "blocking",
+            state=RunState.CANCELLED,
+            stage=None,
+            started_at=datetime.now(UTC),
+        )
+
+
+def _call_app(
+    app: Callable[[Any, Any, Any], Awaitable[None]], method: str, path: str, body: bytes = b""
+) -> tuple[int, dict[str, Any]]:
+    """Send one request to an existing app instance, so that its state is shared across calls."""
+    scope: dict[str, Any] = {
+        "type": "http",
+        "asgi": {"version": "3.0"},
+        "http_version": "1.1",
+        "method": method,
+        "scheme": "http",
+        "path": path,
+        "raw_path": path.encode(),
+        "query_string": b"",
+        "headers": _post_headers(),
+        "server": ("testserver", 80),
+        "client": ("testclient", 50000),
+    }
+    messages: list[dict[str, Any]] = []
+    sent = {"done": False}
+
+    async def receive() -> dict[str, Any]:
+        if sent["done"]:
+            return {"type": "http.disconnect"}
+        sent["done"] = True
+        return {"type": "http.request", "body": body, "more_body": False}
+
+    async def send(message: MutableMapping[str, Any]) -> None:
+        messages.append(dict(message))
+
+    _drive(app(scope, receive, send))
+    raw = b"".join(m.get("body", b"") for m in messages[1:])
+    return messages[0]["status"], json.loads(raw or b"{}")
+
+
+def _cancel(runs_root: Path, run_id: str, **app_kwargs: Any) -> tuple[int, dict[str, Any]]:
+    app = create_debug_app(runs_root, token=TEST_TOKEN, **app_kwargs)
+    return _call_app(app, "POST", f"/api/runs/{run_id}/cancel")
+
+
+def test_stop_ends_the_active_run_and_frees_the_console(runs_root: Path) -> None:
+    factory = _BlockingFactory()
+    app = create_debug_app(runs_root, runner_factory=factory, token=TEST_TOKEN)
+    status, body = _call_app(app, "POST", "/api/runs", b'{"stage": "all", "markdown": "# A"}')
+    assert status == 202
+    run_id = body["run_id"]
+
+    stop_status, stop_body = _call_app(app, "POST", f"/api/runs/{run_id}/cancel")
+    assert stop_status == 202
+    assert stop_body["state"] == "stopping"
+    assert factory.finished.wait(timeout=5)
+
+
+def test_stop_marks_an_orphaned_running_run_aborted(runs_root: Path) -> None:
+    """After a console restart a RUNNING folder has no thread; stopping it must not hang."""
+    (runs_root / RUN_ID / "status.json").write_text(
+        json.dumps({"run_id": RUN_ID, "state": "RUNNING", "stage": "s02_extract"}),
+        encoding="utf-8",
+    )
+    status, body = _cancel(runs_root, RUN_ID, runner_factory=_scripted_runner)
+
+    assert status == 200
+    assert body["state"] == "ABORTED"
+    stored = json.loads((runs_root / RUN_ID / "status.json").read_text(encoding="utf-8"))
+    assert stored["state"] == "ABORTED"
+    assert stored["error_code"] == "CONSOLE_RESTARTED"
+
+
+def test_stop_of_a_finished_run_is_refused(runs_root: Path) -> None:
+    (runs_root / RUN_ID / "status.json").write_text(
+        json.dumps({"run_id": RUN_ID, "state": "COMPLETED", "stage": None}), encoding="utf-8"
+    )
+    status, body = _cancel(runs_root, RUN_ID, runner_factory=_scripted_runner)
+
+    assert status == 409
+    assert body["error"] == "run_not_running"

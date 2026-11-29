@@ -38,6 +38,7 @@ Send = Callable[[Message], Awaitable[None]]
 _PAGE = Path(__file__).with_name("console.html")
 _STATUS_FILE = "status.json"
 _TIMELINE_PATH_PARTS = 4
+_CANCEL_PATH_PARTS = 4
 _ALL = "all"
 CONSOLE_TOKEN_BYTES = 32
 _TOKEN_PLACEHOLDER = b"__CONSOLE_TOKEN__"
@@ -94,10 +95,14 @@ def create_debug_app(  # noqa: PLR0913 - keyword-only options of one console
             return
         path: str = scope["path"]
         if scope["method"] == "POST":
-            if path != "/api/runs":
+            if path == "/api/runs":
+                await _start(send, starter, planner, await _read_body(receive))
+                return
+            run_id = _cancel_target(path)
+            if run_id is None:
                 await _respond(send, 405, "application/json", {"error": "method_not_allowed"})
                 return
-            await _start(send, starter, planner, await _read_body(receive))
+            await _stop(send, starter, run_id)
             return
         if scope["method"] != "GET":
             await _respond(send, 405, "application/json", {"error": "method_not_allowed"})
@@ -167,6 +172,29 @@ async def _start(send: Send, starter: _RunStarter, planner: TargetPlanner, body:
         await _respond(send, 409, "application/json", {"error": "run_in_progress"})
         return
     await _respond(send, 202, "application/json", {"run_id": run_id, "stage": stage})
+
+
+def _cancel_target(path: str) -> str | None:
+    """Return the run id of ``/api/runs/{run_id}/cancel``, or ``None`` for any other path."""
+    parts = path.strip("/").split("/")
+    if len(parts) == _CANCEL_PATH_PARTS and parts[:2] == ["api", "runs"] and parts[3] == "cancel":
+        return parts[2]
+    return None
+
+
+async def _stop(send: Send, starter: _RunStarter, run_id: str) -> None:
+    try:
+        validate_run_id(run_id)
+    except BastError:
+        await _respond(send, 400, "application/json", {"error": "invalid_run_id"})
+        return
+    outcome = starter.stop(run_id)
+    if outcome == "stopping":
+        await _respond(send, 202, "application/json", {"run_id": run_id, "state": "stopping"})
+    elif outcome == "aborted":
+        await _respond(send, 200, "application/json", {"run_id": run_id, "state": "ABORTED"})
+    else:
+        await _respond(send, 409, "application/json", {"error": "run_not_running"})
 
 
 async def _timeline(send: Send, runs_root: Path, run_id: str) -> None:

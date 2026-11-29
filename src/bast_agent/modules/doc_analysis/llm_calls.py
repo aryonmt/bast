@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Literal
 
 from bast_agent.domain.business_model import RawCallRecord, SectionExtractionPayload
+from bast_agent.modules.stage import RunCancelled
 from bast_agent.ports.llm_provider import (
     LlmOutputInvalidError,
     LlmRequest,
@@ -12,6 +13,8 @@ from bast_agent.ports.llm_provider import (
 )
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
+
     from bast_agent.modules.doc_analysis.call_progress import CallProgress
     from bast_agent.modules.doc_analysis.s02_extract import ExtractLimits
     from bast_agent.modules.doc_analysis.stage_state import CallPlan
@@ -26,11 +29,13 @@ class BatchCaller:
         llm: LlmProvider,
         limits: ExtractLimits,
         progress: CallProgress,
+        is_cancelled: Callable[[], bool] | None = None,
     ) -> None:
-        """Bind the model, the limits and the live progress log of one run."""
+        """Bind the model, the limits, the live progress log and the cancel signal of one run."""
         self._llm = llm
         self._limits = limits
         self._progress = progress
+        self._is_cancelled = is_cancelled
 
     def call(
         self, plan: CallPlan
@@ -42,6 +47,8 @@ class BatchCaller:
         raw: str | None = None
         attempts = 0
         while True:
+            if self._is_cancelled is not None and self._is_cancelled():
+                raise RunCancelled
             attempts += 1
             index = self._progress.start(plan.batch_id, plan.pass_name, attempts)
             request = LlmRequest(

@@ -37,7 +37,7 @@ from bast_agent.domain.cards import (
 from bast_agent.domain.request import DocumentInput, RunRequest
 from bast_agent.domain.run import ArtifactRef
 from bast_agent.modules.doc_analysis.s02_extract import ExtractLimits, ExtractStage
-from bast_agent.modules.stage import StageContext
+from bast_agent.modules.stage import RunCancelled, StageContext
 from bast_agent.ports.llm_provider import (
     LlmOutputInvalidError,
     LlmRequest,
@@ -493,6 +493,7 @@ class _AlwaysFails:
         raise self._error
 
 
+@pytest.mark.integration
 def test_invalid_answers_keep_the_raw_text_and_are_retried_three_times() -> None:
     store = _MemoryRunStore()
     store.write_json("r17", "blocks.json", _sample_blocks())
@@ -509,6 +510,7 @@ def test_invalid_answers_keep_the_raw_text_and_are_retried_three_times() -> None
     assert llm.calls == 3 * len(raw["calls"])
 
 
+@pytest.mark.integration
 def test_timeouts_are_retried_then_the_stage_fails_with_live_progress_kept() -> None:
     store = _MemoryRunStore()
     store.write_json("r17", "blocks.json", _sample_blocks())
@@ -526,3 +528,16 @@ def test_timeouts_are_retried_then_the_stage_fails_with_live_progress_kept() -> 
     assert len(progress) == llm.calls
     assert {c["state"] for c in progress} == {"unavailable"}
     assert [c["attempt"] for c in progress[:3]] == [1, 2, 3]
+
+
+@pytest.mark.integration
+def test_stage_two_stops_before_the_next_model_call_when_cancelled() -> None:
+    store = _MemoryRunStore()
+    store.write_json("r17", "blocks.json", _sample_blocks())
+    llm = _AlwaysFails(LlmUnavailableError("unused"))
+    stage = ExtractStage(llm=llm, limits=ExtractLimits(), redact=_redact_secret)
+    ctx = StageContext(run_id="r17", store=store, is_cancelled=lambda: True)
+
+    with pytest.raises(RunCancelled):
+        stage.run(request=_UNUSED_REQUEST, ctx=ctx)
+    assert llm.calls == 0

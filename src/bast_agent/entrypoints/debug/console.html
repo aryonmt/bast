@@ -2058,6 +2058,7 @@ async function selectRun(runId, opts = {}) {
       stateBadgeHost.textContent = "—";
     }
 
+    renderStopButton(currentRunState);
     const files = Array.isArray(t.files) ? t.files : [];
     const filesMap = new Map(files.map((f) => [f.name, f]));
     const stages = normalizeStages(t.stages, currentRunState);
@@ -2091,6 +2092,37 @@ async function selectRun(runId, opts = {}) {
     }
   }
 }
+
+function renderStopButton(state) {
+  const host = document.getElementById("detailStats");
+  const active = state === "RUNNING" || state === "QUEUED";
+  host.innerHTML = active
+    ? `<button type="button" id="stopRunBtn" class="btn btn-sm" title="توقف فقط همین اجرا">توقف این اجرا</button>`
+    : "";
+}
+
+async function stopRun() {
+  if (!currentRunId) return;
+  const btn = document.getElementById("stopRunBtn");
+  if (btn) btn.disabled = true;
+  const res = await fetch(`/api/runs/${encodeURIComponent(currentRunId)}/cancel`, {
+    method: "POST",
+    headers: consoleHeaders(),
+  });
+  const body = await res.json().catch(() => ({}));
+  if (res.ok) {
+    setRunMessage(body.state === "ABORTED"
+      ? "اجرای بی‌صاحب (بعد از راه‌اندازی مجدد کنسول) علامت‌گذاری شد."
+      : "درخواست توقف ارسال شد؛ اجرا پس از پایان مرحله‌ی فعلی متوقف می‌شود.", "info");
+  } else {
+    setRunMessage(httpErrorMessage(res.status, body.error), "error");
+  }
+  await loadRuns(currentRunId);
+}
+
+document.addEventListener("click", (e) => {
+  if (e.target && e.target.id === "stopRunBtn") stopRun();
+});
 
 async function startRun() {
   if (anyRunRunning || isSubmitting) return;

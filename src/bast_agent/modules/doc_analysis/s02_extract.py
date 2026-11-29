@@ -103,7 +103,12 @@ class ExtractStage:
         )
         batches = build_extraction_batches(list(doc_blocks.blocks), self._limits.chunking)
 
-        self._caller = BatchCaller(self._llm, self._limits, CallProgress(ctx.store, ctx.run_id))
+        self._caller = BatchCaller(
+            self._llm,
+            self._limits,
+            CallProgress(ctx.store, ctx.run_id),
+            ctx.is_cancelled,
+        )
         raw_calls: list[RawCallRecord] = []
         prefixed: list[tuple[str, SectionExtractionPayload]] = []
         errors: list[str] = []

@@ -35,17 +35,12 @@ from bast_agent.kernel.ids import RUN_ID_TOKEN_BYTES, generate_run_id, validate_
 from bast_agent.kernel.redaction import redact
 from bast_agent.kernel.trace_events import EventName
 from bast_agent.modules.registry import ALL_STAGES, STAGE_NAMES, StageSpec
-from bast_agent.modules.stage import Stage, StageContext
+from bast_agent.modules.stage import RunCancelled, Stage, StageContext
 from bast_agent.modules.tracer import Tracer
 from bast_agent.ports.clock import Clock
 from bast_agent.ports.id_source import IdSource
 from bast_agent.ports.run_store import RunStore
 from bast_agent.ports.trace import TraceSink
-
-
-class _CancelRequested(BaseException):
-    """Raised between stages when the caller asks the run to stop (never escapes ``run``)."""
-
 
 STATUS_ARTIFACT = "status.json"
 MANIFEST_ARTIFACT = "manifest.json"
@@ -136,12 +131,12 @@ class PipelineRunner:
         )
         progress = _Progress(run_id, deps.clock.now())
         tracer.emit(EventName.RUN_STARTED)
-        ctx = StageContext(run_id=run_id, store=deps.store)
+        ctx = StageContext(run_id=run_id, store=deps.store, is_cancelled=is_cancelled)
         try:
             self._write_inputs(request, ctx, progress)
             for spec in ALL_STAGES:
                 if is_cancelled is not None and is_cancelled():
-                    raise _CancelRequested  # noqa: TRY301 - caught by the handler below on purpose
+                    raise RunCancelled  # noqa: TRY301 - caught by the handler below on purpose
                 progress.current = spec.name
                 self._write_status(progress, RunState.RUNNING, stage=spec.name)
                 if only_stage is not None and spec.name != only_stage:
@@ -151,7 +146,7 @@ class PipelineRunner:
                     progress.outcomes[spec.name] = StageOutcome.SKIPPED
                     continue
                 progress.outcomes[spec.name] = self._execute(spec, request, ctx, tracer)
-        except _CancelRequested as exc:
+        except RunCancelled as exc:
             return self._abort(exc, tracer, progress)
         except BaseException as exc:
             self._abort(exc, tracer, progress)
