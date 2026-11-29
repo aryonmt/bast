@@ -130,3 +130,7 @@ def test_a_success_resets_the_failure_backoff() -> None:
     provider.generate_structured(_request())
 
     assert clock.sleeps == [2.0, 2.0, 2.0]
+
+
+def test_failure_wait_is_capped() -> None:
+    assert failure_wait_seconds(50) == 60.0

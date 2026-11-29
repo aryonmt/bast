@@ -23,11 +23,13 @@ if TYPE_CHECKING:
 MIN_INTERVAL_SECONDS = 2.0
 FAILURE_BASE_SECONDS = 2.0
 FAILURE_FACTOR = 1.5
+MAX_FAILURE_WAIT_SECONDS = 60.0
 
 
 def failure_wait_seconds(consecutive_failures: int) -> float:
-    """Wait after the n-th failure in a row: 2 s, 3 s, 4.5 s, ..."""
-    return FAILURE_BASE_SECONDS * FAILURE_FACTOR ** (consecutive_failures - 1)
+    """Wait after the n-th failure in a row: 2 s, 3 s, 4.5 s, ..., capped at 60 s."""
+    wait = FAILURE_BASE_SECONDS * FAILURE_FACTOR ** (consecutive_failures - 1)
+    return min(wait, MAX_FAILURE_WAIT_SECONDS)
 
 
 class RotatingProvider:
@@ -71,12 +73,17 @@ class ThrottledProvider:
         if wait > 0:
             self._sleep(wait)
         started = self._clock()
+        succeeded = False
         try:
             response = self._inner.generate_structured(request)
+            succeeded = True
         except LlmError:
             self._failures += 1
-            self._not_before = self._clock() + failure_wait_seconds(self._failures)
             raise
-        self._failures = 0
-        self._not_before = started + MIN_INTERVAL_SECONDS
+        finally:
+            # Every exit path (also unexpected exceptions) keeps the minimum spacing.
+            if succeeded:
+                self._failures = 0
+            wait = 0.0 if succeeded or self._failures == 0 else failure_wait_seconds(self._failures)
+            self._not_before = max(started + MIN_INTERVAL_SECONDS, self._clock() + wait)
         return response
