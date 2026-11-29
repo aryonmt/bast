@@ -72,3 +72,26 @@ def test_run_demo_without_a_gemini_key_fails_clearly(tmp_path, monkeypatch, caps
     )
     assert code == 1
     assert "BAST_GEMINI_API_KEY" in capsys.readouterr().err
+
+
+def test_console_refuses_a_host_that_is_not_loopback(capsys):
+    with pytest.raises(SystemExit) as refused:
+        run("console", "--host", "0.0.0.0")  # noqa: S104 - the refused host is the test input
+
+    assert refused.value.code == 2
+    assert "loopback" in capsys.readouterr().err
+
+
+def test_console_serves_the_debug_app_on_loopback_with_the_runs_root(tmp_path, monkeypatch):
+    served = {}
+
+    def fake_run(app, **kwargs):
+        served["app"] = app
+        served["kwargs"] = kwargs
+
+    monkeypatch.setattr("bast_agent.entrypoints.cli.uvicorn.run", fake_run)
+
+    assert run("--runs-root", str(tmp_path), "console", "--port", "8123") == 0
+
+    assert served["kwargs"] == {"host": "127.0.0.1", "port": 8123}
+    assert callable(served["app"])
