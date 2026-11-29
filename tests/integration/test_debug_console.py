@@ -36,6 +36,10 @@ TEST_TOKEN = "test-console-token"
 LOCAL_HOST = (b"host", b"localhost:8000")
 
 
+def _token_header(token: str = TEST_TOKEN) -> tuple[bytes, bytes]:
+    return (b"x-console-token", token.encode())
+
+
 def get(
     runs_root: Path, path: str, headers: list[tuple[bytes, bytes]] | None = None
 ) -> tuple[int, str, bytes]:
@@ -49,7 +53,7 @@ def get(
         "path": path,
         "raw_path": path.encode(),
         "query_string": b"",
-        "headers": headers if headers is not None else [LOCAL_HOST],
+        "headers": headers if headers is not None else [LOCAL_HOST, _token_header()],
         "server": ("testserver", 80),
         "client": ("testclient", 50000),
     }
@@ -213,7 +217,11 @@ def test_requests_with_a_foreign_origin_are_refused(runs_root: Path) -> None:
 
 
 def test_local_origin_and_bracketed_ipv6_host_are_accepted(runs_root: Path) -> None:
-    headers = [(b"host", b"[::1]:8000"), (b"origin", b"http://localhost:8000")]
+    headers = [
+        (b"host", b"[::1]:8000"),
+        (b"origin", b"http://localhost:8000"),
+        _token_header(),
+    ]
     status, _, _ = get(runs_root, "/api/runs", headers)
 
     assert status == 200
@@ -277,3 +285,16 @@ def test_stage_run_with_the_console_token_starts(runs_root: Path) -> None:
     _drive(app(scope, receive, send))
 
     assert messages[0]["status"] == 202
+
+
+def test_read_routes_need_the_console_token(runs_root: Path) -> None:
+    """Run listings and timelines are refused to a local client that lacks the token."""
+    status, _, body = get(runs_root, "/api/runs", [LOCAL_HOST])
+    assert status == 403
+    assert json.loads(body)["error"] == "invalid_console_token"
+
+    status, _, _ = get(runs_root, f"/api/runs/{RUN_ID}/timeline", [LOCAL_HOST])
+    assert status == 403
+
+    status, _, _ = get(runs_root, "/api/runs", [LOCAL_HOST, _token_header("guess")])
+    assert status == 403

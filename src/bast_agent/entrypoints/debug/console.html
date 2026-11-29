@@ -61,6 +61,10 @@
   </div>
 </main>
 <script>
+function consoleHeaders() {
+  return { "x-console-token": document.querySelector('meta[name="console-token"]').content };
+}
+
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g,
   (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
@@ -84,7 +88,7 @@ function fillStageSelect() {
 }
 
 async function loadRuns(selectId) {
-  const runs = await (await fetch("/api/runs")).json();
+  const runs = await (await fetch("/api/runs", { headers: consoleHeaders() })).json();
   const box = document.getElementById("runs");
   box.innerHTML = runs.map((r) =>
     `<div class="run" data-id="${esc(r.run_id)}">
@@ -101,7 +105,7 @@ async function loadRuns(selectId) {
 async function selectRun(runId) {
   document.querySelectorAll(".run").forEach((el) =>
     el.classList.toggle("active", el.dataset.id === runId));
-  const res = await fetch(`/api/runs/${encodeURIComponent(runId)}/timeline`);
+  const res = await fetch(`/api/runs/${encodeURIComponent(runId)}/timeline`, { headers: consoleHeaders() });
   if (!res.ok) { document.getElementById("runMsg").textContent = `خطا: ${res.status}`; return; }
   const t = await res.json();
   document.getElementById("empty").hidden = true;
@@ -132,10 +136,7 @@ async function startRun() {
   msg.textContent = "در حال ارسال...";
   const res = await fetch("/api/runs", {
     method: "POST",
-    headers: {
-      "content-type": "application/json",
-      "x-console-token": document.querySelector('meta[name="console-token"]').content,
-    },
+    headers: { ...consoleHeaders(), "content-type": "application/json" },
     body: JSON.stringify({ stage, markdown }),
   });
   const body = await res.json().catch(() => ({}));
