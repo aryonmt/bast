@@ -2,6 +2,7 @@
 <html lang="fa" dir="rtl">
 <head>
 <meta charset="utf-8">
+<meta name="console-token" content="__CONSOLE_TOKEN__">
 <title>BAST - کنسول دیباگ</title>
 <style>
   body { font-family: system-ui, sans-serif; margin: 0; display: grid;
@@ -131,7 +132,10 @@ async function startRun() {
   msg.textContent = "در حال ارسال...";
   const res = await fetch("/api/runs", {
     method: "POST",
-    headers: { "content-type": "application/json" },
+    headers: {
+      "content-type": "application/json",
+      "x-console-token": document.querySelector('meta[name="console-token"]').content,
+    },
     body: JSON.stringify({ stage, markdown }),
   });
   const body = await res.json().catch(() => ({}));

@@ -18,6 +18,7 @@ from typing import Any, Protocol
 from bast_agent.domain.request import DocumentInput, RunRequest
 from bast_agent.domain.run import RunStatus
 from bast_agent.entrypoints.bootstrap import build_runner, build_runtime
+from bast_agent.entrypoints.debug.guard import lower_headers, request_error
 from bast_agent.entrypoints.settings import Settings
 from bast_agent.kernel.errors import BastError
 from bast_agent.kernel.ids import RUN_ID_TOKEN_BYTES, generate_run_id, validate_run_id
@@ -33,6 +34,8 @@ _PAGE = Path(__file__).with_name("console.html")
 _STATUS_FILE = "status.json"
 _TIMELINE_PATH_PARTS = 4
 _ALL = "all"
+CONSOLE_TOKEN_BYTES = 32
+_TOKEN_PLACEHOLDER = b"__CONSOLE_TOKEN__"
 
 
 class StageRunner(Protocol):
@@ -52,48 +55,69 @@ def create_debug_app(
     runs_root: Path,
     *,
     runner_factory: RunnerFactory | None = None,
+    token: str | None = None,
 ) -> Callable[[Scope, Receive, Send], Awaitable[None]]:
     """Build the ASGI console over ``runs_root``.
+
+    Every request must name a localhost ``Host`` (this blocks DNS rebinding), and a request
+    carrying an ``Origin`` must come from localhost too. Starting a run also needs the console
+    token in the ``X-Console-Token`` header; the page receives that token when it is served, so
+    another website cannot start runs in the browser of the person using the console.
 
     Args:
         runs_root: Folder holding one sub-folder per run.
         runner_factory: Builds the runner for a stage run (tests inject a scripted one).
             Defaults to the configured pipeline.
+        token: Console token. A random one is generated when ``None``.
 
     Returns:
         An ASGI application.
     """
     starter = _RunStarter(runs_root, runner_factory or _default_runner_factory)
+    console_token = token or secrets.token_urlsafe(CONSOLE_TOKEN_BYTES)
 
     async def app(scope: Scope, receive: Receive, send: Send) -> None:
         if scope["type"] != "http":
             await _respond(send, 404, "application/json", {"error": "not_found"})
             return
+        headers = lower_headers(scope)
+        error = request_error(scope, headers, console_token)
+        if error is not None:
+            await _respond(send, 403, "application/json", {"error": error})
+            return
         path: str = scope["path"]
-        if scope["method"] == "POST" and path == "/api/runs":
-            body = await _read_body(receive)
-            await _start(send, starter, body)
+        if scope["method"] == "POST":
+            if path != "/api/runs":
+                await _respond(send, 405, "application/json", {"error": "method_not_allowed"})
+                return
+            await _start(send, starter, await _read_body(receive))
             return
         if scope["method"] != "GET":
             await _respond(send, 405, "application/json", {"error": "method_not_allowed"})
             return
-        if path == "/":
-            await _respond_bytes(send, 200, "text/html; charset=utf-8", _PAGE.read_bytes())
-            return
-        if path == "/api/runs":
-            await _respond(send, 200, "application/json", _list_runs(runs_root))
-            return
-        parts = path.strip("/").split("/")
-        if (
-            len(parts) == _TIMELINE_PATH_PARTS
-            and parts[:2] == ["api", "runs"]
-            and parts[3] == "timeline"
-        ):
-            await _timeline(send, runs_root, parts[2])
-            return
-        await _respond(send, 404, "application/json", {"error": "not_found"})
+        await _serve_get(send, runs_root, path, console_token)
 
     return app
+
+
+async def _serve_get(send: Send, runs_root: Path, path: str, console_token: str) -> None:
+    """Serve one GET route: the page, run listings or one run's timeline."""
+    if path == "/":
+        page = _PAGE.read_bytes().replace(_TOKEN_PLACEHOLDER, console_token.encode("ascii"))
+        await _respond_bytes(send, 200, "text/html; charset=utf-8", page)
+        return
+    if path == "/api/runs":
+        await _respond(send, 200, "application/json", _list_runs(runs_root))
+        return
+    parts = path.strip("/").split("/")
+    if (
+        len(parts) == _TIMELINE_PATH_PARTS
+        and parts[:2] == ["api", "runs"]
+        and parts[3] == "timeline"
+    ):
+        await _timeline(send, runs_root, parts[2])
+        return
+    await _respond(send, 404, "application/json", {"error": "not_found"})
 
 
 class RunInProgressError(Exception):
