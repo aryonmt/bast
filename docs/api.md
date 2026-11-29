@@ -28,7 +28,7 @@ uv run uvicorn bast_agent.entrypoints.api.app:create_app --factory --host 127.0.
 | کار | مسیر | پاسخ موفق | خطاها |
 |---|---|---|---|
 | شروع اجرا | `POST /v1/runs` | `202` با `run_id` و وضعیت `QUEUED` | `401`، `403`، `409`، `422` |
-| وضعیت اجرا | `GET /v1/runs/{run_id}` | `200` با وضعیت، مرحله‌ی فعلی و نتیجه‌ی مرحله‌ها | `401`، `404` |
+| وضعیت اجرا | `GET /v1/runs/{run_id}` | `200` با وضعیت، مرحله‌ی فعلی، نتیجه‌ی مرحله‌ها و ورودی‌های اجرا (`target`، `document`، `build`) | `401`، `404` |
 | گزارش | `GET /v1/runs/{run_id}/report` | `200` با `summary.json` | `401`، `404`، `409` با `REPORT_NOT_READY` |
 | لغو | `POST /v1/runs/{run_id}/cancel` | `202` با وضعیت فعلی | `401`، `404`، `409` با `RUN_ALREADY_FINISHED` |
 
@@ -63,6 +63,8 @@ uv run uvicorn bast_agent.entrypoints.api.app:create_app --factory --host 127.0.
 - فیلدهای ناشناخته پذیرفته نمی‌شوند (`422`).
 
 ## وضعیت اجرا
+
+پاسخ وضعیت فیلدهای `target` (با `base_url`)، `document` (با `doc_id` و `version`) و `build` (با `build_id`، `version` و `environment`) را دارد که از ورودی همان اجرا گرفته می‌شوند. اگر فایل‌های متناظر در پوشه‌ی اجرا نباشند، مقدار این فیلدها `null` است.
 
 وضعیت‌ها: `QUEUED`، `RUNNING`، `COMPLETED`، `CANCELLED`، `ABORTED` و `ERROR`. وضعیت `COMPLETED` به معنای PASS نیست؛ تا وقتی مرحله‌ی تعیین وضعیت Gate پیاده‌سازی نشده، گزارش در دسترس نیست. اجرایی که با راه‌اندازی دوباره‌ی سرویس نیمه‌کاره مانده باشد `ABORTED` می‌شود و هرگز PASS نمی‌گیرد.
 

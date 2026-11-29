@@ -55,6 +55,7 @@ def build_runs_router(
     async def get_run(run_id: str) -> RunStatusResponse:
         """Return the current status of a run read from its run folder."""
         status = manager.get_status(run_id)
+        inputs = manager.get_run_inputs(status.run_id)
         return RunStatusResponse(
             run_id=status.run_id,
             state=status.state,
@@ -63,6 +64,9 @@ def build_runs_router(
             started_at=status.started_at,
             finished_at=status.finished_at,
             error_code=status.error_code,
+            target=inputs["target"],
+            document=inputs["document"],
+            build=inputs["build"],
         )
 
     @router.get("/runs/{run_id}/report")

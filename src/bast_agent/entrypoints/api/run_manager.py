@@ -3,7 +3,8 @@
 Run-folder artifacts written by the API layer:
 - ``target.json``: validated target scheme, host, port, and base_url (no credentials).
 - ``accounts.json``: list of ``{role, username, password_env}`` (variable names only).
-- ``run_config.json``: ``build``, ``gate``, ``run_level``, and ``api_docs`` metadata.
+- ``run_config.json``: ``build``, ``gate``, ``run_level``, ``api_docs`` and ``document``
+  (id and version) metadata.
 - ``hints.json`` and ``rules_override.json``: written only when provided in the request.
 """
 
@@ -19,7 +20,7 @@ from typing import TYPE_CHECKING, Any
 from bast_agent.domain.request import DocumentInput, RunRequest
 from bast_agent.domain.run import RunState, RunStatus
 from bast_agent.entrypoints.api.errors import ApiError
-from bast_agent.entrypoints.api.run_metadata import write_api_metadata
+from bast_agent.entrypoints.api.run_metadata import read_run_inputs, write_api_metadata
 from bast_agent.entrypoints.api.status_io import StatusIO
 from bast_agent.entrypoints.api.validation import ValidatedTarget, validate_run_id
 from bast_agent.kernel.errors import BastError
@@ -153,6 +154,10 @@ class RunManager:
             return self._status_io.read(safe_id)
         except BastError as exc:
             raise ApiError(404, "RUN_NOT_FOUND", f"Run '{safe_id}' was not found.") from exc
+
+    def get_run_inputs(self, run_id: str) -> dict[str, Any]:
+        """Return the target, document and build inputs stored for ``run_id``."""
+        return read_run_inputs(self._store, run_id)
 
     def get_report(self, run_id: str) -> dict[str, Any]:
         """Return parsed ``summary.json`` if the run is finished and the report exists."""

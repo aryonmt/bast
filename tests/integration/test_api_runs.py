@@ -260,7 +260,7 @@ def test_post_run_lifecycle_artifacts_and_report_not_ready(tmp_path: Path) -> No
     assert resp.headers["location"] == f"/v1/runs/{run_id}"
 
     # Poll until the background thread finishes
-    status_data: dict[str, object] = {}
+    status_data: dict[str, Any] = {}
     for _ in range(50):
         st = client.get(f"/v1/runs/{run_id}", headers=_auth_headers())
         assert st.status_code == 200
@@ -270,6 +270,15 @@ def test_post_run_lifecycle_artifacts_and_report_not_ready(tmp_path: Path) -> No
         time.sleep(0.02)
 
     assert status_data["state"] == "COMPLETED"
+
+    # Status echoes the run's inputs so a caller needs no run-folder access.
+    assert status_data["target"] == {"base_url": "https://orders-qa.internal:8443"}
+    assert status_data["document"] == {"doc_id": "orders-ba", "version": "7"}
+    assert status_data["build"] == {
+        "build_id": "20261124.3",
+        "version": "1.8.0",
+        "environment": "qa",
+    }
 
     # Stage 10 wrote summary.json: the report is served, with no verdict claimed.
     rep = client.get(f"/v1/runs/{run_id}/report", headers=_auth_headers())
