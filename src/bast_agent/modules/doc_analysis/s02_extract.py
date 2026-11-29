@@ -9,7 +9,7 @@ never a PASS.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING, Literal
+from typing import TYPE_CHECKING
 
 from bast_agent.domain.blocks import DocumentBlocks
 from bast_agent.domain.business_model import (
@@ -20,12 +20,14 @@ from bast_agent.domain.business_model import (
     SectionExtractionPayload,
 )
 from bast_agent.domain.run import StageResult
+from bast_agent.modules.doc_analysis.call_progress import CallProgress
 from bast_agent.modules.doc_analysis.chunking import (
     ChunkingConfig,
     ExtractionBatch,
     build_extraction_batches,
 )
 from bast_agent.modules.doc_analysis.fallbacks import failed_batch_payload, merge_prefixed_fallback
+from bast_agent.modules.doc_analysis.llm_calls import BatchCaller
 from bast_agent.modules.doc_analysis.model_report import render_model_report_fa
 from bast_agent.modules.doc_analysis.prefixing import prefix_section_payload
 from bast_agent.modules.doc_analysis.prompts import (
@@ -39,10 +41,7 @@ from bast_agent.modules.doc_analysis.prompts import (
 from bast_agent.modules.doc_analysis.stage_state import CallPlan, Collected
 from bast_agent.modules.doc_analysis.validation import normalize_and_validate_payload
 from bast_agent.ports.llm_provider import (
-    LlmOutputInvalidError,
     LlmProvider,
-    LlmRequest,
-    LlmResponse,
     LlmUnavailableError,
 )
 
@@ -59,6 +58,7 @@ class ExtractLimits:
 
     chunking: ChunkingConfig = field(default_factory=ChunkingConfig)
     max_retries: int = 2
+    unavailable_retries: int = 2
     temperature: float = 0.0
 
 
@@ -103,6 +103,7 @@ class ExtractStage:
         )
         batches = build_extraction_batches(list(doc_blocks.blocks), self._limits.chunking)
 
+        self._caller = BatchCaller(self._llm, self._limits, CallProgress(ctx.store, ctx.run_id))
         raw_calls: list[RawCallRecord] = []
         prefixed: list[tuple[str, SectionExtractionPayload]] = []
         errors: list[str] = []
@@ -120,7 +121,7 @@ class ExtractStage:
                 user_prompt=user_prompt,
                 prompt_hash=compute_prompt_hash(PASS1_SYSTEM_PROMPT, user_prompt),
             )
-            resp, record = self._call(plan)
+            resp, record = self._caller.call(plan)
             raw_calls.append(record)
             if resp is None:
                 if record.outcome == "unavailable":
@@ -183,65 +184,12 @@ class ExtractStage:
             user_prompt=user_prompt,
             prompt_hash=compute_prompt_hash(PASS2_SYSTEM_PROMPT, user_prompt),
         )
-        resp, record = self._call(plan)
+        resp, record = self._caller.call(plan)
         raw_calls.append(record)
         if resp is not None:
             return resp.parsed, (resp.model, resp.model_version, plan.prompt_hash)
         errors.extend(record.validation_errors)
         return merge_prefixed_fallback(prefixed, list(doc_blocks.blocks)), last_meta
-
-    def _call(
-        self, plan: CallPlan
-    ) -> tuple[LlmResponse[SectionExtractionPayload] | None, RawCallRecord]:
-        errors: list[str] = []
-        attempts = 0
-        for attempts in range(1, 2 + self._limits.max_retries):
-            request = LlmRequest(
-                system_prompt=plan.system_prompt,
-                user_prompt=plan.user_prompt,
-                response_schema=SectionExtractionPayload,
-                temperature=self._limits.temperature,
-                purpose=plan.pass_name,
-            )
-            try:
-                resp = self._llm.generate_structured(request)
-            except LlmOutputInvalidError as exc:
-                errors.append(f"attempt {attempts}: {exc}")
-                continue
-            except LlmUnavailableError as exc:
-                errors.append(f"attempt {attempts}: {exc}")
-                return None, self._record(
-                    plan, attempts=attempts, outcome="unavailable", errors=errors
-                )
-            return resp, self._record(
-                plan, attempts=attempts, outcome="ok", errors=errors, resp=resp
-            )
-        return None, self._record(plan, attempts=attempts, outcome="invalid_output", errors=errors)
-
-    def _record(
-        self,
-        plan: CallPlan,
-        *,
-        attempts: int,
-        outcome: Literal["ok", "invalid_output", "unavailable"],
-        errors: list[str],
-        resp: LlmResponse[SectionExtractionPayload] | None = None,
-    ) -> RawCallRecord:
-        return RawCallRecord(
-            pass_name=plan.pass_name,
-            batch_id=plan.batch_id,
-            block_ids=plan.block_ids,
-            oversized_chunk_counts=plan.oversized_counts,
-            prompt_hash=plan.prompt_hash,
-            temperature=self._limits.temperature,
-            model=resp.model if resp else None,
-            model_version=resp.model_version if resp else None,
-            attempts=attempts,
-            duration_ms=resp.duration_ms if resp else 0,
-            outcome=outcome,
-            raw_output=resp.raw_text if resp else None,
-            validation_errors=errors,
-        )
 
     def _store(
         self,

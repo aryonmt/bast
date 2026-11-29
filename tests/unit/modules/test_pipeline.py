@@ -62,6 +62,7 @@ def test_successful_run_writes_its_files_and_one_event_per_stage(
         "document.md",
         "blocks.json",
         "model.raw.json",
+        "llm_progress.json",
         "model.json",
         "model_report.md",
         "probes.json",

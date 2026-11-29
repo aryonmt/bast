@@ -10,7 +10,10 @@ import httpx
 import pytest
 from pydantic import BaseModel
 
-from bast_agent.adapters.llm.openai_compatible import OpenAICompatibleProvider
+from bast_agent.adapters.llm.openai_compatible import (
+    DEFAULT_TIMEOUT_SECONDS,
+    OpenAICompatibleProvider,
+)
 from bast_agent.ports.llm_provider import LlmOutputInvalidError, LlmRequest, LlmUnavailableError
 
 pytestmark = pytest.mark.unit
@@ -119,3 +122,21 @@ def test_connection_failure_is_unavailable_and_never_shows_the_key():
     with pytest.raises(LlmUnavailableError) as info:
         provider.generate_structured(_request())
     assert KEY not in str(info.value)
+
+
+def test_non_json_answer_keeps_its_text_for_diagnosis():
+    provider = _provider(lambda request: _ok("sorry, no JSON here"))
+    with pytest.raises(LlmOutputInvalidError) as failed:
+        provider.generate_structured(_request())
+    assert failed.value.raw_text == "sorry, no JSON here"
+
+
+def test_gateway_timeout_is_five_minutes():
+    assert DEFAULT_TIMEOUT_SECONDS == 300.0
+
+
+def test_json_wrapped_in_a_code_fence_or_prose_is_accepted():
+    fenced = 'Here you go:\n```json\n{"verdict": "ok", "count": 2}\n```'
+    provider = _provider(lambda request: _ok(fenced))
+    result = provider.generate_structured(_request())
+    assert result.parsed == _Answer(verdict="ok", count=2)

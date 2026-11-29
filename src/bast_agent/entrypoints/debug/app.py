@@ -197,8 +197,16 @@ async def _timeline(send: Send, runs_root: Path, run_id: str) -> None:
         ],
         "run_events": [_event(e) for e in timeline.run_events],
         "warnings": timeline.warnings,
+        "llm_calls": _llm_calls(run_dir),
     }
     await _respond(send, 200, "application/json", body)
+
+
+def _llm_calls(run_dir: Path) -> list[dict[str, Any]]:
+    """Live attempts of the model calls of stage 2 (empty when the stage has not started)."""
+    value = _read_status(run_dir / "llm_progress.json")
+    calls = value.get("calls")
+    return [c for c in calls if isinstance(c, dict)] if isinstance(calls, list) else []
 
 
 def _list_runs(runs_root: Path) -> list[dict[str, Any]]:

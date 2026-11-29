@@ -1,0 +1,56 @@
+"""Live status of the model calls of stage 2, written to ``llm_progress.json`` in the run folder.
+
+The file is an artifact, not a trace event: the console reads it while the stage is running, so
+a person can see each request as it is sent, answered, retried or failed.
+"""
+
+from __future__ import annotations
+
+from datetime import UTC, datetime
+from typing import TYPE_CHECKING, Any
+
+if TYPE_CHECKING:
+    from bast_agent.ports.run_store import RunStore
+
+PROGRESS_FILE = "llm_progress.json"
+
+
+class CallProgress:
+    """Keeps one entry per attempt and rewrites ``llm_progress.json`` after every change."""
+
+    def __init__(self, store: RunStore, run_id: str) -> None:
+        """Bind the progress log to one run folder."""
+        self._store = store
+        self._run_id = run_id
+        self._calls: list[dict[str, Any]] = []
+
+    def start(self, batch_id: str, pass_name: str, attempt: int) -> int:
+        """Record that an attempt was sent; return its index for :meth:`finish`."""
+        self._calls.append(
+            {
+                "batch_id": batch_id,
+                "pass": pass_name,
+                "attempt": attempt,
+                "state": "running",
+                "started_at": _now(),
+                "ended_at": None,
+                "error": None,
+            }
+        )
+        self._flush()
+        return len(self._calls) - 1
+
+    def finish(self, index: int, state: str, error: str | None = None) -> None:
+        """Record how an attempt ended: ``ok``, ``invalid`` or ``unavailable``."""
+        entry = self._calls[index]
+        entry["state"] = state
+        entry["ended_at"] = _now()
+        entry["error"] = error
+        self._flush()
+
+    def _flush(self) -> None:
+        self._store.write_json(self._run_id, PROGRESS_FILE, {"calls": self._calls})
+
+
+def _now() -> str:
+    return datetime.now(UTC).isoformat(timespec="milliseconds")

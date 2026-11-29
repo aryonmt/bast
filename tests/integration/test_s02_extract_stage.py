@@ -472,8 +472,57 @@ def test_extract_stage_raises_when_llm_completely_unavailable() -> None:
             LlmUnavailableError("timeout"),
         ]
     )
-    stage = ExtractStage(llm=llm, limits=ExtractLimits(max_retries=0), redact=_redact_secret)
+    limits = ExtractLimits(max_retries=0, unavailable_retries=0)
+    stage = ExtractStage(llm=llm, limits=limits, redact=_redact_secret)
     ctx = StageContext(run_id="r17", store=store)
 
     with pytest.raises(LlmUnavailableError):
         stage.run(request=_UNUSED_REQUEST, ctx=ctx)
+
+
+class _AlwaysFails:
+    """LLM double that answers every call with the same failure."""
+
+    def __init__(self, error: Exception) -> None:
+        self._error = error
+        self.calls = 0
+
+    def generate_structured(self, request: LlmRequest[T]) -> LlmResponse[T]:
+        del request
+        self.calls += 1
+        raise self._error
+
+
+def test_invalid_answers_keep_the_raw_text_and_are_retried_three_times() -> None:
+    store = _MemoryRunStore()
+    store.write_json("r17", "blocks.json", _sample_blocks())
+    llm = _AlwaysFails(LlmOutputInvalidError("not json", raw_text="NOT JSON AT ALL"))
+    stage = ExtractStage(llm=llm, limits=ExtractLimits(max_retries=2), redact=_redact_secret)
+
+    stage.run(request=_UNUSED_REQUEST, ctx=StageContext(run_id="r17", store=store))
+
+    raw = json.loads(store.read_text("r17", "model.raw.json"))
+    first = raw["calls"][0]
+    assert first["outcome"] == "invalid_output"
+    assert first["attempts"] == 3
+    assert first["raw_output"] == "NOT JSON AT ALL"
+    assert llm.calls == 3 * len(raw["calls"])
+
+
+def test_timeouts_are_retried_then_the_stage_fails_with_live_progress_kept() -> None:
+    store = _MemoryRunStore()
+    store.write_json("r17", "blocks.json", _sample_blocks())
+    llm = _AlwaysFails(LlmUnavailableError("gateway request failed: ReadTimeout"))
+    stage = ExtractStage(
+        llm=llm, limits=ExtractLimits(unavailable_retries=2), redact=_redact_secret
+    )
+
+    with pytest.raises(LlmUnavailableError):
+        stage.run(request=_UNUSED_REQUEST, ctx=StageContext(run_id="r17", store=store))
+
+    assert llm.calls >= 3
+    assert llm.calls % 3 == 0
+    progress = json.loads(store.read_text("r17", "llm_progress.json"))["calls"]
+    assert len(progress) == llm.calls
+    assert {c["state"] for c in progress} == {"unavailable"}
+    assert [c["attempt"] for c in progress[:3]] == [1, 2, 3]

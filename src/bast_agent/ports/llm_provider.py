@@ -17,7 +17,16 @@ class LlmUnavailableError(LlmError):
 
 
 class LlmOutputInvalidError(LlmError):
-    """Raised when the model returns output that fails JSON or Pydantic validation."""
+    """Raised when the model returns output that fails JSON or Pydantic validation.
+
+    Attributes:
+        raw_text: The text the model returned, when there was one, kept for diagnosis.
+    """
+
+    def __init__(self, message: str, *, raw_text: str | None = None) -> None:
+        """Keep the message and the raw answer of the failed call."""
+        super().__init__(message)
+        self.raw_text = raw_text
 
 
 @dataclass(frozen=True, slots=True)

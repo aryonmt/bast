@@ -20,7 +20,7 @@ from bast_agent.ports.llm_provider import (
     LlmUnavailableError,
 )
 
-DEFAULT_TIMEOUT_SECONDS = 120.0
+DEFAULT_TIMEOUT_SECONDS = 300.0
 _HTTP_OK = 200
 _HTTP_SERVER_ERROR = 500
 _UNAVAILABLE_STATUSES = frozenset({401, 403, 404, 429})
@@ -68,11 +68,7 @@ class OpenAICompatibleProvider:
             raise LlmOutputInvalidError(msg)
 
         text, answered_by = _extract_text(response)
-        try:
-            parsed = request.response_schema.model_validate_json(text)
-        except (ValidationError, ValueError) as exc:
-            msg = "answer does not match the schema or is not JSON"
-            raise LlmOutputInvalidError(msg) from exc
+        parsed = _parse_answer(request.response_schema, text)
         return LlmResponse(
             parsed=parsed,
             raw_text=text,
@@ -106,6 +102,20 @@ class OpenAICompatibleProvider:
     def close(self) -> None:
         """Close the HTTP connection pool."""
         self._client.close()
+
+
+def _parse_answer[T: BaseModel](schema: type[T], text: str) -> T:
+    """Validate the answer; tolerate prose or code fences around one JSON object."""
+    start, end = text.find("{"), text.rfind("}")
+    candidates = [text] if start == -1 or end <= start else [text, text[start : end + 1]]
+    error: Exception | None = None
+    for candidate in candidates:
+        try:
+            return schema.model_validate_json(candidate)
+        except (ValidationError, ValueError) as exc:
+            error = exc
+    msg = "answer does not match the schema or is not JSON"
+    raise LlmOutputInvalidError(msg, raw_text=text) from error
 
 
 def _extract_text(response: httpx.Response) -> tuple[str, str | None]:

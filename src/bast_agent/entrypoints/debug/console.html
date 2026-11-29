@@ -2,71 +2,1500 @@
 <html lang="fa" dir="rtl">
 <head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="console-token" content="__CONSOLE_TOKEN__">
-<title>BAST - کنسول دیباگ</title>
+<title>بَست — کنسول دیباگ</title>
 <style>
-  body { font-family: system-ui, sans-serif; margin: 0; display: grid;
-         grid-template-columns: 280px 1fr; height: 100vh; }
-  aside { border-left: 1px solid #ccc; overflow: auto; padding: 8px; }
-  main { overflow: auto; padding: 12px; }
-  .run { padding: 6px; cursor: pointer; border-radius: 4px; }
-  .run.active { background: #e8f0ff; }
-  .state-COMPLETED { color: #0a7; } .state-ERROR, .state-ABORTED { color: #c00; }
-  .state-CANCELLED { color: #a60; }
-  table { border-collapse: collapse; width: 100%; margin-bottom: 16px; }
-  td, th { border-bottom: 1px solid #eee; padding: 4px 6px; text-align: right; }
-  pre { background: #f6f6f6; padding: 8px; overflow: auto; direction: ltr; }
-  .stage { border: 1px solid #ddd; border-radius: 6px; padding: 8px; margin-bottom: 10px; }
-  .outcome-ok { color: #0a7; } .outcome-failed { color: #c00; }
-  .outcome-skipped, .outcome-none { color: #888; }
-  .warn { color: #a60; }
-  .panel { border: 1px solid #bcd; border-radius: 6px; padding: 10px; margin-bottom: 14px;
-           background: #f7fbff; }
-  .panel textarea { width: 100%; height: 90px; direction: ltr; font-family: monospace; }
-  .panel select, .panel button { font: inherit; padding: 4px 8px; margin-top: 4px; }
-  .msg { margin-top: 6px; }
+  :root {
+    --bg: #f4f6f9;
+    --surface: #ffffff;
+    --surface-subtle: #f8fafc;
+    --surface-hover: #f1f5f9;
+    --border: #dde3ea;
+    --border-strong: #c5cfd9;
+    --text: #0f172a;
+    --text-secondary: #475569;
+    --text-muted: #64748b;
+    --code-bg: #f1f5f9;
+    --code-text: #0f172a;
+    --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+    --shadow-md: 0 4px 14px rgba(15, 23, 42, 0.07);
+
+    --ok-fg: #15803d;
+    --ok-bg: #dcfce7;
+    --ok-border: #86efac;
+
+    --skip-fg: #475569;
+    --skip-bg: #e2e8f0;
+    --skip-border: #cbd5e1;
+
+    --err-fg: #b91c1c;
+    --err-bg: #fee2e2;
+    --err-border: #fca5a5;
+
+    --run-fg: #1d4ed8;
+    --run-bg: #dbeafe;
+    --run-border: #93c5fd;
+
+    --warn-fg: #9a3412;
+    --warn-bg: #ffedd5;
+    --warn-border: #fdba74;
+
+    --queue-fg: #0369a1;
+    --queue-bg: #e0f2fe;
+    --queue-border: #7dd3fc;
+
+    --none-fg: #64748b;
+    --none-bg: #f1f5f9;
+    --none-border: #d8e0e8;
+
+    --accent: #2563eb;
+    --accent-hover: #1d4ed8;
+    --accent-soft: #eff6ff;
+    --radius-sm: 6px;
+    --radius-md: 10px;
+    --radius-lg: 14px;
+    --font-sans: "Vazirmatn", "Vazir", "IRANSans", "Segoe UI", Tahoma, system-ui, -apple-system, sans-serif;
+    --font-mono: ui-monospace, "Cascadia Code", "SFMono-Regular", Menlo, Consolas, monospace;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0b0f14;
+      --surface: #121821;
+      --surface-subtle: #171f2b;
+      --surface-hover: #1d2736;
+      --border: #253142;
+      --border-strong: #334358;
+      --text: #e6edf5;
+      --text-secondary: #a5b4c8;
+      --text-muted: #7f91a8;
+      --code-bg: #0d131c;
+      --code-text: #dbe6f3;
+      --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
+      --shadow-md: 0 6px 20px rgba(0, 0, 0, 0.45);
+
+      --ok-fg: #4ade80;
+      --ok-bg: rgba(22, 163, 74, 0.16);
+      --ok-border: rgba(74, 222, 128, 0.35);
+
+      --skip-fg: #94a3b8;
+      --skip-bg: rgba(148, 163, 184, 0.14);
+      --skip-border: rgba(148, 163, 184, 0.3);
+
+      --err-fg: #f87171;
+      --err-bg: rgba(220, 38, 38, 0.18);
+      --err-border: rgba(248, 113, 113, 0.38);
+
+      --run-fg: #60a5fa;
+      --run-bg: rgba(37, 99, 235, 0.2);
+      --run-border: rgba(96, 165, 250, 0.45);
+
+      --warn-fg: #fdba74;
+      --warn-bg: rgba(234, 88, 12, 0.16);
+      --warn-border: rgba(251, 146, 60, 0.38);
+
+      --queue-fg: #38bdf8;
+      --queue-bg: rgba(2, 132, 199, 0.18);
+      --queue-border: rgba(56, 189, 248, 0.38);
+
+      --none-fg: #8b9bb0;
+      --none-bg: rgba(148, 163, 184, 0.08);
+      --none-border: #253142;
+
+      --accent: #3b82f6;
+      --accent-hover: #60a5fa;
+      --accent-soft: rgba(59, 130, 246, 0.14);
+    }
+  }
+
+  *, *::before, *::after { box-sizing: border-box; }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 14px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+
+  .app-shell {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* Header */
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 18px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    box-shadow: var(--shadow-sm);
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+
+  .brand-mark {
+    width: 32px;
+    height: 32px;
+    border-radius: 9px;
+    background: linear-gradient(135deg, var(--accent), #0ea5e9);
+    color: #fff;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 800;
+    font-size: 15px;
+    flex-shrink: 0;
+    letter-spacing: 0;
+  }
+
+  .brand-title {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 700;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .brand-sub {
+    font-size: 12px;
+    color: var(--text-muted);
+    display: block;
+    line-height: 1.3;
+  }
+
+  .topbar-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+
+  .live-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    border: 1px solid var(--border);
+    background: var(--surface-subtle);
+    color: var(--text-secondary);
+  }
+
+  .live-pill.is-live {
+    color: var(--run-fg);
+    background: var(--run-bg);
+    border-color: var(--run-border);
+  }
+
+  .btn {
+    appearance: none;
+    border: 1px solid var(--border-strong);
+    background: var(--surface);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    padding: 7px 12px;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    transition: background 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
+  }
+
+  .btn:hover:not(:disabled) {
+    background: var(--surface-hover);
+    border-color: var(--accent);
+  }
+
+  .btn:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+
+  .btn-primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+  }
+
+  .btn-primary:hover:not(:disabled) {
+    background: var(--accent-hover);
+    border-color: var(--accent-hover);
+  }
+
+  .btn-sm {
+    padding: 4px 9px;
+    font-size: 12px;
+  }
+
+  .mobile-runs-btn {
+    display: none;
+  }
+
+  /* Main layout */
+  .layout {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 300px minmax(0, 1fr);
+    min-height: calc(100vh - 57px);
+  }
+
+  aside {
+    background: var(--surface);
+    border-left: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    max-height: calc(100vh - 57px);
+    position: sticky;
+    top: 57px;
+  }
+
+  .aside-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--border);
+    gap: 8px;
+  }
+
+  .aside-header h2 {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .count-chip {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 22px;
+    height: 20px;
+    padding: 0 6px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+    background: var(--surface-hover);
+    color: var(--text-secondary);
+    border: 1px solid var(--border);
+  }
+
+  .runs-error {
+    margin: 10px 12px 0;
+    padding: 8px 10px;
+    border-radius: var(--radius-sm);
+    font-size: 12px;
+    background: var(--err-bg);
+    color: var(--err-fg);
+    border: 1px solid var(--err-border);
+  }
+
+  #runs {
+    overflow-y: auto;
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    flex: 1;
+  }
+
+  .run {
+    width: 100%;
+    text-align: right;
+    padding: 10px 12px;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--border);
+    background: var(--surface-subtle);
+    cursor: pointer;
+    transition: border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+  }
+
+  .run:hover {
+    background: var(--surface-hover);
+    border-color: var(--border-strong);
+  }
+
+  .run.active {
+    background: var(--accent-soft);
+    border-color: var(--accent);
+    box-shadow: 0 0 0 1px var(--accent);
+  }
+
+  .run-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 4px;
+  }
+
+  .run-id {
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+    font-weight: 600;
+    direction: ltr;
+    unicode-bidi: isolate;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--text);
+  }
+
+  .run-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+
+  .run-stage-label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .runs-empty {
+    text-align: center;
+    padding: 28px 14px;
+    color: var(--text-muted);
+    font-size: 13px;
+  }
+
+  /* Main content */
+  main {
+    padding: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    min-width: 0;
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 16px;
+    box-shadow: var(--shadow-sm);
+    min-width: 0;
+  }
+
+  .card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+
+  .card-title {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  /* Form panel */
+  .panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 16px;
+    box-shadow: var(--shadow-sm);
+  }
+
+  .form-grid {
+    display: grid;
+    gap: 12px;
+  }
+
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    min-width: 0;
+  }
+
+  .field label {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--text-secondary);
+  }
+
+  .field select,
+  .field input[type="text"],
+  .field input[type="url"],
+  .field textarea {
+    width: 100%;
+    font-family: inherit;
+    font-size: 13.5px;
+    color: var(--text);
+    background: var(--surface-subtle);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-sm);
+    padding: 8px 10px;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  }
+
+  .field select:focus,
+  .field input:focus,
+  .field textarea:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-soft);
+  }
+
+  .field textarea {
+    min-height: 112px;
+    resize: vertical;
+    font-family: var(--font-mono);
+    font-size: 13px;
+    line-height: 1.55;
+    direction: auto;
+  }
+
+  .field textarea::placeholder {
+    font-family: var(--font-sans);
+  }
+
+  .ltr-input {
+    direction: ltr;
+    text-align: left;
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+  }
+
+  details.collapsible {
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    background: var(--surface-subtle);
+    overflow: hidden;
+  }
+
+  details.collapsible > summary {
+    padding: 10px 12px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    cursor: pointer;
+    list-style: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    user-select: none;
+  }
+
+  details.collapsible > summary::-webkit-details-marker {
+    display: none;
+  }
+
+  details.collapsible > summary::after {
+    content: "▾";
+    font-size: 13px;
+    color: var(--text-muted);
+    transition: transform 0.15s ease;
+  }
+
+  details.collapsible[open] > summary::after {
+    transform: rotate(180deg);
+  }
+
+  .target-fields {
+    padding: 0 12px 12px;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+    border-top: 1px solid var(--border);
+    padding-top: 12px;
+  }
+
+  .form-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .file-picker {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .file-input-label {
+    position: relative;
+    overflow: hidden;
+  }
+
+  .file-input-label input[type="file"] {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+
+  .file-chosen {
+    font-size: 12px;
+    color: var(--text-muted);
+    max-width: 220px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .run-submit-wrap {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .hint-text {
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+
+  .msg {
+    margin-top: 10px;
+    font-size: 13px;
+    border-radius: var(--radius-sm);
+    padding: 0;
+  }
+
+  .msg:not(:empty) {
+    padding: 9px 12px;
+    border: 1px solid var(--border);
+    background: var(--surface-subtle);
+  }
+
+  .msg.msg-ok {
+    background: var(--ok-bg);
+    color: var(--ok-fg);
+    border-color: var(--ok-border);
+  }
+
+  .msg.msg-error {
+    background: var(--err-bg);
+    color: var(--err-fg);
+    border-color: var(--err-border);
+  }
+
+  .msg.msg-info {
+    background: var(--run-bg);
+    color: var(--run-fg);
+    border-color: var(--run-border);
+  }
+
+  /* Status badges & motion indicators */
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 2px 9px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 700;
+    border: 1px solid transparent;
+    white-space: nowrap;
+  }
+
+  .badge-ok, .state-COMPLETED, .outcome-ok {
+    color: var(--ok-fg);
+    background: var(--ok-bg);
+    border-color: var(--ok-border);
+  }
+
+  .badge-skipped, .outcome-skipped {
+    color: var(--skip-fg);
+    background: var(--skip-bg);
+    border-color: var(--skip-border);
+  }
+
+  .badge-error, .state-ERROR, .state-ABORTED, .outcome-error, .outcome-failed {
+    color: var(--err-fg);
+    background: var(--err-bg);
+    border-color: var(--err-border);
+  }
+
+  .badge-running, .state-RUNNING, .outcome-running {
+    color: var(--run-fg);
+    background: var(--run-bg);
+    border-color: var(--run-border);
+  }
+
+  .badge-queued, .state-QUEUED {
+    color: var(--queue-fg);
+    background: var(--queue-bg);
+    border-color: var(--queue-border);
+  }
+
+  .badge-cancelled, .state-CANCELLED {
+    color: var(--warn-fg);
+    background: var(--warn-bg);
+    border-color: var(--warn-border);
+  }
+
+  .badge-none, .outcome-none {
+    color: var(--none-fg);
+    background: var(--none-bg);
+    border-color: var(--none-border);
+  }
+
+  .pulse-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: currentColor;
+    position: relative;
+    display: inline-block;
+    flex-shrink: 0;
+  }
+
+  .pulse-dot::after {
+    content: "";
+    position: absolute;
+    inset: -3px;
+    border-radius: 50%;
+    border: 2px solid currentColor;
+    opacity: 0.6;
+    animation: pulse-ring 1.4s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+  }
+
+  @keyframes pulse-ring {
+    0% { transform: scale(0.7); opacity: 0.85; }
+    100% { transform: scale(1.9); opacity: 0; }
+  }
+
+  @keyframes shimmer {
+    0% { background-position: 200% 0; }
+    100% { background-position: -200% 0; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .pulse-dot::after { animation: none; }
+    .progress-step.step-running::before { animation: none; }
+  }
+
+  /* Empty state */
+  #empty {
+    text-align: center;
+    padding: 44px 20px;
+    color: var(--text-muted);
+    background: var(--surface);
+    border: 1px dashed var(--border-strong);
+    border-radius: var(--radius-lg);
+    font-size: 14px;
+  }
+
+  /* Detail header */
+  #detail {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  #detail[hidden] {
+    display: none;
+  }
+
+  .detail-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .detail-title-group {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    min-width: 0;
+  }
+
+  #title {
+    margin: 0;
+    font-family: var(--font-mono);
+    font-size: 17px;
+    direction: ltr;
+    unicode-bidi: isolate;
+    word-break: break-all;
+  }
+
+  .summary-stats {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  /* 10-Stage Horizontal Progress Map */
+  .progress-map {
+    display: grid;
+    grid-template-columns: repeat(10, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  .progress-step {
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    padding: 8px 4px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--none-border);
+    background: var(--none-bg);
+    color: var(--none-fg);
+    cursor: pointer;
+    font-family: inherit;
+    text-align: center;
+    transition: transform 0.12s ease, border-color 0.15s ease;
+  }
+
+  .progress-step:hover {
+    transform: translateY(-1px);
+  }
+
+  .progress-step .step-num {
+    font-size: 13px;
+    font-weight: 800;
+    line-height: 1.1;
+  }
+
+  .progress-step .step-short {
+    font-size: 10.5px;
+    line-height: 1.25;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .progress-step.step-ok {
+    background: var(--ok-bg);
+    border-color: var(--ok-border);
+    color: var(--ok-fg);
+  }
+
+  .progress-step.step-skipped {
+    background: var(--skip-bg);
+    border-color: var(--skip-border);
+    color: var(--skip-fg);
+  }
+
+  .progress-step.step-error {
+    background: var(--err-bg);
+    border-color: var(--err-border);
+    color: var(--err-fg);
+  }
+
+  .progress-step.step-running {
+    background: var(--run-bg);
+    border-color: var(--run-border);
+    color: var(--run-fg);
+  }
+
+  .progress-step.step-running::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, transparent 0%, rgba(59, 130, 246, 0.22) 50%, transparent 100%);
+    background-size: 200% 100%;
+    animation: shimmer 1.6s linear infinite;
+    pointer-events: none;
+  }
+
+  /* Warnings section */
+  .warnings-card {
+    background: var(--warn-bg);
+    border: 1px solid var(--warn-border);
+    border-radius: var(--radius-lg);
+    padding: 14px 16px;
+    color: var(--warn-fg);
+  }
+
+  .warnings-card[hidden] {
+    display: none;
+  }
+
+  .warnings-card h3 {
+    margin: 0 0 8px;
+    font-size: 14px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .warnings-list {
+    margin: 0;
+    padding: 0 18px 0 0;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    font-size: 13px;
+  }
+
+  /* Stage cards */
+  #stages {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .stage-card {
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    background: var(--surface);
+    overflow: hidden;
+    transition: border-color 0.15s ease;
+  }
+
+  .stage-card.is-running {
+    border-color: var(--run-border);
+  }
+
+  .stage-card.is-error {
+    border-color: var(--err-border);
+  }
+
+  .stage-card.is-ok {
+    border-color: var(--ok-border);
+  }
+
+  .stage-toggle {
+    width: 100%;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font-family: inherit;
+    padding: 12px 14px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    text-align: right;
+  }
+
+  .stage-toggle:hover {
+    background: var(--surface-hover);
+  }
+
+  .stage-toggle-right {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    flex-wrap: wrap;
+  }
+
+  .stage-index {
+    width: 26px;
+    height: 26px;
+    border-radius: 7px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12.5px;
+    font-weight: 800;
+    background: var(--surface-subtle);
+    border: 1px solid var(--border);
+    color: var(--text-secondary);
+    flex-shrink: 0;
+  }
+
+  .stage-titles {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  .stage-fa-title {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--text);
+  }
+
+  .stage-code {
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    color: var(--text-muted);
+    direction: ltr;
+    unicode-bidi: isolate;
+    text-align: right;
+  }
+
+  .stage-toggle-left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+
+  .stage-meta-chip {
+    font-size: 11.5px;
+    color: var(--text-muted);
+    background: var(--surface-subtle);
+    border: 1px solid var(--border);
+    padding: 2px 7px;
+    border-radius: 999px;
+  }
+
+  .chevron {
+    font-size: 12px;
+    color: var(--text-muted);
+    transition: transform 0.15s ease;
+    display: inline-block;
+  }
+
+  .stage-card.is-open .chevron {
+    transform: rotate(180deg);
+  }
+
+  .stage-body {
+    border-top: 1px solid var(--border);
+    padding: 12px 14px;
+    background: var(--surface-subtle);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .stage-body[hidden] {
+    display: none;
+  }
+
+  .sub-heading {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--text-secondary);
+    margin: 0 0 6px;
+  }
+
+  /* Artifact links */
+  .artifact-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .file-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border-radius: var(--radius-sm);
+    background: var(--surface);
+    border: 1px solid var(--border-strong);
+    color: var(--accent);
+    text-decoration: none;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    direction: ltr;
+    unicode-bidi: isolate;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .file-chip:hover {
+    background: var(--accent-soft);
+    border-color: var(--accent);
+  }
+
+  .file-chip-muted {
+    color: var(--text-secondary);
+    cursor: default;
+  }
+
+  /* Event rows */
+  .events-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .event-row {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 7px 10px;
+  }
+
+  .event-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .event-main {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    min-width: 0;
+  }
+
+  .event-ts {
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    color: var(--text-muted);
+    background: var(--surface-subtle);
+    padding: 1px 6px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+    direction: ltr;
+    unicode-bidi: isolate;
+  }
+
+  .event-name {
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--text);
+    direction: ltr;
+    unicode-bidi: isolate;
+    word-break: break-word;
+  }
+
+  .json-details {
+    margin-top: 6px;
+  }
+
+  .json-details > summary {
+    font-size: 11.5px;
+    color: var(--accent);
+    cursor: pointer;
+    user-select: none;
+    display: inline-block;
+  }
+
+  .json-pre {
+    margin: 6px 0 0;
+    padding: 10px;
+    border-radius: var(--radius-sm);
+    background: var(--code-bg);
+    color: var(--code-text);
+    border: 1px solid var(--border);
+    font-family: var(--font-mono);
+    font-size: 12px;
+    line-height: 1.5;
+    direction: ltr;
+    text-align: left;
+    overflow-x: auto;
+    max-height: 280px;
+  }
+
+  /* Files table */
+  .table-wrap {
+    overflow-x: auto;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+
+  th, td {
+    padding: 9px 12px;
+    text-align: right;
+    border-bottom: 1px solid var(--border);
+  }
+
+  th {
+    background: var(--surface-subtle);
+    color: var(--text-secondary);
+    font-size: 12px;
+    font-weight: 700;
+  }
+
+  tr:last-child td {
+    border-bottom: 0;
+  }
+
+  td a {
+    color: var(--accent);
+    text-decoration: none;
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+    direction: ltr;
+    unicode-bidi: isolate;
+    display: inline-block;
+    word-break: break-all;
+  }
+
+  td a:hover {
+    text-decoration: underline;
+  }
+
+  .size-cell {
+    white-space: nowrap;
+    color: var(--text-secondary);
+    font-size: 12.5px;
+  }
+
+  /* Responsive */
+  @media (max-width: 960px) {
+    .target-fields {
+      grid-template-columns: 1fr;
+    }
+    .progress-map {
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+    }
+  }
+
+  @media (max-width: 820px) {
+    .mobile-runs-btn {
+      display: inline-flex;
+    }
+    .layout {
+      grid-template-columns: 1fr;
+    }
+    aside {
+      position: static;
+      max-height: 320px;
+      border-left: 0;
+      border-bottom: 1px solid var(--border);
+    }
+    aside.is-collapsed-mobile {
+      display: none;
+    }
+    main {
+      padding: 12px;
+    }
+    .card, .panel {
+      padding: 12px;
+    }
+  }
+
+  @media (max-width: 480px) {
+    .topbar {
+      padding: 8px 12px;
+    }
+    .brand-sub {
+      display: none;
+    }
+    .progress-map {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .stage-toggle {
+      padding: 10px;
+    }
+    .stage-meta-chip {
+      display: none;
+    }
+    .form-actions {
+      flex-direction: column;
+      align-items: stretch;
+    }
+    .run-submit-wrap {
+      justify-content: space-between;
+    }
+  }
 </style>
 </head>
 <body>
-<aside>
-  <h3>اجراها</h3>
-  <div id="runs"></div>
-</aside>
-<main>
-  <section class="panel">
-    <h3>اجرای یک مرحله</h3>
-    <label>مرحله:
-      <select id="stage"></select>
-    </label>
-    <details open>
-      <summary>سامانه‌ی آزمایشی (اختیاری: بدون آن فقط مرحله‌های سند اجرا می‌شوند)</summary>
-      <label>آدرس پایه: <input id="baseUrl" placeholder="http://127.0.0.1:8081"></label>
-      <label>نام متغیر توکن: <input id="tokenEnv" placeholder="BAST_TARGET_TOKEN_QA"></label>
-      <label>آدرس OpenAPI: <input id="openapiUrl" placeholder="http://127.0.0.1:8081/openapi.json"></label>
-    </details>
-    <div>سند (Markdown):</div>
-    <textarea id="doc" placeholder="متن سند را اینجا بچسبانید یا از فایل بخوانید"></textarea>
-    <div>
-      <input type="file" id="file" accept=".md,text/markdown">
-      <button id="run">اجرا</button>
+<div class="app-shell">
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">ب</div>
+      <div>
+        <h1 class="brand-title">کنسول دیباگ «بَست»</h1>
+        <span class="brand-sub">پایش زنده‌ی خط لوله‌ی تحلیل امنیت کسب‌وکار</span>
+      </div>
     </div>
-    <div id="runMsg" class="msg"></div>
-    <small>هر اجرا در پوشه‌ی جدیدی ساخته می‌شود؛ پوشه‌های قبلی تغییر نمی‌کنند.</small>
-  </section>
-  <div id="empty">یک اجرا را از فهرست انتخاب کنید.</div>
-  <div id="detail" hidden>
-    <h2 id="title"></h2>
-    <h3>فایل‌های پوشه</h3>
-    <table><thead><tr><th>نام</th><th>اندازه (بایت)</th></tr></thead>
-      <tbody id="files"></tbody></table>
-    <h3>مراحل (۱ تا ۱۰)</h3>
-    <div id="stages"></div>
-    <h3>رویدادهای اجرا</h3>
-    <div id="runEvents"></div>
-    <div id="warnings" class="warn"></div>
+    <div class="topbar-actions">
+      <span id="liveBadge" class="live-pill">آماده</span>
+      <button type="button" id="toggleRunsBtn" class="btn btn-sm mobile-runs-btn" aria-expanded="true">فهرست اجراها</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside id="runsSidebar">
+      <div class="aside-header">
+        <h2>
+          <span>اجراها</span>
+          <span id="runsCount" class="count-chip">۰</span>
+        </h2>
+        <button type="button" id="refreshRunsBtn" class="btn btn-sm" title="به‌روزرسانی فهرست اجراها">به‌روزرسانی</button>
+      </div>
+      <div id="runsError" class="runs-error" hidden></div>
+      <div id="runs" role="list"></div>
+    </aside>
+
+    <main>
+      <section class="panel" aria-labelledby="formHeading">
+        <div class="card-header">
+          <h2 id="formHeading" class="card-title">شروع اجرای جدید</h2>
+          <span class="hint-text">هر اجرا در پوشه‌ی جداگانه ساخته می‌شود.</span>
+        </div>
+
+        <div class="form-grid">
+          <div class="field">
+            <label for="stage">مرحله‌ی اجرا</label>
+            <select id="stage"></select>
+          </div>
+
+          <details id="targetSection" class="collapsible">
+            <summary>سامانه‌ی آزمایشی (اختیاری — بدون آن فقط مراحل تحلیل سند اجرا می‌شوند)</summary>
+            <div class="target-fields">
+              <div class="field">
+                <label for="baseUrl">آدرس پایه</label>
+                <input type="url" id="baseUrl" class="ltr-input" placeholder="http://127.0.0.1:8081" autocomplete="off">
+              </div>
+              <div class="field">
+                <label for="tokenEnv">نام متغیر توکن</label>
+                <input type="text" id="tokenEnv" class="ltr-input" placeholder="BAST_TARGET_TOKEN_QA" autocomplete="off">
+              </div>
+              <div class="field">
+                <label for="openapiUrl">آدرس OpenAPI</label>
+                <input type="url" id="openapiUrl" class="ltr-input" placeholder="http://127.0.0.1:8081/openapi.json" autocomplete="off">
+              </div>
+            </div>
+          </details>
+
+          <div class="field">
+            <label for="doc">متن سند (Markdown)</label>
+            <textarea id="doc" placeholder="متن سند Markdown را اینجا وارد کنید یا از فایل بخوانید..."></textarea>
+          </div>
+
+          <div class="form-actions">
+            <div class="file-picker">
+              <label class="btn btn-sm file-input-label">
+                <span>انتخاب فایل Markdown</span>
+                <input type="file" id="file" accept=".md,text/markdown">
+              </label>
+              <span id="fileNameLabel" class="file-chosen"></span>
+            </div>
+
+            <div class="run-submit-wrap">
+              <span id="runLockHint" class="hint-text" hidden>اجرایی در حال انجام است</span>
+              <button type="button" id="run" class="btn btn-primary">اجرا</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="runMsg" class="msg" role="status" aria-live="polite"></div>
+      </section>
+
+      <div id="empty">یک اجرا را از فهرست انتخاب کنید تا مراحل، رویدادها و فایل‌های تولیدشده به‌صورت زنده نمایش داده شوند.</div>
+
+      <div id="detail" hidden>
+        <section class="card">
+          <div class="detail-header">
+            <div class="detail-title-group">
+              <h2 id="title"></h2>
+              <span id="detailStateBadge" class="badge badge-none"></span>
+            </div>
+            <div id="detailStats" class="summary-stats"></div>
+          </div>
+        </section>
+
+        <section class="card" aria-label="نوار پیشرفت مراحل">
+          <div class="card-header">
+            <h3 class="card-title">نقشه‌ی پیشرفت مراحل (۱ تا ۱۰)</h3>
+            <span id="progressSummary" class="hint-text"></span>
+          </div>
+          <div id="progressMap" class="progress-map"></div>
+        </section>
+
+        <section id="warningsCard" class="warnings-card" hidden aria-label="هشدارها">
+          <h3>
+            <span>هشدارها</span>
+            <span id="warningsCount" class="count-chip">۰</span>
+          </h3>
+          <div id="warnings"></div>
+        </section>
+
+        <section class="card" aria-label="درخواست‌های زنده به مدل">
+          <div class="card-header">
+            <h3 class="card-title">
+              <span>درخواست‌های زنده به مدل (مرحله‌ی ۲)</span>
+              <span id="llmCount" class="count-chip">۰</span>
+            </h3>
+            <span id="llmSummary" class="hint-text"></span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>دسته</th>
+                  <th>پاس</th>
+                  <th>تلاش</th>
+                  <th>وضعیت</th>
+                  <th>شروع</th>
+                  <th>مدت</th>
+                  <th>خطا</th>
+                </tr>
+              </thead>
+              <tbody id="llmCalls"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="card-header">
+            <h3 class="card-title">مراحل خط لوله (۱ تا ۱۰)</h3>
+            <div style="display:flex;gap:6px;">
+              <button type="button" id="expandAllStagesBtn" class="btn btn-sm">باز کردن همه</button>
+              <button type="button" id="collapseAllStagesBtn" class="btn btn-sm">بستن همه</button>
+            </div>
+          </div>
+          <div id="stages"></div>
+        </section>
+
+        <section class="card">
+          <div class="card-header">
+            <h3 class="card-title">
+              <span>فایل‌های تولیدشده</span>
+              <span id="filesCount" class="count-chip">۰</span>
+            </h3>
+            <span class="hint-text">با کلیک روی نام هر فایل، در VS Code باز می‌شود.</span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>نام فایل</th>
+                  <th>اندازه</th>
+                </tr>
+              </thead>
+              <tbody id="files"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="card">
+          <details id="runEventsDetails" class="collapsible">
+            <summary>
+              <span>رویدادهای کلی اجرا (<span id="runEventsCount">۰</span>)</span>
+            </summary>
+            <div style="padding:12px;">
+              <div id="runEvents"></div>
+            </div>
+          </details>
+        </section>
+      </div>
+    </main>
   </div>
-</main>
+</div>
+
 <script>
+const STAGE_TITLES = {
+  s01_ingest: "خواندن سند و شماره‌زدن بندها",
+  s02_extract: "استخراج مدل کسب‌وکار",
+  s03_structural_check: "چک ساختاری و پوشش",
+  s04_semantic_judge: "داوری معنایی",
+  s05_matrix: "ماتریس مجوز",
+  s06_system_map: "نقشه‌ی سامانه",
+  s07_objectives: "هدف‌های تست",
+  s08_agent_loop: "عامل تست‌کننده (GET-only)",
+  s09_adjudicator: "داوری با شواهد",
+  s10_report: "گزارش و وضعیت",
+};
+
+const STAGE_ORDER = Object.keys(STAGE_TITLES);
+
+const STATE_LABELS = {
+  QUEUED: "در صف",
+  RUNNING: "در حال اجرا",
+  COMPLETED: "تکمیل‌شده",
+  ERROR: "خطا",
+  ABORTED: "متوقف‌شده",
+  CANCELLED: "لغوشده",
+};
+
+const OUTCOME_LABELS = {
+  ok: "موفق",
+  skipped: "رد شده",
+  error: "خطا",
+  failed: "خطا",
+  running: "در حال اجرا",
+  none: "اجرا نشده",
+};
+
+const FA_DIGITS = ["۰", "۱", "۲", "۳", "۴", "۵", "۶", "۷", "۸", "۹"];
+
+function toFa(val) {
+  return String(val ?? "").replace(/\d/g, (d) => FA_DIGITS[Number(d)]);
+}
+
+function formatBytes(bytes) {
+  const n = Number(bytes);
+  if (!Number.isFinite(n) || n < 0) return "—";
+  if (n < 1024) return `${toFa(n)} بایت`;
+  if (n < 1024 * 1024) return `${toFa((n / 1024).toFixed(1))} کیلوبایت`;
+  return `${toFa((n / (1024 * 1024)).toFixed(2))} مگابایت`;
+}
+
+function formatTime(ts) {
+  if (!ts) return "—";
+  const str = String(ts);
+  const d = new Date(str);
+  if (!Number.isNaN(d.getTime())) {
+    const hh = String(d.getHours()).padStart(2, "0");
+    const mm = String(d.getMinutes()).padStart(2, "0");
+    const ss = String(d.getSeconds()).padStart(2, "0");
+    return `${hh}:${mm}:${ss}`;
+  }
+  return str;
+}
+
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g,
+  (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+function consoleHeaders() {
+  const meta = document.querySelector('meta[name="console-token"]');
+  return { "x-console-token": meta ? meta.content : "" };
+}
+
 function buildRunBody(stage, markdown) {
   const baseUrl = document.getElementById("baseUrl").value.trim();
   if (!baseUrl) return { stage, markdown };
@@ -79,120 +1508,750 @@ function buildRunBody(stage, markdown) {
   return body;
 }
 
-function consoleHeaders() {
-  return { "x-console-token": document.querySelector('meta[name="console-token"]').content };
+function fileLink(path, name) {
+  const normalized = String(path ?? "").replace(/\\/g, "/");
+  const href = "vscode://file/" + encodeURI(normalized);
+  return `<a href="${href}" title="باز کردن در VS Code">${esc(name)}</a>`;
 }
 
-const esc = (s) => String(s ?? "").replace(/[&<>"']/g,
-  (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function fileChipLink(path, name, sizeBytes) {
+  const normalized = String(path ?? "").replace(/\\/g, "/");
+  const href = "vscode://file/" + encodeURI(normalized);
+  const sizePart = Number.isFinite(Number(sizeBytes)) ? ` (${formatBytes(sizeBytes)})` : "";
+  return `<a class="file-chip" href="${href}" title="باز کردن در VS Code">${esc(name)}${sizePart ? `<span style="opacity:0.75;font-family:var(--font-sans);direction:rtl;">${esc(sizePart)}</span>` : ""}</a>`;
+}
 
-const STAGE_TITLES = {
-  s01_ingest: "خواندن سند به بندهای شماره‌دار",
-  s02_extract: "استخراج مدل کسب‌وکار",
-  s03_structural_check: "بررسی ساختاری و پوشش",
-  s04_semantic_judge: "داور معنایی",
-  s05_matrix: "ماتریس مجوز",
-  s06_system_map: "نقشه‌ی سامانه",
-  s07_objectives: "اهداف آزمون",
-  s08_agent_loop: "حلقه‌ی عامل تست",
-  s09_adjudicator: "داوری بر اساس شواهد",
-  s10_report: "گزارش و وضعیت دروازه",
-};
+function httpErrorMessage(status, errorCode) {
+  const codeMessages = {
+    unknown_stage: "مرحله‌ی انتخاب‌شده نامعتبر است.",
+    document_empty: "متن سند Markdown خالی است.",
+    run_in_progress: "یک اجرای دیگر هم‌اکنون در حال انجام است؛ تا پایان آن صبر کنید.",
+    invalid_json: "ساختار درخواست نامعتبر است.",
+  };
+
+  if (status === 401) {
+    return "احراز هویت نامعتبر است (۴۰۱). توکن کنسول موجود نیست یا منقضی شده است.";
+  }
+  if (status === 403) {
+    return "دسترسی مجاز نیست (۴۰۳). توکن کنسول پذیرفته نشد.";
+  }
+  if (status === 409) {
+    return codeMessages[errorCode] || "یک اجرا هم‌اکنون در حال انجام است (۴۰۹). لطفاً تا پایان آن صبر کنید.";
+  }
+  if (status === 422) {
+    return codeMessages[errorCode]
+      ? `خطای اعتبارسنجی ورودی (۴۲۲): ${codeMessages[errorCode]}`
+      : "اطلاعات ورودی نامعتبر است (۴۲۲). لطفاً فیلدهای فرم را بررسی کنید.";
+  }
+  if (status >= 500) {
+    return `خطای داخلی سرور رخ داد (${toFa(status)}). لطفاً وضعیت سرور را بررسی کنید.`;
+  }
+  return codeMessages[errorCode] || `خطا در ارتباط با سرور (کد ${toFa(status)}).`;
+}
+
+function renderStateBadge(state) {
+  const safeState = String(state || "UNKNOWN");
+  const label = STATE_LABELS[safeState] || safeState;
+  const dot = safeState === "RUNNING" ? `<span class="pulse-dot" aria-hidden="true"></span>` : "";
+  return `<span class="badge state-${esc(safeState)}">${dot}<span>${esc(label)}</span></span>`;
+}
+
+function renderOutcomeBadge(outcomeKey) {
+  const key = outcomeKey || "none";
+  const label = OUTCOME_LABELS[key] || key;
+  const dot = key === "running" ? `<span class="pulse-dot" aria-hidden="true"></span>` : "";
+  return `<span class="badge outcome-${esc(key)}">${dot}<span>${esc(label)}</span></span>`;
+}
+
+// Application state
+let runsCache = [];
+let currentRunId = null;
+let currentRunState = null;
+let anyRunRunning = false;
+let isSubmitting = false;
+let lastRunsSig = "";
+let lastTimelineSig = "";
+let timelineReqSeq = 0;
+
+const openStages = new Set();
+const openJsonNodes = new Set();
+
+function stageKey(runId, stageName) {
+  return `${runId}::${stageName}`;
+}
+
+function jsonKey(runId, scope, idx) {
+  return `${runId}::${scope}::${idx}`;
+}
+
+function setRunMessage(text, type) {
+  const msg = document.getElementById("runMsg");
+  msg.textContent = text;
+  msg.className = "msg" + (type ? ` msg-${type}` : "");
+}
+
+function updateRunButtonState() {
+  const btn = document.getElementById("run");
+  const hint = document.getElementById("runLockHint");
+  const locked = anyRunRunning || isSubmitting;
+  btn.disabled = locked;
+  hint.hidden = !anyRunRunning;
+  btn.textContent = isSubmitting ? "در حال ارسال..." : "اجرا";
+}
+
+function updateLiveIndicator() {
+  const badge = document.getElementById("liveBadge");
+  const isLive = currentRunState === "RUNNING" || currentRunState === "QUEUED";
+  badge.classList.toggle("is-live", isLive);
+  if (isLive) {
+    badge.innerHTML = `<span class="pulse-dot" aria-hidden="true"></span><span>پایش زنده (هر ۲ ثانیه)</span>`;
+  } else if (anyRunRunning) {
+    badge.innerHTML = `<span class="pulse-dot" aria-hidden="true"></span><span>اجرای فعال در سیستم</span>`;
+  } else {
+    badge.textContent = "به‌روزرسانی خودکار (۵ ثانیه)";
+  }
+}
 
 function fillStageSelect() {
   const sel = document.getElementById("stage");
-  sel.innerHTML = `<option value="all">همه‌ی مراحل (پیاده‌سازی‌شده)</option>` +
-    Object.keys(STAGE_TITLES).map((k) => `<option value="${esc(k)}">${esc(k)} - ${esc(STAGE_TITLES[k])}</option>`).join("");
+  sel.innerHTML = `<option value="all">همه‌ی مراحل (۱ تا ۱۰)</option>` +
+    STAGE_ORDER.map((k, idx) =>
+      `<option value="${esc(k)}">${toFa(idx + 1)}. ${esc(STAGE_TITLES[k])} (${esc(k)})</option>`
+    ).join("");
+}
+
+function normalizeStages(rawStages, runState) {
+  const byName = new Map();
+  if (Array.isArray(rawStages)) {
+    rawStages.forEach((s) => {
+      if (s && s.name) byName.set(s.name, s);
+    });
+  }
+
+  const stages = STAGE_ORDER.map((name) => {
+    const found = byName.get(name);
+    if (found) {
+      return {
+        name,
+        outcome: found.outcome ?? null,
+        artifacts: Array.isArray(found.artifacts) ? found.artifacts : [],
+        events: Array.isArray(found.events) ? found.events : [],
+      };
+    }
+    return { name, outcome: null, artifacts: [], events: [] };
+  });
+
+  // Include any extra stages returned by server outside s01..s10
+  if (Array.isArray(rawStages)) {
+    rawStages.forEach((s) => {
+      if (s && s.name && !STAGE_TITLES[s.name]) {
+        stages.push({
+          name: s.name,
+          outcome: s.outcome ?? null,
+          artifacts: Array.isArray(s.artifacts) ? s.artifacts : [],
+          events: Array.isArray(s.events) ? s.events : [],
+        });
+      }
+    });
+  }
+
+  // Determine active running stage when the run itself is RUNNING
+  let runningStageName = null;
+  if (runState === "RUNNING") {
+    const withEventsPending = stages.filter((s) => s.outcome == null && s.events.length > 0);
+    if (withEventsPending.length > 0) {
+      runningStageName = withEventsPending[withEventsPending.length - 1].name;
+    } else {
+      const firstPending = stages.find((s) => s.outcome == null);
+      if (firstPending) runningStageName = firstPending.name;
+    }
+  }
+
+  return stages.map((s) => {
+    let displayOutcome = "none";
+    if (s.outcome === "ok") displayOutcome = "ok";
+    else if (s.outcome === "skipped") displayOutcome = "skipped";
+    else if (s.outcome === "error" || s.outcome === "failed") displayOutcome = "error";
+    else if (s.name === runningStageName) displayOutcome = "running";
+    return { ...s, displayOutcome };
+  });
+}
+
+function renderRunsList(runs) {
+  const box = document.getElementById("runs");
+  const countEl = document.getElementById("runsCount");
+  countEl.textContent = toFa(runs.length);
+
+  if (!runs.length) {
+    box.innerHTML = `<div class="runs-empty">هنوز اجرایی ثبت نشده است.</div>`;
+    return;
+  }
+
+  // Incremental update to avoid flicker and preserve scroll position
+  const existingMap = new Map();
+  box.querySelectorAll(".run[data-id]").forEach((el) => {
+    existingMap.set(el.dataset.id, el);
+  });
+
+  const fragment = document.createDocumentFragment();
+  runs.forEach((r) => {
+    const id = String(r.run_id ?? "");
+    const stageText = r.stage === "all"
+      ? "همه‌ی مراحل"
+      : (STAGE_TITLES[r.stage] || r.stage || "—");
+    const isActive = id === currentRunId;
+    const html = `
+      <div class="run-top">
+        <span class="run-id">${esc(id)}</span>
+        ${renderStateBadge(r.state)}
+      </div>
+      <div class="run-meta">
+        <span class="run-stage-label">${esc(stageText)}</span>
+      </div>`;
+
+    let el = existingMap.get(id);
+    if (!el) {
+      el = document.createElement("div");
+      el.className = "run";
+      el.setAttribute("role", "listitem");
+      el.setAttribute("tabindex", "0");
+      el.dataset.id = id;
+      el.innerHTML = html;
+      el.dataset.sig = `${r.state}|${r.stage ?? ""}`;
+    } else if (el.dataset.sig !== `${r.state}|${r.stage ?? ""}`) {
+      el.innerHTML = html;
+      el.dataset.sig = `${r.state}|${r.stage ?? ""}`;
+    }
+    el.classList.toggle("active", isActive);
+    fragment.appendChild(el);
+  });
+
+  box.replaceChildren(fragment);
 }
 
 async function loadRuns(selectId) {
-  const runs = await (await fetch("/api/runs", { headers: consoleHeaders() })).json();
-  const box = document.getElementById("runs");
-  box.innerHTML = runs.map((r) =>
-    `<div class="run" data-id="${esc(r.run_id)}">
-       <div>${esc(r.run_id)}</div>
-       <small class="state-${esc(r.state)}">${esc(r.state)} · ${esc(r.stage ?? "-")}</small>
-     </div>`).join("") || "<p>اجرایی پیدا نشد.</p>";
-  box.onclick = (e) => {
-    const el = e.target.closest(".run");
-    if (el) selectRun(el.dataset.id);
-  };
-  if (selectId) selectRun(selectId);
+  const errBox = document.getElementById("runsError");
+  try {
+    const res = await fetch("/api/runs", { headers: consoleHeaders() });
+    if (!res.ok) {
+      const body = await res.json().catch(() => ({}));
+      errBox.textContent = httpErrorMessage(res.status, body.error);
+      errBox.hidden = false;
+      return;
+    }
+    const runs = await res.json();
+    errBox.hidden = true;
+    errBox.textContent = "";
+
+    const list = Array.isArray(runs) ? runs : [];
+    const prevRunState = currentRunState;
+
+    runsCache = list;
+    anyRunRunning = list.some((r) => r.state === "RUNNING");
+    if (currentRunId) {
+      const found = list.find((r) => r.run_id === currentRunId);
+      currentRunState = found ? found.state : currentRunState;
+    }
+
+    updateRunButtonState();
+    updateLiveIndicator();
+
+    const sig = JSON.stringify(list) + "::" + (currentRunId || "");
+    if (sig !== lastRunsSig) {
+      lastRunsSig = sig;
+      renderRunsList(list);
+    }
+
+    if (selectId) {
+      await selectRun(selectId);
+    } else if (currentRunId && prevRunState !== currentRunState) {
+      // Refresh timeline once when run state transitions (e.g. RUNNING -> COMPLETED)
+      await selectRun(currentRunId, { silent: true });
+    }
+  } catch (_) {
+    errBox.textContent = "عدم دسترسی به سرور کنسول. اتصال محلی را بررسی کنید.";
+    errBox.hidden = false;
+  }
 }
 
-let currentRunId = null;
+function renderEventRow(ev, key) {
+  const hasData = ev && ev.data !== undefined && ev.data !== null &&
+    !(typeof ev.data === "object" && !Array.isArray(ev.data) && Object.keys(ev.data).length === 0);
+  const isOpen = openJsonNodes.has(key);
+  let jsonBlock = "";
+  if (hasData) {
+    let formatted = "";
+    try {
+      formatted = JSON.stringify(ev.data, null, 2);
+    } catch (_) {
+      formatted = String(ev.data);
+    }
+    jsonBlock = `
+      <details class="json-details" data-json-key="${esc(key)}"${isOpen ? " open" : ""}>
+        <summary>نمایش داده‌ی JSON</summary>
+        <pre class="json-pre">${esc(formatted)}</pre>
+      </details>`;
+  }
 
-function fileLink(path, name) {
-  // vscode://file opens the file in VS Code on this machine (the console is localhost-only).
-  const href = "vscode://file/" + encodeURI(path.replace(/\\/g, "/"));
-  return `<a href="${href}">${esc(name)}</a>`;
+  return `
+    <div class="event-row">
+      <div class="event-head">
+        <div class="event-main">
+          <span class="event-ts">${esc(formatTime(ev.ts))}</span>
+          <span class="event-name">${esc(ev.event || "رویداد")}</span>
+        </div>
+      </div>
+      ${jsonBlock}
+    </div>`;
 }
 
-async function selectRun(runId) {
-  currentRunId = runId;
-  document.querySelectorAll(".run").forEach((el) =>
-    el.classList.toggle("active", el.dataset.id === runId));
-  const res = await fetch(`/api/runs/${encodeURIComponent(runId)}/timeline`, { headers: consoleHeaders() });
-  if (!res.ok) { document.getElementById("runMsg").textContent = `خطا: ${res.status}`; return; }
-  const t = await res.json();
-  document.getElementById("empty").hidden = true;
-  document.getElementById("detail").hidden = false;
-  document.getElementById("title").textContent = t.run_id;
-  const paths = new Map(t.files.map((f) => [f.name, f.path]));
-  document.getElementById("files").innerHTML = t.files.map((f) =>
-    `<tr><td>${fileLink(f.path, f.name)}</td><td>${esc(f.size_bytes)}</td></tr>`).join("");
-  document.getElementById("stages").innerHTML = t.stages.map((s) => {
-    const outcome = s.outcome ?? "none";
-    const label = s.outcome ?? "پیاده‌سازی نشده / اجرا نشده";
-    const events = s.events.map((e) => `${e.ts}  ${e.event}  ${JSON.stringify(e.data)}`).join("\n");
-    return `<div class="stage">
-       <b>${esc(s.name)}</b> <span>${esc(STAGE_TITLES[s.name] ?? "")}</span>
-       <span class="outcome-${esc(outcome)}">${esc(label)}</span>
-       <div>فایل‌های تولیدشده: ${s.artifacts.map((a) => paths.has(a) ? fileLink(paths.get(a), a) : esc(a)).join("، ") || "-"}</div>
-       <pre>${esc(events || "(رویدادی ثبت نشده)")}</pre>
-     </div>`;
+function renderProgressMap(stages) {
+  const mapEl = document.getElementById("progressMap");
+  const summaryEl = document.getElementById("progressSummary");
+
+  const okCount = stages.filter((s) => s.displayOutcome === "ok").length;
+  const errCount = stages.filter((s) => s.displayOutcome === "error").length;
+  const skipCount = stages.filter((s) => s.displayOutcome === "skipped").length;
+  summaryEl.textContent = `${toFa(okCount)} موفق · ${toFa(skipCount)} رد شده · ${toFa(errCount)} خطا از ${toFa(stages.length)}`;
+
+  mapEl.innerHTML = stages.map((s, idx) => {
+    const title = STAGE_TITLES[s.name] || s.name;
+    const statusLabel = OUTCOME_LABELS[s.displayOutcome] || "";
+    return `
+      <button type="button"
+        class="progress-step step-${esc(s.displayOutcome)}"
+        data-jump-stage="${esc(s.name)}"
+        title="${esc(`${toFa(idx + 1)}. ${title} — ${statusLabel}`)}">
+        <span class="step-num">${toFa(idx + 1)}</span>
+        <span class="step-short">${esc(title)}</span>
+      </button>`;
   }).join("");
-  document.getElementById("runEvents").innerHTML =
-    `<pre>${esc(t.run_events.map((e) => `${e.ts}  ${e.event}  ${JSON.stringify(e.data)}`).join("\n"))}</pre>`;
-  document.getElementById("warnings").textContent = t.warnings.join("\n");
 }
 
-// Live view: refresh the open run every 2 s and the run list every 5 s.
-setInterval(() => { if (currentRunId) selectRun(currentRunId); }, 2000);
-setInterval(() => loadRuns(), 5000);
+function renderWarnings(warnings) {
+  const card = document.getElementById("warningsCard");
+  const box = document.getElementById("warnings");
+  const count = document.getElementById("warningsCount");
+  const list = Array.isArray(warnings) ? warnings.filter((w) => String(w || "").trim() !== "") : [];
 
-async function startRun() {
-  const msg = document.getElementById("runMsg");
-  const markdown = document.getElementById("doc").value;
-  const stage = document.getElementById("stage").value;
-  msg.textContent = "در حال ارسال...";
-  const res = await fetch("/api/runs", {
-    method: "POST",
-    headers: { ...consoleHeaders(), "content-type": "application/json" },
-    body: JSON.stringify(buildRunBody(stage, markdown)),
-  });
-  const body = await res.json().catch(() => ({}));
-  if (res.status === 202) {
-    msg.textContent = `اجرا شروع شد: ${body.run_id}`;
-    await loadRuns(body.run_id);
+  count.textContent = toFa(list.length);
+  if (!list.length) {
+    card.hidden = true;
+    box.innerHTML = "";
     return;
   }
-  const reasons = {
-    unknown_stage: "مرحله‌ی نامعتبر است.",
-    document_empty: "سند خالی است.",
-    run_in_progress: "یک اجرای دیگر هنوز در حال انجام است.",
-    invalid_json: "درخواست نامعتبر است.",
-  };
-  msg.textContent = reasons[body.error] ?? `خطا: ${res.status}`;
+
+  card.hidden = false;
+  box.innerHTML = `<ul class="warnings-list">${list.map((w) => `<li>${esc(w)}</li>`).join("")}</ul>`;
 }
 
-document.getElementById("file").addEventListener("change", async (e) => {
-  const file = e.target.files[0];
-  if (file) document.getElementById("doc").value = await file.text();
+function renderLlmCalls(calls) {
+  const tbody = document.getElementById("llmCalls");
+  const count = document.getElementById("llmCount");
+  const summary = document.getElementById("llmSummary");
+  const list = Array.isArray(calls) ? calls : [];
+  count.textContent = toFa(list.length);
+  if (!list.length) {
+    summary.textContent = "";
+    tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;color:var(--text-muted);">درخواستی ثبت نشده است.</td></tr>`;
+    return;
+  }
+  const running = list.filter((c) => c.state === "running").length;
+  const failed = list.filter((c) => c.state === "invalid" || c.state === "unavailable").length;
+  summary.textContent = `${toFa(running)} در حال انجام · ${toFa(failed)} ناموفق · ${toFa(list.length)} تلاش`;
+  const stateBadge = {
+    running: ["badge-running", "در حال ارسال"],
+    ok: ["badge-ok", "موفق"],
+    invalid: ["badge-error", "پاسخ نامعتبر"],
+    unavailable: ["badge-error", "قطع یا تایم‌اوت"],
+  };
+  tbody.innerHTML = list.map((c) => {
+    const [cls, label] = stateBadge[c.state] || ["badge-none", String(c.state)];
+    const started = Date.parse(c.started_at);
+    const ended = c.ended_at ? Date.parse(c.ended_at) : Date.now();
+    const seconds = Number.isFinite(started) ? (ended - started) / 1000 : NaN;
+    const dur = Number.isFinite(seconds) ? `${toFa(seconds.toFixed(1))} ث` : "—";
+    return `<tr>
+      <td class="size-cell">${esc(c.batch_id)}</td>
+      <td class="size-cell">${esc(c.pass)}</td>
+      <td>${toFa(c.attempt)}</td>
+      <td><span class="badge ${cls}">${c.state === "running" ? '<span class="pulse-dot" aria-hidden="true"></span>' : ""}<span>${esc(label)}</span></span></td>
+      <td class="size-cell">${esc(formatTime(c.started_at))}</td>
+      <td class="size-cell">${esc(dur)}</td>
+      <td class="size-cell">${esc(c.error || "")}</td>
+    </tr>`;
+  }).join("");
+}
+
+function renderFilesTable(files) {
+  const tbody = document.getElementById("files");
+  const count = document.getElementById("filesCount");
+  const list = Array.isArray(files) ? files : [];
+  count.textContent = toFa(list.length);
+
+  if (!list.length) {
+    tbody.innerHTML = `<tr><td colspan="2" style="text-align:center;color:var(--text-muted);">فایلی ثبت نشده است.</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = list.map((f) =>
+    `<tr>
+      <td>${fileLink(f.path, f.name)}</td>
+      <td class="size-cell">${esc(formatBytes(f.size_bytes))}</td>
+    </tr>`
+  ).join("");
+}
+
+function renderStages(runId, stages, filesMap) {
+  const container = document.getElementById("stages");
+  const existingCards = new Map();
+  container.querySelectorAll(".stage-card[data-stage]").forEach((el) => {
+    existingCards.set(el.dataset.stage, el);
+  });
+
+  const fragment = document.createDocumentFragment();
+
+  stages.forEach((s, idx) => {
+    const key = stageKey(runId, s.name);
+    const isOpen = openStages.has(key);
+    const title = STAGE_TITLES[s.name] || s.name;
+    const stageSig = JSON.stringify({
+      runId,
+      outcome: s.displayOutcome,
+      artifacts: s.artifacts,
+      events: s.events,
+    });
+
+    let card = existingCards.get(s.name);
+    if (card && card.dataset.sig === stageSig) {
+      // Unchanged stage: preserve exact DOM node and scroll/open state
+      card.classList.toggle("is-open", isOpen);
+      const bodyEl = card.querySelector(".stage-body");
+      const btnEl = card.querySelector(".stage-toggle");
+      if (bodyEl) bodyEl.hidden = !isOpen;
+      if (btnEl) btnEl.setAttribute("aria-expanded", String(isOpen));
+      fragment.appendChild(card);
+      return;
+    }
+
+    const artifactsHtml = s.artifacts.length
+      ? `<div class="artifact-list">${s.artifacts.map((a) => {
+          const fileInfo = filesMap.get(a);
+          return fileInfo
+            ? fileChipLink(fileInfo.path, a, fileInfo.size_bytes)
+            : `<span class="file-chip file-chip-muted">${esc(a)}</span>`;
+        }).join("")}</div>`
+      : `<div class="hint-text">فایلی برای این مرحله ثبت نشده است.</div>`;
+
+    const eventsHtml = s.events.length
+      ? `<div class="events-list">${s.events.map((ev, eIdx) =>
+          renderEventRow(ev, jsonKey(runId, `stage:${s.name}`, eIdx))
+        ).join("")}</div>`
+      : `<div class="hint-text">رویدادی ثبت نشده است.</div>`;
+
+    if (!card) {
+      card = document.createElement("article");
+      card.dataset.stage = s.name;
+    }
+
+    card.className = `stage-card is-${s.displayOutcome}${isOpen ? " is-open" : ""}`;
+    card.dataset.sig = stageSig;
+    card.innerHTML = `
+      <button type="button" class="stage-toggle" aria-expanded="${isOpen ? "true" : "false"}">
+        <div class="stage-toggle-right">
+          <span class="stage-index">${toFa(idx + 1)}</span>
+          <div class="stage-titles">
+            <span class="stage-fa-title">${esc(title)}</span>
+            <span class="stage-code">${esc(s.name)}</span>
+          </div>
+        </div>
+        <div class="stage-toggle-left">
+          <span class="stage-meta-chip">${toFa(s.artifacts.length)} فایل</span>
+          <span class="stage-meta-chip">${toFa(s.events.length)} رویداد</span>
+          ${renderOutcomeBadge(s.displayOutcome)}
+          <span class="chevron" aria-hidden="true">▾</span>
+        </div>
+      </button>
+      <div class="stage-body"${isOpen ? "" : " hidden"}>
+        <div>
+          <div class="sub-heading">فایل‌های تولیدشده</div>
+          ${artifactsHtml}
+        </div>
+        <div>
+          <div class="sub-heading">رویدادها</div>
+          ${eventsHtml}
+        </div>
+      </div>`;
+
+    fragment.appendChild(card);
+  });
+
+  container.replaceChildren(fragment);
+}
+
+function renderRunEvents(runId, runEvents) {
+  const box = document.getElementById("runEvents");
+  const count = document.getElementById("runEventsCount");
+  const list = Array.isArray(runEvents) ? runEvents : [];
+  count.textContent = toFa(list.length);
+
+  if (!list.length) {
+    box.innerHTML = `<div class="hint-text">رویداد کلی ثبت نشده است.</div>`;
+    return;
+  }
+
+  box.innerHTML = `<div class="events-list">${list.map((ev, idx) =>
+    renderEventRow(ev, jsonKey(runId, "run", idx))
+  ).join("")}</div>`;
+}
+
+async function selectRun(runId, opts = {}) {
+  const reqId = ++timelineReqSeq;
+  const switched = currentRunId !== runId;
+  currentRunId = runId;
+
+  const matchedRun = runsCache.find((r) => r.run_id === runId);
+  if (matchedRun) {
+    currentRunState = matchedRun.state;
+  }
+
+  document.querySelectorAll("#runs .run").forEach((el) =>
+    el.classList.toggle("active", el.dataset.id === runId)
+  );
+  updateLiveIndicator();
+
+  try {
+    const res = await fetch(`/api/runs/${encodeURIComponent(runId)}/timeline`, {
+      headers: consoleHeaders(),
+    });
+    if (reqId !== timelineReqSeq) return;
+
+    if (!res.ok) {
+      const body = await res.json().catch(() => ({}));
+      if (!opts.silent) {
+        setRunMessage(httpErrorMessage(res.status, body.error), "error");
+      }
+      return;
+    }
+
+    const t = await res.json();
+    if (reqId !== timelineReqSeq) return;
+
+    const sig = JSON.stringify(t) + "::" + (currentRunState || "");
+    if (!switched && sig === lastTimelineSig) {
+      return;
+    }
+    lastTimelineSig = sig;
+
+    document.getElementById("empty").hidden = true;
+    document.getElementById("detail").hidden = false;
+    document.getElementById("title").textContent = t.run_id || runId;
+
+    const stateBadgeHost = document.getElementById("detailStateBadge");
+    if (currentRunState) {
+      stateBadgeHost.outerHTML = renderStateBadge(currentRunState).replace(
+        '<span class="badge',
+        '<span id="detailStateBadge" class="badge'
+      );
+    } else {
+      stateBadgeHost.className = "badge badge-none";
+      stateBadgeHost.textContent = "—";
+    }
+
+    const files = Array.isArray(t.files) ? t.files : [];
+    const filesMap = new Map(files.map((f) => [f.name, f]));
+    const stages = normalizeStages(t.stages, currentRunState);
+
+    // Auto-open error or running stage on initial open of a run (without overriding user toggles)
+    if (switched) {
+      const hasAnyOpen = stages.some((s) => openStages.has(stageKey(runId, s.name)));
+      if (!hasAnyOpen) {
+        const autoTarget = stages.find((s) => s.displayOutcome === "running") ||
+          stages.find((s) => s.displayOutcome === "error");
+        if (autoTarget) {
+          openStages.add(stageKey(runId, autoTarget.name));
+        }
+      }
+    }
+
+    const statsEl = document.getElementById("detailStats");
+    statsEl.innerHTML = `
+      <span class="stage-meta-chip">${toFa(files.length)} فایل</span>
+      <span class="stage-meta-chip">${toFa((t.warnings || []).length)} هشدار</span>`;
+
+    renderProgressMap(stages);
+    renderWarnings(t.warnings);
+    renderLlmCalls(t.llm_calls);
+    renderStages(runId, stages, filesMap);
+    renderFilesTable(files);
+    renderRunEvents(runId, t.run_events);
+  } catch (_) {
+    if (!opts.silent) {
+      setRunMessage("خطا در دریافت تایملاین اجرا. اتصال به سرور را بررسی کنید.", "error");
+    }
+  }
+}
+
+async function startRun() {
+  if (anyRunRunning || isSubmitting) return;
+
+  const markdown = document.getElementById("doc").value;
+  const stage = document.getElementById("stage").value;
+
+  isSubmitting = true;
+  updateRunButtonState();
+  setRunMessage("در حال ارسال درخواست اجرا...", "info");
+
+  try {
+    const res = await fetch("/api/runs", {
+      method: "POST",
+      headers: { ...consoleHeaders(), "content-type": "application/json" },
+      body: JSON.stringify(buildRunBody(stage, markdown)),
+    });
+    const body = await res.json().catch(() => ({}));
+
+    if (res.status === 202) {
+      setRunMessage(`اجرا با موفقیت شروع شد: ${body.run_id}`, "ok");
+      currentRunState = "RUNNING";
+      anyRunRunning = true;
+      updateLiveIndicator();
+      await loadRuns(body.run_id);
+      return;
+    }
+
+    setRunMessage(httpErrorMessage(res.status, body.error), "error");
+  } catch (_) {
+    setRunMessage("ارسال درخواست ناموفق بود. اتصال به سرور را بررسی کنید.", "error");
+  } finally {
+    isSubmitting = false;
+    updateRunButtonState();
+  }
+}
+
+// Event delegation & UI handlers
+document.getElementById("runs").addEventListener("click", (e) => {
+  const el = e.target.closest(".run[data-id]");
+  if (el) selectRun(el.dataset.id);
 });
+
+document.getElementById("runs").addEventListener("keydown", (e) => {
+  if (e.key === "Enter" || e.key === " ") {
+    const el = e.target.closest(".run[data-id]");
+    if (el) {
+      e.preventDefault();
+      selectRun(el.dataset.id);
+    }
+  }
+});
+
+document.getElementById("stages").addEventListener("click", (e) => {
+  const btn = e.target.closest(".stage-toggle");
+  if (!btn || !currentRunId) return;
+  const card = btn.closest(".stage-card[data-stage]");
+  if (!card) return;
+  const sName = card.dataset.stage;
+  const key = stageKey(currentRunId, sName);
+  const willOpen = !openStages.has(key);
+  if (willOpen) openStages.add(key);
+  else openStages.delete(key);
+
+  card.classList.toggle("is-open", willOpen);
+  btn.setAttribute("aria-expanded", String(willOpen));
+  const bodyEl = card.querySelector(".stage-body");
+  if (bodyEl) bodyEl.hidden = !willOpen;
+});
+
+document.getElementById("detail").addEventListener("toggle", (e) => {
+  const det = e.target;
+  if (det && det.matches && det.matches("details[data-json-key]")) {
+    const k = det.getAttribute("data-json-key");
+    if (det.open) openJsonNodes.add(k);
+    else openJsonNodes.delete(k);
+  }
+}, true);
+
+document.getElementById("progressMap").addEventListener("click", (e) => {
+  const btn = e.target.closest("[data-jump-stage]");
+  if (!btn || !currentRunId) return;
+  const sName = btn.getAttribute("data-jump-stage");
+  const card = document.querySelector(`.stage-card[data-stage="${CSS.escape(sName)}"]`);
+  if (!card) return;
+
+  const key = stageKey(currentRunId, sName);
+  openStages.add(key);
+  card.classList.add("is-open");
+  const toggleBtn = card.querySelector(".stage-toggle");
+  const bodyEl = card.querySelector(".stage-body");
+  if (toggleBtn) toggleBtn.setAttribute("aria-expanded", "true");
+  if (bodyEl) bodyEl.hidden = false;
+  card.scrollIntoView({ behavior: "smooth", block: "nearest" });
+});
+
+document.getElementById("expandAllStagesBtn").addEventListener("click", () => {
+  if (!currentRunId) return;
+  document.querySelectorAll("#stages .stage-card[data-stage]").forEach((card) => {
+    const sName = card.dataset.stage;
+    openStages.add(stageKey(currentRunId, sName));
+    card.classList.add("is-open");
+    const btn = card.querySelector(".stage-toggle");
+    const body = card.querySelector(".stage-body");
+    if (btn) btn.setAttribute("aria-expanded", "true");
+    if (body) body.hidden = false;
+  });
+});
+
+document.getElementById("collapseAllStagesBtn").addEventListener("click", () => {
+  if (!currentRunId) return;
+  document.querySelectorAll("#stages .stage-card[data-stage]").forEach((card) => {
+    const sName = card.dataset.stage;
+    openStages.delete(stageKey(currentRunId, sName));
+    card.classList.remove("is-open");
+    const btn = card.querySelector(".stage-toggle");
+    const body = card.querySelector(".stage-body");
+    if (btn) btn.setAttribute("aria-expanded", "false");
+    if (body) body.hidden = true;
+  });
+});
+
+document.getElementById("refreshRunsBtn").addEventListener("click", () => {
+  loadRuns();
+  if (currentRunId) selectRun(currentRunId, { silent: true });
+});
+
+document.getElementById("toggleRunsBtn").addEventListener("click", () => {
+  const aside = document.getElementById("runsSidebar");
+  const btn = document.getElementById("toggleRunsBtn");
+  const collapsed = aside.classList.toggle("is-collapsed-mobile");
+  btn.setAttribute("aria-expanded", String(!collapsed));
+});
+
+document.getElementById("file").addEventListener("change", async (e) => {
+  const file = e.target.files && e.target.files[0];
+  const label = document.getElementById("fileNameLabel");
+  if (file) {
+    document.getElementById("doc").value = await file.text();
+    label.textContent = file.name;
+  } else {
+    label.textContent = "";
+  }
+});
+
 document.getElementById("run").addEventListener("click", startRun);
 
+// Live polling: timeline every 2s when selected run is RUNNING (or QUEUED), runs list every 5s
+setInterval(() => {
+  if (currentRunId && (currentRunState === "RUNNING" || currentRunState === "QUEUED")) {
+    selectRun(currentRunId, { silent: true });
+  }
+}, 2000);
+
+setInterval(() => {
+  loadRuns();
+}, 5000);
+
 fillStageSelect();
+updateRunButtonState();
+updateLiveIndicator();
 loadRuns();
 </script>
 </body>
