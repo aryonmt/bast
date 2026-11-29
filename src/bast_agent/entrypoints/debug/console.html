@@ -120,7 +120,16 @@ async function loadRuns(selectId) {
   if (selectId) selectRun(selectId);
 }
 
+let currentRunId = null;
+
+function fileLink(path, name) {
+  // vscode://file opens the file in VS Code on this machine (the console is localhost-only).
+  const href = "vscode://file/" + encodeURI(path.replace(/\\/g, "/"));
+  return `<a href="${href}">${esc(name)}</a>`;
+}
+
 async function selectRun(runId) {
+  currentRunId = runId;
   document.querySelectorAll(".run").forEach((el) =>
     el.classList.toggle("active", el.dataset.id === runId));
   const res = await fetch(`/api/runs/${encodeURIComponent(runId)}/timeline`, { headers: consoleHeaders() });
@@ -129,8 +138,9 @@ async function selectRun(runId) {
   document.getElementById("empty").hidden = true;
   document.getElementById("detail").hidden = false;
   document.getElementById("title").textContent = t.run_id;
+  const paths = Object.fromEntries(t.files.map((f) => [f.name, f.path]));
   document.getElementById("files").innerHTML = t.files.map((f) =>
-    `<tr><td>${esc(f.name)}</td><td>${esc(f.size_bytes)}</td></tr>`).join("");
+    `<tr><td>${fileLink(f.path, f.name)}</td><td>${esc(f.size_bytes)}</td></tr>`).join("");
   document.getElementById("stages").innerHTML = t.stages.map((s) => {
     const outcome = s.outcome ?? "none";
     const label = s.outcome ?? "پیاده‌سازی نشده / اجرا نشده";
@@ -138,7 +148,7 @@ async function selectRun(runId) {
     return `<div class="stage">
        <b>${esc(s.name)}</b> <span>${esc(STAGE_TITLES[s.name] ?? "")}</span>
        <span class="outcome-${esc(outcome)}">${esc(label)}</span>
-       <div>فایل‌های تولیدشده: ${esc(s.artifacts.join("، ") || "-")}</div>
+       <div>فایل‌های تولیدشده: ${s.artifacts.map((a) => paths[a] ? fileLink(paths[a], a) : esc(a)).join("، ") || "-"}</div>
        <pre>${esc(events || "(رویدادی ثبت نشده)")}</pre>
      </div>`;
   }).join("");
@@ -146,6 +156,10 @@ async function selectRun(runId) {
     `<pre>${esc(t.run_events.map((e) => `${e.ts}  ${e.event}  ${JSON.stringify(e.data)}`).join("\n"))}</pre>`;
   document.getElementById("warnings").textContent = t.warnings.join("\n");
 }
+
+// Live view: refresh the open run every 2 s and the run list every 5 s.
+setInterval(() => { if (currentRunId) selectRun(currentRunId); }, 2000);
+setInterval(() => loadRuns(), 5000);
 
 async function startRun() {
   const msg = document.getElementById("runMsg");
