@@ -8,12 +8,12 @@ from bast_agent.adapters.markdown.builder import (
     State,
     emit_table,
     finish_block,
-    normalize_parts,
 )
 from bast_agent.adapters.markdown.flatten import Part, flatten_blockquote
 from bast_agent.adapters.markdown.html_sanitize import sanitize_html_block
 from bast_agent.adapters.markdown.inline import inline_tokens_of, render_inline
 from bast_agent.adapters.markdown.line_index import make_event, map_of
+from bast_agent.adapters.markdown.normalize import normalize_parts, settle_blank
 from bast_agent.domain.blocks import HeadingRef, ListContext, SanitizationEvent
 from bast_agent.domain.unicode_policy import normalize_unicode
 
@@ -28,8 +28,8 @@ def walk_siblings(
 ) -> None:
     """Walk sibling nodes in document order, emitting blocks and recursing into lists.
 
-    A block whose text is blank after the Unicode policy is not emitted, unless it
-    still carries Unicode findings: then the findings keep it visible in the output.
+    A block whose text is blank after the Unicode policy is not emitted; its events and
+    Unicode findings are recorded at document level instead (see `settle_blank`).
 
     Args:
         nodes: Sibling nodes to walk, in document order.
@@ -65,8 +65,8 @@ def walk_siblings(
             ls, le = map_of(node)
             text, events = render_inline(inline_tokens_of(node), ls, state.line_index)
             clean, warnings = normalize_parts(state, [Part(text, ls, is_code=False)])
-            if not clean.strip() and not warnings:
-                state.doc_events.extend(events)
+            if not clean.strip():
+                settle_blank(state, events, warnings)
                 state.intro_id = None
                 continue
             block = finish_block(
@@ -89,9 +89,9 @@ def walk_siblings(
                 for e in raw_events
             ]
             clean, warnings = normalize_parts(state, [Part(text, ls, is_code=False)])
-            if not clean.strip() and not warnings:
+            if not clean.strip():
                 # No visible content survived: record at document level (never lost at EOF)
-                state.doc_events.extend(events)
+                settle_blank(state, events, warnings)
                 state.intro_id = None
                 continue
             block = finish_block(
@@ -107,27 +107,7 @@ def walk_siblings(
             continue
 
         if n in ("code_block", "fence"):
-            ls, le = map_of(node)
-            raw_info = getattr(node, "info", "") or ""
-            lang = raw_info.strip().split()[0] if raw_info.strip() else None
-            if lang:
-                lang, _ = normalize_unicode(lang, ls, state.line_index.start_byte)
-            # A fence's content starts on the line after the opening ``` marker;
-            # an indented code block starts on its own first line.
-            content_line = ls + 1 if n == "fence" else ls
-            clean, warnings = normalize_parts(
-                state, [Part(node.content, content_line, is_code=True)]
-            )
-            finish_block(
-                state,
-                type_="code_block",
-                text=clean,
-                warnings=warnings,
-                events=[],
-                line_start=ls,
-                line_end=le,
-                code_language=lang,
-            )
+            emit_code_block(node, state)
             state.intro_id = None
             continue
 
@@ -135,8 +115,8 @@ def walk_siblings(
             ls, le = map_of(node)
             parts, events = flatten_blockquote(node, ls, state.line_index)
             clean, warnings = normalize_parts(state, parts)
-            if not clean.strip() and not warnings:
-                state.doc_events.extend(events)
+            if not clean.strip():
+                settle_blank(state, events, warnings)
                 state.intro_id = None
                 continue
             finish_block(
@@ -166,16 +146,43 @@ def walk_siblings(
             continue
 
 
+def emit_code_block(node: SyntaxTreeNode, state: State) -> None:
+    """Emit one fenced or indented code block. Its characters are never removed.
+
+    Args:
+        node: The ``fence`` or ``code_block`` node.
+        state: Mutable walk state of the document.
+    """
+    ls, le = map_of(node)
+    raw_info = getattr(node, "info", "") or ""
+    lang = raw_info.strip().split()[0] if raw_info.strip() else None
+    if lang:
+        lang, _ = normalize_unicode(lang, ls, state.line_index.start_byte)
+    # A fence's content starts on the line after the opening ``` marker;
+    # an indented code block starts on its own first line.
+    content_line = ls + 1 if node.type == "fence" else ls
+    clean, warnings = normalize_parts(state, [Part(node.content, content_line, is_code=True)])
+    finish_block(
+        state,
+        type_="code_block",
+        text=clean,
+        warnings=warnings,
+        events=[],
+        line_start=ls,
+        line_end=le,
+        code_language=lang,
+    )
+
+
 def walk_list(
     node: SyntaxTreeNode,
     state: State,
     list_ctx_stack: list[dict[str, Any]],
 ) -> None:
-    """Emit one block per list item, then the tables and nested lists of that item.
+    """Emit one block per list item, then the tables, code blocks and nested lists of it.
 
-    Text of an item comes first; a table inside the item is emitted right after the
-    item block, and nested lists after that. Document order is kept for the usual
-    layout (text, then table or sub-list).
+    The text of an item comes first. Tables and code blocks inside the item are separate
+    blocks, emitted right after the item block in document order; nested lists follow.
 
     Args:
         node: The ``bullet_list`` or ``ordered_list`` node.
@@ -211,16 +218,13 @@ def walk_list(
             )
             parts: list[Part] = []
             events: list[SanitizationEvent] = []
-            tables: list[SyntaxTreeNode] = []
+            followers: list[SyntaxTreeNode] = []
             for c in own_nodes:
                 cls = (map_of(c)[0]) if c.map else ls
                 if c.type in ("paragraph", "heading"):
                     t, e = render_inline(inline_tokens_of(c), cls, state.line_index)
                     parts.append(Part(t, cls, is_code=False))
                     events.extend(e)
-                elif c.type in ("code_block", "fence"):
-                    content_line = cls + 1 if c.type == "fence" else cls
-                    parts.append(Part(c.content, content_line, is_code=True))
                 elif c.type == "blockquote":
                     inner, e = flatten_blockquote(c, cls, state.line_index)
                     parts.extend(inner)
@@ -238,14 +242,14 @@ def walk_list(
                         )
                         for ev in raw_e
                     )
-                elif c.type == "table":
-                    tables.append(c)
+                elif c.type in ("table", "code_block", "fence"):
+                    followers.append(c)
 
             item_text, warnings = normalize_parts(state, parts)
-            if not item_text.strip() and not warnings:
-                # Nothing visible survived: no block, and the events are kept at document
-                # level, so an empty string never enters ancestor_texts of the nested items.
-                state.doc_events.extend(events)
+            if not item_text.strip():
+                # Nothing visible survived: no block. The events go to document level,
+                # so an empty string never enters ancestor_texts of the nested items.
+                settle_blank(state, events, warnings)
                 child_ids = ancestor_ids
                 child_texts = ancestor_texts
             else:
@@ -270,9 +274,12 @@ def walk_list(
                 child_ids = [*ancestor_ids, block.id]
                 child_texts = [*ancestor_texts, block.text]
 
-            for table in tables:
+            for follower in followers:
                 state.intro_id = None
-                emit_table(table, state)
+                if follower.type == "table":
+                    emit_table(follower, state)
+                else:
+                    emit_code_block(follower, state)
         else:
             child_ids = ancestor_ids
             child_texts = ancestor_texts

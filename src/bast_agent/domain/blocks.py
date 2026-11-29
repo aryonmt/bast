@@ -25,6 +25,7 @@ SanitizationKind = Literal[
     "removed_markup",
     "unwrapped_tag",
     "dropped_attribute_text",
+    "removed_invisible",
 ]
 
 # Category of the character, independent of what was done with it.

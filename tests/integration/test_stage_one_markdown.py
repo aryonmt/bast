@@ -496,13 +496,12 @@ def test_table_inside_blockquote_stays_inside_the_quote_block():
     assert "1" in quote.text
 
 
-def test_code_fence_inside_list_item_is_never_unicode_stripped():
+def test_code_fence_inside_list_item_is_its_own_block_and_never_stripped():
     doc = run("# T\n\n- item\n\n  ```\n  a\u202eb\n  ```\n")
-    item = next(b for b in doc.blocks if b.type == "list_item")
-    assert "\u202e" in item.text
-    warning = next(w for w in item.unicode_warnings if w.codepoint == "U+202E")
-    assert warning.in_code is True
-    assert warning.action == "kept"
+    code = next(b for b in doc.blocks if b.type == "code_block")
+    assert "\u202e" in code.text
+    assert all(w.action == "kept" and w.in_code for w in code.unicode_warnings)
+    assert [b.text for b in doc.blocks if b.type == "list_item"] == ["item"]
 
 
 def test_code_fence_inside_blockquote_is_never_unicode_stripped():
@@ -524,12 +523,14 @@ def test_whitespace_only_paragraph_makes_no_block():
     assert [b.text for b in doc.blocks if b.type == "paragraph"] == ["متن واقعی"]
 
 
-def test_paragraph_of_only_invisible_characters_keeps_its_warning():
-    # Nothing visible survives, but the removal must not vanish without a trace.
+def test_paragraph_of_only_invisible_characters_leaves_a_document_level_event():
+    # No block for a part with no visible text; the removal is still on record.
     doc = run("# T\n\n\u202e\n\nمتن\n")
-    paragraphs = [b for b in doc.blocks if b.type == "paragraph"]
-    assert [p.text for p in paragraphs if p.text] == ["متن"]
-    assert any(w.codepoint == "U+202E" for w in doc.blocks[1].unicode_warnings)
+    assert [b.text for b in doc.blocks if b.type == "paragraph"] == ["متن"]
+    assert any(
+        e.kind == "removed_invisible" and "U+202E" in e.detail
+        for e in doc.document_sanitization_events
+    )
 
 
 def test_line_separator_in_html_is_removed_not_turned_into_a_line_break():
@@ -538,3 +539,23 @@ def test_line_separator_in_html_is_removed_not_turned_into_a_line_break():
     assert text == "xy"
     warnings = doc.blocks[0].unicode_warnings
     assert any(w.codepoint == "U+2028" and w.action == "removed" for w in warnings)
+
+
+def test_open_bidi_in_quoted_code_is_closed_before_the_following_prose():
+    doc = run("# T\n\n> a\n>\n> ```\n> x\u202e\n> ```\n>\n> b\n")
+    quote = next(b for b in doc.blocks if b.type == "blockquote")
+    assert "\u202e" in quote.text
+    assert quote.text.index("\u202c") < quote.text.index("b")
+
+
+def test_list_item_code_and_table_follow_the_item_in_order():
+    doc = run("# T\n\n- item\n\n  ```\n  code\n  ```\n\n  visible\n")
+    kinds = [(b.type, b.text) for b in doc.blocks if b.type in ("list_item", "code_block")]
+    assert kinds[0] == ("list_item", "item\nvisible")
+    assert kinds[1][0] == "code_block"
+    assert kinds[1][1].strip() == "code"
+
+
+def test_document_of_only_invisible_text_is_rejected_as_empty():
+    with pytest.raises(DocumentEmptyError):
+        run("\u202e\n")

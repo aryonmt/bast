@@ -20,11 +20,7 @@ from bast_agent.domain.blocks import (
 from bast_agent.domain.unicode_policy import normalize_unicode
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
-
     from markdown_it.tree import SyntaxTreeNode
-
-    from bast_agent.adapters.markdown.flatten import Part
 
 
 @dataclass
@@ -74,34 +70,6 @@ def find_top_level_heading_depth(root: SyntaxTreeNode) -> int | None:
             if best is None or level < best:
                 best = level
     return best
-
-
-def normalize_parts(state: State, parts: Sequence[Part]) -> tuple[str, list[UnicodeFinding]]:
-    """Apply the Unicode policy to each part on its own and join the visible ones.
-
-    Code parts keep their characters (only logged); other parts may lose invisible
-    characters. Parts that are blank after the policy are dropped from the join.
-
-    Args:
-        state: Walk state, for the line-to-byte index of the document.
-        parts: Text parts of one block, in document order.
-
-    Returns:
-        The joined clean text and the Unicode findings of all parts.
-    """
-    texts: list[str] = []
-    warnings: list[UnicodeFinding] = []
-    for part in parts:
-        clean, found = normalize_unicode(
-            part.text,
-            part.line,
-            state.line_index.start_byte,
-            keep_content=part.is_code,
-        )
-        warnings.extend(found)
-        if clean.strip():
-            texts.append(clean)
-    return "\n".join(texts), warnings
 
 
 def finish_block(
