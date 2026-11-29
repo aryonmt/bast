@@ -88,7 +88,9 @@ def _extract_clean_text(soup: bs4.BeautifulSoup) -> str:
         tag.insert_before("\n")
         tag.insert_after("\n")
     raw = soup.get_text()
-    lines = [line.strip() for line in raw.splitlines()]
+    # Split on "\n" only: str.splitlines() also breaks on U+2028, which must reach the
+    # Unicode policy as a character to remove, not turn into a line break.
+    lines = [line.strip() for line in raw.split("\n")]
     return "\n".join(line for line in lines if line)
 
 

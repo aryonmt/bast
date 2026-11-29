@@ -26,7 +26,11 @@ PARSER_RULES = ["table", "strikethrough"]
 
 
 def make_parser() -> MarkdownIt:
-    """Create the CommonMark parser with GFM tables, strikethrough and raw HTML enabled."""
+    """Create the CommonMark parser with GFM tables, strikethrough and raw HTML enabled.
+
+    Returns:
+        A configured ``MarkdownIt`` instance.
+    """
     return MarkdownIt(PARSER_PRESET, dict(PARSER_OPTIONS)).enable(PARSER_RULES)
 
 
@@ -38,6 +42,10 @@ def report_link_definitions(env: dict[str, Any], state: State) -> None:
 
     `[ref]: https://example "title"` produces no block, so without this the URL and
     the title would leave the pipeline with no trace at all.
+
+    Args:
+        env: Environment filled by the parser; holds the link reference definitions.
+        state: Walk state; the events are appended to its document-level events.
     """
     for label, ref in (env.get("references") or {}).items():
         span = ref.get("map")
@@ -62,7 +70,20 @@ def read_document(
     byte_offset: int = 0,
     max_block_bytes: int,
 ) -> tuple[list[Block], list[SanitizationEvent]]:
-    """Parse UTF-8 Markdown string into numbered Blocks and document-level sanitization events."""
+    """Parse a Markdown string into numbered blocks and document-level sanitization events.
+
+    Args:
+        text: Document text without a leading byte-order mark.
+        byte_offset: Byte position where ``text`` starts in the raw file.
+        max_block_bytes: Blocks longer than this are flagged as oversized, never cut.
+
+    Returns:
+        The blocks in document order and the events that belong to the whole document.
+
+    Raises:
+        DocumentEmptyError: If no non-structural block remains.
+        DocumentTooDeeplyNestedError: If the nesting reaches the parser's safe limit.
+    """
     env: dict[str, Any] = {}
     tokens = PARSER.parse(text, env)
     depth = max((t.level for t in tokens), default=0)

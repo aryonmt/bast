@@ -25,6 +25,7 @@ SanitizationKind = Literal[
     "removed_markup",
     "unwrapped_tag",
     "dropped_attribute_text",
+    "removed_invisible",
 ]
 
 # Category of the character, independent of what was done with it.
@@ -45,8 +46,6 @@ class _StrictModel(BaseModel):
 
 
 class SanitizationEvent(_StrictModel):
-    """One removal or change made by the sanitizer, with its source line and byte range."""
-
     """One thing the sanitizer removed or changed, with where it was in the source.
 
     `source_start_byte`/`source_end_byte` cover the whole source line the construct
@@ -63,8 +62,6 @@ class SanitizationEvent(_StrictModel):
 
 
 class UnicodeFinding(_StrictModel):
-    """One invisible or control character recognised by the Unicode policy."""
-
     """One invisible or control character the Unicode policy recognised.
 
     `action` says what actually happened to it, so a warning never claims a
