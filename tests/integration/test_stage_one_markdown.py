@@ -473,3 +473,68 @@ def test_self_closing_slash_does_not_unhide_a_hidden_span() -> None:
     # A browser hides the content of a span that is not closed by "/>"; so must stage 1.
     doc = run('شروع <span style="display:none"/>رمز داخلی پنهان</span> پایان\n')
     assert "رمز داخلی پنهان" not in doc.blocks[0].text
+
+
+# --- 5. Regression tests of the review of T03 (table in list, code in containers, blanks) ---
+
+
+def test_table_inside_list_item_keeps_its_rows():
+    doc = run("# T\n\n- item\n\n  | a | b |\n  |---|---|\n  | 1 | 2 |\n\n- next\n")
+    rows = [b for b in doc.blocks if b.type == "table_row"]
+    assert [r.text for r in rows] == ["a | b", "1 | 2"]
+    assert rows[1].structural is False
+    assert tctx(rows[1]).header_texts == ["a", "b"]
+    assert [b.text for b in doc.blocks if b.type == "list_item"] == ["item", "next"]
+
+
+def test_table_inside_blockquote_stays_inside_the_quote_block():
+    # A blockquote is one block with all of its content (architecture.md, stage 1, 3).
+    doc = run("# T\n\n> | a |\n> |---|\n> | 1 |\n")
+    assert not [b for b in doc.blocks if b.type == "table_row"]
+    quote = next(b for b in doc.blocks if b.type == "blockquote")
+    assert "a" in quote.text
+    assert "1" in quote.text
+
+
+def test_code_fence_inside_list_item_is_never_unicode_stripped():
+    doc = run("# T\n\n- item\n\n  ```\n  a\u202eb\n  ```\n")
+    item = next(b for b in doc.blocks if b.type == "list_item")
+    assert "\u202e" in item.text
+    warning = next(w for w in item.unicode_warnings if w.codepoint == "U+202E")
+    assert warning.in_code is True
+    assert warning.action == "kept"
+
+
+def test_code_fence_inside_blockquote_is_never_unicode_stripped():
+    doc = run("# T\n\n> ```\n> a\u202eb\n> ```\n")
+    quote = next(b for b in doc.blocks if b.type == "blockquote")
+    assert "\u202e" in quote.text
+    assert all(w.action == "kept" and w.in_code for w in quote.unicode_warnings)
+
+
+def test_text_outside_code_in_a_container_is_still_stripped():
+    doc = run("# T\n\n- item\n\n  ```\n  a\u202eb\n  ```\n\n  visible\u202d\n")
+    item = next(b for b in doc.blocks if b.type == "list_item")
+    assert "\u202d" not in item.text
+    assert "visible" in item.text
+
+
+def test_whitespace_only_paragraph_makes_no_block():
+    doc = run("# T\n\n&nbsp;\n\nمتن واقعی\n")
+    assert [b.text for b in doc.blocks if b.type == "paragraph"] == ["متن واقعی"]
+
+
+def test_paragraph_of_only_invisible_characters_keeps_its_warning():
+    # Nothing visible survives, but the removal must not vanish without a trace.
+    doc = run("# T\n\n\u202e\n\nمتن\n")
+    paragraphs = [b for b in doc.blocks if b.type == "paragraph"]
+    assert [p.text for p in paragraphs if p.text] == ["متن"]
+    assert any(w.codepoint == "U+202E" for w in doc.blocks[1].unicode_warnings)
+
+
+def test_line_separator_in_html_is_removed_not_turned_into_a_line_break():
+    doc = run("<div>x\u2028y</div>\n")
+    text = doc.blocks[0].text
+    assert text == "xy"
+    warnings = doc.blocks[0].unicode_warnings
+    assert any(w.codepoint == "U+2028" and w.action == "removed" for w in warnings)

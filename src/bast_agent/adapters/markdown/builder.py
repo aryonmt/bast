@@ -15,11 +15,16 @@ from bast_agent.domain.blocks import (
     SanitizationEvent,
     TableCell,
     TableContext,
+    UnicodeFinding,
 )
 from bast_agent.domain.unicode_policy import normalize_unicode
 
 if TYPE_CHECKING:
+    from collections.abc import Sequence
+
     from markdown_it.tree import SyntaxTreeNode
+
+    from bast_agent.adapters.markdown.flatten import Part
 
 
 @dataclass
@@ -53,8 +58,14 @@ def find_top_level_heading_depth(root: SyntaxTreeNode) -> int | None:
 
     Only direct children of the root count. A heading nested inside a blockquote or
     a list item is part of that block's text, not a section of this document, and
-    `_walk_siblings` never starts a section for it — so letting it set the depth
+    `walk_siblings` never starts a section for it — so letting it set the depth
     here would push every real section into `00`.
+
+    Args:
+        root: Root of the syntax tree of the whole document.
+
+    Returns:
+        The smallest heading level, or None when the document has no top-level heading.
     """
     best: int | None = None
     for node in root.children:
@@ -65,11 +76,40 @@ def find_top_level_heading_depth(root: SyntaxTreeNode) -> int | None:
     return best
 
 
+def normalize_parts(state: State, parts: Sequence[Part]) -> tuple[str, list[UnicodeFinding]]:
+    """Apply the Unicode policy to each part on its own and join the visible ones.
+
+    Code parts keep their characters (only logged); other parts may lose invisible
+    characters. Parts that are blank after the policy are dropped from the join.
+
+    Args:
+        state: Walk state, for the line-to-byte index of the document.
+        parts: Text parts of one block, in document order.
+
+    Returns:
+        The joined clean text and the Unicode findings of all parts.
+    """
+    texts: list[str] = []
+    warnings: list[UnicodeFinding] = []
+    for part in parts:
+        clean, found = normalize_unicode(
+            part.text,
+            part.line,
+            state.line_index.start_byte,
+            keep_content=part.is_code,
+        )
+        warnings.extend(found)
+        if clean.strip():
+            texts.append(clean)
+    return "\n".join(texts), warnings
+
+
 def finish_block(
     state: State,
     *,
     type_: BlockType,
-    raw_text: str,
+    text: str,
+    warnings: list[UnicodeFinding],
     events: list[SanitizationEvent],
     line_start: int,
     line_end: int,
@@ -77,23 +117,32 @@ def finish_block(
     list_context: ListContext | None = None,
     table_context: TableContext | None = None,
     code_language: str | None = None,
-    keep_unicode_content: bool = False,
-    unicode_line_start: int | None = None,
 ) -> Block:
-    """Create one block with its context, append it to the state and return it."""
-    clean_text, warnings = normalize_unicode(
-        raw_text,
-        line_start if unicode_line_start is None else unicode_line_start,
-        state.line_index.start_byte,
-        keep_content=keep_unicode_content,
-    )
+    """Create one block with its context, append it to the state and return it.
+
+    Args:
+        state: Walk state; provides the block id, the heading path and the block list.
+        type_: Block type of the new block.
+        text: Clean text, already passed through the Unicode policy (`normalize_parts`).
+        warnings: Unicode findings that belong to ``text``.
+        events: Sanitization events located in the block.
+        line_start: First document line of the block.
+        line_end: Last document line of the block.
+        structural: True for headings and table header rows.
+        list_context: List context, for list items.
+        table_context: Table context, for table rows.
+        code_language: Language of a fenced code block, if declared.
+
+    Returns:
+        The block that was appended to the state.
+    """
     start_b, end_b = state.line_index.source_range(line_start, line_end)
     block_id = state.next_id()
     block = Block(
         id=block_id,
         type=type_,
         structural=structural,
-        text=clean_text,
+        text=text,
         section_no=str(state.section_no).zfill(2),
         block_no=block_id.split("-")[-1],
         heading_path=list(state.heading_stack),
@@ -106,7 +155,7 @@ def finish_block(
         code_language=code_language,
         sanitization_events=events,
         unicode_warnings=warnings,
-        oversized=len(clean_text.encode("utf-8")) > state.max_block_bytes,
+        oversized=len(text.encode("utf-8")) > state.max_block_bytes,
     )
     state.blocks.append(block)
     return block
@@ -121,7 +170,19 @@ def emit_table_row(
     table_id: str | None,
     intro: str | None,
 ) -> Block:
-    """Build one table_row block. Returns it so the caller can track the table id."""
+    """Build one table_row block and return it, so the caller can track the table id.
+
+    Args:
+        tr: The table row node.
+        state: Walk state.
+        is_header: True for the header row; it sets the header names of later rows.
+        header_texts: Header names of the table so far; updated by a header row.
+        table_id: Id of the table's header row, or None when this row is the header.
+        intro: Id of the paragraph that introduces the table, if any.
+
+    Returns:
+        The appended table_row block.
+    """
     ls, le = map_of(tr)
     clean_cells: list[str] = []
     events: list[SanitizationEvent] = []
@@ -183,7 +244,15 @@ def emit_table_row(
 
 
 def emit_table(node: SyntaxTreeNode, state: State) -> None:
-    """Every row of a table is its own block; the header row's id identifies the table."""
+    """Emit every row of a table as its own block; the header row's id identifies the table.
+
+    The table's intro paragraph is taken from ``state.intro_id``, and that id is cleared
+    afterwards.
+
+    Args:
+        node: The table node.
+        state: Walk state.
+    """
     intro = state.intro_id
     header_texts: list[str] = []
     table_id: str | None = None
