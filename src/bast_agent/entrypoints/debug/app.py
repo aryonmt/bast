@@ -183,7 +183,7 @@ async def _timeline(send: Send, runs_root: Path, run_id: str) -> None:
     body: dict[str, Any] = {
         "run_id": run_id,
         "files": [
-            {"name": f.name, "size_bytes": f.size_bytes, "path": str(run_dir / f.name)}
+            {"name": f.name, "size_bytes": f.size_bytes, "path": str((run_dir / f.name).resolve())}
             for f in timeline.files
         ],
         "stages": [
