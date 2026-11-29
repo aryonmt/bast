@@ -9,6 +9,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 
 from bast_agent.adapters.llm.gemini import GeminiProvider
+from bast_agent.adapters.llm.openai_compatible import OpenAICompatibleProvider
 from bast_agent.adapters.markdown.parser import MarkdownDocumentParser
 from bast_agent.adapters.observability.jsonl_sink import JsonlSink
 from bast_agent.adapters.storage.fs_run_store import FsRunStore
@@ -17,7 +18,7 @@ from bast_agent.domain.run import RunConfig
 from bast_agent.entrypoints.settings import Settings
 from bast_agent.kernel.errors import PipelineConfigurationError
 from bast_agent.kernel.redaction import redact
-from bast_agent.modules.default_stages import build_default_stages
+from bast_agent.modules.default_stages import TargetInputs, build_default_stages
 from bast_agent.modules.doc_analysis.s01_ingest import IngestLimits
 from bast_agent.modules.pipeline import PipelineRunner, RunnerDeps
 from bast_agent.ports.clock import Clock
@@ -58,13 +59,19 @@ def build_runtime(
     )
 
 
-def build_runner(runtime: Runtime, llm: LlmProvider | None = None) -> PipelineRunner:
+def build_runner(
+    runtime: Runtime,
+    llm: LlmProvider | None = None,
+    target: TargetInputs | None = None,
+) -> PipelineRunner:
     """Assemble the pipeline runner for ``runtime``.
 
     Args:
         runtime: Shared objects.
         llm: Model A provider; defaults to Gemini with the key from the settings. Tests pass a
             scripted provider here, so they run without a key and without network.
+        target: Stage-8 inputs of this run (probe and OpenAPI document); ``None`` when the run
+            has no test system.
 
     Raises:
         PipelineConfigurationError: If no ``llm`` is given and no Gemini key is configured.
@@ -96,9 +103,21 @@ def build_runner(runtime: Runtime, llm: LlmProvider | None = None) -> PipelineRu
             max_block_bytes=runtime.settings.max_block_bytes,
         ),
         redact=_redactor(runtime.settings),
-        llm=llm or _gemini_provider(runtime.settings),
+        llm=llm or _model_a_provider(runtime.settings),
+        target=target,
     )
     return PipelineRunner(stages, deps)
+
+
+def _model_a_provider(settings: Settings) -> LlmProvider:
+    """Model A: the OpenAI-compatible gateway when it is configured, else Gemini."""
+    if settings.gateway_base_url and settings.gateway_api_key is not None:
+        return OpenAICompatibleProvider(
+            base_url=settings.gateway_base_url,
+            api_key=settings.gateway_api_key.get_secret_value(),
+            model=settings.model_a,
+        )
+    return _gemini_provider(settings)
 
 
 def _gemini_provider(settings: Settings) -> GeminiProvider:

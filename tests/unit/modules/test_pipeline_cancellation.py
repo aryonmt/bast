@@ -43,6 +43,26 @@ class _RecordingExtract:
         return StageResult(stage=self.name)
 
 
+class _NoopStage:
+    """Stands in for a later implemented stage so the runner's registry check passes."""
+
+    def __init__(self, name: str) -> None:
+        self.name = name
+
+    def run(self, request: RunRequest, ctx: StageContext) -> StageResult:
+        del request, ctx
+        return StageResult(stage=self.name)
+
+
+def _with_later_stages(stages: dict[str, Stage]) -> dict[str, Stage]:
+    """Add the implemented stages 8 and 10 that these tests do not exercise."""
+    return {
+        **stages,
+        "s08_agent_loop": _NoopStage("s08_agent_loop"),
+        "s10_report": _NoopStage("s10_report"),
+    }
+
+
 def _runner(stages: dict[str, Stage], sink: InMemoryTraceSink) -> PipelineRunner:
     clock = FakeClock()
     deps = RunnerDeps(
@@ -53,7 +73,7 @@ def _runner(stages: dict[str, Stage], sink: InMemoryTraceSink) -> PipelineRunner
         redactor=lambda value: value,
         config=RunConfig(code_version="test"),
     )
-    return PipelineRunner(stages, deps)
+    return PipelineRunner(_with_later_stages(stages), deps)
 
 
 def test_run_stops_between_stages_when_cancel_is_requested(run_request: RunRequest) -> None:

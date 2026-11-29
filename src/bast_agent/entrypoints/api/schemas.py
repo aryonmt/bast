@@ -20,9 +20,14 @@ class _StrictSchema(BaseModel):
 
 
 class TargetInput(_StrictSchema):
-    """Target QA/Staging system base URL."""
+    """Target QA/Staging system base URL.
+
+    ``token_env`` names an environment variable that holds the bearer token for the probes. The
+    token value itself is never sent in a request.
+    """
 
     base_url: str = Field(min_length=1)
+    token_env: str | None = Field(default=None, min_length=1)
 
 
 class AccountInput(_StrictSchema):

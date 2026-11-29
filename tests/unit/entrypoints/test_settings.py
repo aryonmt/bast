@@ -37,3 +37,23 @@ def test_env_example_lists_exactly_the_settings_fields():
         if line.startswith("BAST_")
     }
     assert documented == set(Settings.model_fields)
+
+
+def test_gateway_settings_come_from_the_environment(monkeypatch):
+    monkeypatch.setenv("BAST_GATEWAY_BASE_URL", "https://arionhub.pro/v1")
+    monkeypatch.setenv("BAST_GATEWAY_API_KEY", "sk-from-env")
+    monkeypatch.setenv("BAST_MODEL_A", "gpt-5.6-luna")
+    monkeypatch.setenv("BAST_MODEL_B", "claude-haiku-5-5")
+
+    settings = Settings()
+
+    assert settings.gateway_base_url == "https://arionhub.pro/v1"
+    assert settings.gateway_api_key is not None
+    assert settings.gateway_api_key.get_secret_value() == "sk-from-env"
+    assert settings.model_a == "gpt-5.6-luna"
+    assert settings.model_b == "claude-haiku-5-5"
+
+
+def test_gateway_key_is_redacted_from_secret_values(monkeypatch):
+    monkeypatch.setenv("BAST_GATEWAY_API_KEY", "sk-secret-value")
+    assert "sk-secret-value" in Settings().secret_values()

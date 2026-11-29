@@ -58,6 +58,10 @@ class Settings(BaseSettings):
     gemini_model: str = "gemini-3.5-flash-lite"
     nvidia_model: str = "nvidia/nemotron-3.5-lightning-30b-a3b"
     nvidia_api_key: SecretStr | None = None
+    gateway_base_url: str | None = None
+    gateway_api_key: SecretStr | None = None
+    model_a: str = "gpt-5.6-luna"
+    model_b: str = "claude-haiku-5-5"
     service_token: SecretStr = SecretStr("")
     target_allowlist: Annotated[list[str], NoDecode] = Field(default_factory=list)
     password_env_prefix: str = "BAST_PW_"  # noqa: S105 - env var name prefix, not a credential
@@ -76,7 +80,12 @@ class Settings(BaseSettings):
         Returns:
             The API keys and the service token that are set. Never log or print them.
         """
-        keys = (self.gemini_api_key, self.nvidia_api_key, self.service_token)
+        keys = (
+            self.gemini_api_key,
+            self.nvidia_api_key,
+            self.gateway_api_key,
+            self.service_token,
+        )
         return [
             key.get_secret_value() for key in keys if key is not None and key.get_secret_value()
         ]

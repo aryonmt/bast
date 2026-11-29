@@ -55,7 +55,7 @@ packages = ["src/bast_agent"]
 line-length = 100
 target-version = "py312"
 src = ["src", "tests", "tools"]
-extend-exclude = [".venv", "runs", "reports"]
+extend-exclude = [".venv", "runs", "reports", "test-systems"]
 
 [tool.ruff.format]
 quote-style = "double"
