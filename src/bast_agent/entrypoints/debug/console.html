@@ -138,7 +138,7 @@ async function selectRun(runId) {
   document.getElementById("empty").hidden = true;
   document.getElementById("detail").hidden = false;
   document.getElementById("title").textContent = t.run_id;
-  const paths = Object.fromEntries(t.files.map((f) => [f.name, f.path]));
+  const paths = new Map(t.files.map((f) => [f.name, f.path]));
   document.getElementById("files").innerHTML = t.files.map((f) =>
     `<tr><td>${fileLink(f.path, f.name)}</td><td>${esc(f.size_bytes)}</td></tr>`).join("");
   document.getElementById("stages").innerHTML = t.stages.map((s) => {
@@ -148,7 +148,7 @@ async function selectRun(runId) {
     return `<div class="stage">
        <b>${esc(s.name)}</b> <span>${esc(STAGE_TITLES[s.name] ?? "")}</span>
        <span class="outcome-${esc(outcome)}">${esc(label)}</span>
-       <div>فایل‌های تولیدشده: ${s.artifacts.map((a) => paths[a] ? fileLink(paths[a], a) : esc(a)).join("، ") || "-"}</div>
+       <div>فایل‌های تولیدشده: ${s.artifacts.map((a) => paths.has(a) ? fileLink(paths.get(a), a) : esc(a)).join("، ") || "-"}</div>
        <pre>${esc(events || "(رویدادی ثبت نشده)")}</pre>
      </div>`;
   }).join("");
