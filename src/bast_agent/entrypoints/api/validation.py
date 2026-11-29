@@ -69,13 +69,22 @@ def parse_allowlist(raw_entries: Sequence[str]) -> tuple[AllowlistEntry, ...]:
 
 
 def _parse_absolute_url(url: str, *, field_name: str) -> tuple[str, str, int]:
-    parts = urlsplit(url)
+    try:
+        parts = urlsplit(url)
+        port = parts.port or _DEFAULT_PORTS.get(parts.scheme, 0)
+    except ValueError as exc:
+        raise ApiError(422, "VALIDATION_ERROR", f"{field_name} is not a valid URL.") from exc
     if parts.scheme not in _DEFAULT_PORTS or not parts.hostname:
         raise ApiError(422, "VALIDATION_ERROR", f"{field_name} must be an absolute http(s) URL.")
     if parts.username is not None or parts.password is not None:
         raise ApiError(422, "VALIDATION_ERROR", f"{field_name} must not contain credentials.")
-    port = parts.port or _DEFAULT_PORTS[parts.scheme]
     return parts.scheme, parts.hostname.lower(), port
+
+
+def _canonical_origin(scheme: str, host: str, port: int) -> str:
+    """Return ``scheme://host:port`` with IPv6 literals bracketed, the form the probe uses."""
+    shown = f"[{host}]" if ":" in host else host
+    return f"{scheme}://{shown}:{port}"
 
 
 def validate_target_url(
@@ -95,6 +104,8 @@ def validate_target_url(
         ApiError: 422 if malformed, or 403 ``TARGET_NOT_ALLOWED`` if not allowlisted.
     """
     scheme, host, port = _parse_absolute_url(base_url, field_name="target.base_url")
+    if urlsplit(base_url).path not in ("", "/") or any(part for part in urlsplit(base_url)[3:]):
+        raise ApiError(422, "VALIDATION_ERROR", "target.base_url must be an origin without a path.")
     candidate = AllowlistEntry(scheme=scheme, host=host, port=port)
     if candidate not in allowlist:
         raise ApiError(
@@ -102,7 +113,9 @@ def validate_target_url(
             "TARGET_NOT_ALLOWED",
             f"Target {scheme}://{host}:{port} is not in the configured allowlist.",
         )
-    return ValidatedTarget(base_url=base_url, scheme=scheme, host=host, port=port)
+    return ValidatedTarget(
+        base_url=_canonical_origin(scheme, host, port), scheme=scheme, host=host, port=port
+    )
 
 
 def validate_openapi_url(openapi_url: str, target: ValidatedTarget) -> str:
