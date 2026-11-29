@@ -1,5 +1,7 @@
 """Unit tests for ``FsRunStore`` behaviour that is specific to the file system."""
 
+from pathlib import Path
+
 import pytest
 
 from bast_agent.adapters.storage.fs_run_store import FsRunStore
@@ -36,6 +38,43 @@ def test_path_traversal_is_impossible(tmp_path, name):
     with pytest.raises(InvalidIdentifierError):
         store.path_for("../other", "a.json")
     assert not (tmp_path / "escape.json").exists()
+
+
+def test_read_retries_a_transient_permission_error_while_a_writer_replaces_the_file(
+    tmp_path, monkeypatch
+):
+    """A reader that races the atomic replace on Windows gets PermissionError; it must retry."""
+    pauses: list[float] = []
+    store = FsRunStore(tmp_path / "runs", sleep=pauses.append)
+    store.write_text(RUN_ID, "status.json", "{}")
+    original = Path.read_text
+    failures = {"left": 2}
+
+    def flaky(self, *args, **kwargs):
+        if failures["left"]:
+            failures["left"] -= 1
+            msg = "file in use by writer"
+            raise PermissionError(msg)
+        return original(self, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "read_text", flaky)
+    assert store.read_text(RUN_ID, "status.json") == "{}"
+    monkeypatch.undo()
+    assert len(pauses) == 2
+
+
+def test_read_raises_permission_error_when_the_file_stays_locked(tmp_path, monkeypatch):
+    store = FsRunStore(tmp_path / "runs", sleep=lambda _s: None)
+    store.write_text(RUN_ID, "status.json", "{}")
+
+    def locked(self, *args, **kwargs):
+        msg = "locked for good"
+        raise PermissionError(msg)
+
+    monkeypatch.setattr(Path, "read_text", locked)
+    with pytest.raises(PermissionError):
+        store.read_text(RUN_ID, "status.json")
+    monkeypatch.undo()
 
 
 def test_a_failing_writer_leaves_no_artifact(tmp_path):

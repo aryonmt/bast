@@ -1,12 +1,32 @@
 """Default stage wiring: which implementation backs each implemented registry entry."""
 
 from collections.abc import Callable, Mapping
+from dataclasses import dataclass
+from typing import Any
 
+from bast_agent.modules.agent_loop import AgentLoopStage, ProbeLimits
 from bast_agent.modules.doc_analysis.s01_ingest import IngestLimits, IngestStage
 from bast_agent.modules.doc_analysis.s02_extract import ExtractLimits, ExtractStage
+from bast_agent.modules.report import ReportStage
 from bast_agent.modules.stage import Stage
 from bast_agent.ports.document_parser import DocumentParser
 from bast_agent.ports.llm_provider import LlmProvider
+from bast_agent.ports.target_probe import TargetProbe
+
+
+@dataclass(frozen=True, slots=True)
+class TargetInputs:
+    """What stage 8 needs from a run that has a test system.
+
+    Attributes:
+        probe: Read-only probe of the test system.
+        openapi: The run's OpenAPI document (its ``paths`` decide what is probed).
+        limits: Request budget of stage 8.
+    """
+
+    probe: TargetProbe
+    openapi: Mapping[str, Any]
+    limits: ProbeLimits | None = None
 
 
 def build_default_stages(
@@ -16,6 +36,7 @@ def build_default_stages(
     redact: Callable[[object], object],
     llm: LlmProvider,
     extract_limits: ExtractLimits | None = None,
+    target: TargetInputs | None = None,
 ) -> Mapping[str, Stage]:
     """Create the implementations of every stage the registry marks as implemented.
 
@@ -25,10 +46,22 @@ def build_default_stages(
         redact: Redactor applied to every string of stored artifacts.
         llm: Structured LLM provider behind the ``LlmProvider`` port for Model A.
         extract_limits: Optional chunking and retry limits for stage 2.
+        target: Test-system inputs of stage 8; ``None`` when the run has no target.
 
     Returns:
         Stage implementations keyed by stage name.
     """
     ingest = IngestStage(parser, limits, redact)
     extract = ExtractStage(llm, extract_limits or ExtractLimits(), redact)
-    return {ingest.name: ingest, extract.name: extract}
+    agent_loop = AgentLoopStage(
+        probe=target.probe if target else None,
+        openapi=target.openapi if target else {},
+        limits=(target.limits if target and target.limits else ProbeLimits()),
+    )
+    report = ReportStage()
+    return {
+        ingest.name: ingest,
+        extract.name: extract,
+        agent_loop.name: agent_loop,
+        report.name: report,
+    }

@@ -17,7 +17,7 @@
 | فایل `trace.jsonl` | `PipelineRunner` از طریق `Tracer` | رویدادهای اجرا ([tracing.md](../tracing.md)) |
 | فایل `target.json` | REST API | آدرس هدف تأییدشده‌ی اجرا: طرح، میزبان و پورت (بدون اطلاعات ورود) |
 | فایل `accounts.json` | REST API | نقش، نام کاربری و نام متغیر محیطی رمز هر حساب؛ هرگز مقدار رمز |
-| فایل `run_config.json` | REST API | `build`، `gate`، `run_level` و `api_docs` درخواست |
+| فایل `run_config.json` | REST API | `build`، `gate`، `run_level`، `api_docs` و شناسه‌ی `document` (شناسه و نسخه) درخواست |
 | فایل `hints.json` و `rules_override.json` | REST API | فقط وقتی در درخواست آمده باشند |
 | فایل `blocks.json` | مرحله‌ی 1 `s01_ingest` | بندهای شماره‌دار سند با بازه‌های بایتی و زمینه؛ شرح در [ingest.md](../ingest.md) |
 

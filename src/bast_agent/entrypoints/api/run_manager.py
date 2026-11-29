@@ -3,7 +3,8 @@
 Run-folder artifacts written by the API layer:
 - ``target.json``: validated target scheme, host, port, and base_url (no credentials).
 - ``accounts.json``: list of ``{role, username, password_env}`` (variable names only).
-- ``run_config.json``: ``build``, ``gate``, ``run_level``, and ``api_docs`` metadata.
+- ``run_config.json``: ``build``, ``gate``, ``run_level``, ``api_docs`` and ``document``
+  (id and version) metadata.
 - ``hints.json`` and ``rules_override.json``: written only when provided in the request.
 """
 
@@ -12,17 +13,21 @@ from __future__ import annotations
 import json
 import logging
 import threading
+from collections.abc import Callable
+from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
 from bast_agent.domain.request import DocumentInput, RunRequest
 from bast_agent.domain.run import RunState, RunStatus
 from bast_agent.entrypoints.api.errors import ApiError
+from bast_agent.entrypoints.api.run_metadata import read_run_inputs, write_api_metadata
+from bast_agent.entrypoints.api.status_io import StatusIO
 from bast_agent.entrypoints.api.validation import ValidatedTarget, validate_run_id
 from bast_agent.kernel.errors import BastError
 from bast_agent.kernel.ids import RUN_ID_TOKEN_BYTES, generate_run_id
+from bast_agent.modules.default_stages import TargetInputs
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
     from pathlib import Path
 
     from bast_agent.entrypoints.api.schemas import CreateRunRequest
@@ -30,6 +35,7 @@ if TYPE_CHECKING:
     from bast_agent.ports.clock import Clock
     from bast_agent.ports.id_source import IdSource
     from bast_agent.ports.run_store import RunStore
+
 
 logger = logging.getLogger(__name__)
 
@@ -43,20 +49,22 @@ class RunManager:
         self,
         *,
         runs_root: Path,
-        store: RunStore,
-        clock: Clock,
-        ids: IdSource,
-        redact: Callable[[object], object],
-        runner_factory: Callable[[], PipelineRunner],
+        deps: RunManagerDeps,
     ) -> None:
-        """Initialize the run manager with injected runtime dependencies."""
+        """Initialize the run manager with injected runtime dependencies.
+
+        ``target_inputs_factory`` builds stage-8 inputs for one run (probe and OpenAPI document);
+        when it is ``None`` every run has no target and stage 8 records that it did not probe.
+        """
         self._runs_root = runs_root
-        self._store = store
-        self._clock = clock
-        self._ids = ids
-        self._redact = redact
-        self._runner_factory = runner_factory
+        self._store = deps.store
+        self._clock = deps.clock
+        self._ids = deps.ids
+        self._redact = deps.redact
+        self._runner_factory = deps.runner_factory
+        self._target_inputs_factory = deps.target_inputs_factory
         self._lock = threading.Lock()
+        self._status_io = StatusIO(deps.store)
         self._active_run_id: str | None = None
         self._cancel_event: threading.Event | None = None
         self._thread: threading.Thread | None = None
@@ -71,8 +79,7 @@ class RunManager:
                 continue
             run_id = child.name
             try:
-                raw = self._store.read_text(run_id, "status.json")
-                status = RunStatus.model_validate_json(raw)
+                status = self._status_io.read(run_id)
             except (BastError, ValueError, OSError):
                 continue
             if status.state in _ACTIVE_STATES:
@@ -85,12 +92,13 @@ class RunManager:
                     stage_outcomes=dict(status.stage_outcomes),
                     error_code="service_restarted",
                 )
-                self._store.write_json(run_id, "status.json", updated)
+                self._status_io.write(run_id, updated)
                 aborted += 1
         return aborted
 
     def start_run(self, req: CreateRunRequest, target: ValidatedTarget) -> RunStatus:
         """Create the run folder, persist initial ``QUEUED`` status, and launch worker thread."""
+        self._wait_if_active_run_finished()
         with self._lock:
             if self._active_run_id is not None:
                 raise ApiError(
@@ -106,8 +114,10 @@ class RunManager:
                 stage=None,
                 started_at=self._clock.now(),
             )
-            self._write_api_metadata(run_id, req, target)
-            self._store.write_json(run_id, "status.json", initial)
+            write_api_metadata(
+                store=self._store, redact=self._redact, run_id=run_id, req=req, target=target
+            )
+            self._status_io.write(run_id, initial)
 
             cancel_event = threading.Event()
             pipeline_req = RunRequest(
@@ -119,7 +129,15 @@ class RunManager:
             )
             thread = threading.Thread(
                 target=self._run_worker,
-                args=(run_id, pipeline_req, cancel_event),
+                args=(
+                    _WorkerJob(
+                        run_id=run_id,
+                        pipeline_req=pipeline_req,
+                        cancel_event=cancel_event,
+                        target=target,
+                        token_env=_token_env(req),
+                    ),
+                ),
                 name=f"bast-run-{run_id}",
                 daemon=True,
             )
@@ -133,10 +151,13 @@ class RunManager:
         """Load ``status.json`` for ``run_id`` from the run folder."""
         safe_id = validate_run_id(run_id)
         try:
-            raw = self._store.read_text(safe_id, "status.json")
+            return self._status_io.read(safe_id)
         except BastError as exc:
             raise ApiError(404, "RUN_NOT_FOUND", f"Run '{safe_id}' was not found.") from exc
-        return RunStatus.model_validate_json(raw)
+
+    def get_run_inputs(self, run_id: str) -> dict[str, Any]:
+        """Return the target, document and build inputs stored for ``run_id``."""
+        return read_run_inputs(self._store, run_id)
 
     def get_report(self, run_id: str) -> dict[str, Any]:
         """Return parsed ``summary.json`` if the run is finished and the report exists."""
@@ -168,45 +189,17 @@ class RunManager:
                 self._cancel_event.set()
         return status
 
-    def _write_api_metadata(
-        self,
-        run_id: str,
-        req: CreateRunRequest,
-        target: ValidatedTarget,
-    ) -> None:
-        target_data = {
-            "base_url": target.base_url,
-            "scheme": target.scheme,
-            "host": target.host,
-            "port": target.port,
-        }
-        accounts_data = [
-            {"role": a.role, "username": a.username, "password_env": a.password_env}
-            for a in req.accounts
-        ]
-        run_config = {
-            "build": req.build.model_dump(mode="json"),
-            "gate": req.gate.model_dump(mode="json"),
-            "run_level": req.run_level,
-            "api_docs": req.api_docs.model_dump(mode="json") if req.api_docs else None,
-        }
-        self._store.write_json(run_id, "target.json", self._redact(target_data))
-        self._store.write_json(run_id, "accounts.json", self._redact(accounts_data))
-        self._store.write_json(run_id, "run_config.json", self._redact(run_config))
-        if req.hints is not None:
-            self._store.write_json(run_id, "hints.json", self._redact(req.hints))
-        if req.rules_override is not None:
-            self._store.write_json(run_id, "rules_override.json", self._redact(req.rules_override))
-
-    def _run_worker(
-        self,
-        run_id: str,
-        pipeline_req: RunRequest,
-        cancel_event: threading.Event,
-    ) -> None:
+    def _run_worker(self, job: _WorkerJob) -> None:
+        run_id = job.run_id
         try:
-            runner = self._runner_factory()
-            runner.run(pipeline_req, run_id=run_id, is_cancelled=cancel_event.is_set)
+            self._mark_running(run_id)
+            inputs = (
+                self._target_inputs_factory(job.target, job.token_env, job.cancel_event)
+                if self._target_inputs_factory is not None
+                else None
+            )
+            runner = self._runner_factory(inputs)
+            runner.run(job.pipeline_req, run_id=run_id, is_cancelled=job.cancel_event.is_set)
         except Exception as exc:
             logger.exception("Pipeline execution failed (run_id=%s)", run_id)
             code = exc.code if isinstance(exc, BastError) else "INTERNAL_ERROR"
@@ -217,6 +210,34 @@ class RunManager:
                     self._active_run_id = None
                     self._cancel_event = None
                     self._thread = None
+
+    def _wait_if_active_run_finished(self) -> None:
+        with self._lock:
+            active_id = self._active_run_id
+            thread = self._thread
+        if active_id is None or thread is None:
+            return
+        try:
+            status = self.get_status(active_id)
+        except ApiError:
+            return
+        if status.state not in _ACTIVE_STATES:
+            thread.join(timeout=1.0)
+
+    def _mark_running(self, run_id: str) -> None:
+        try:
+            current = self.get_status(run_id)
+        except ApiError:
+            return
+        if current.state == RunState.QUEUED:
+            running = RunStatus(
+                run_id=current.run_id,
+                state=RunState.RUNNING,
+                stage=current.stage,
+                started_at=current.started_at,
+                stage_outcomes=dict(current.stage_outcomes),
+            )
+            self._status_io.write(run_id, running)
 
     def _ensure_error_status(self, run_id: str, code: str) -> None:
         try:
@@ -233,4 +254,35 @@ class RunManager:
                 stage_outcomes=dict(current.stage_outcomes),
                 error_code=code,
             )
-            self._store.write_json(run_id, "status.json", failed)
+            self._status_io.write(run_id, failed)
+
+
+TargetInputsFactory = Callable[[ValidatedTarget, str | None, threading.Event], TargetInputs | None]
+
+
+@dataclass(frozen=True)
+class RunManagerDeps:
+    """Collaborators of the run manager (injected by the composition root)."""
+
+    store: RunStore
+    clock: Clock
+    ids: IdSource
+    redact: Callable[[object], object]
+    runner_factory: Callable[[TargetInputs | None], PipelineRunner]
+    target_inputs_factory: TargetInputsFactory | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class _WorkerJob:
+    """Everything the background worker of one run needs."""
+
+    run_id: str
+    pipeline_req: RunRequest
+    cancel_event: threading.Event
+    target: ValidatedTarget
+    token_env: str | None
+
+
+def _token_env(req: CreateRunRequest) -> str | None:
+    """Name of the environment variable holding the test system's bearer token, if requested."""
+    return req.target.token_env

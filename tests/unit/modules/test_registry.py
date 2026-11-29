@@ -12,9 +12,9 @@ def test_stage_names_are_unique_and_numbered_in_order():
     assert [spec.number for spec in ALL_STAGES] == list(range(1, 11))
 
 
-def test_ingest_and_extraction_are_implemented_for_now():
+def test_probing_and_report_are_implemented_with_the_agent_loop_task():
     implemented = [spec.name for spec in ALL_STAGES if spec.implemented]
-    assert implemented == ["s01_ingest", "s02_extract"]
+    assert implemented == ["s01_ingest", "s02_extract", "s08_agent_loop", "s10_report"]
 
 
 def test_skip_reason_names_the_pending_tasks():

@@ -1,0 +1,14 @@
+{"ts":"2026-11-29T07:57:43.651Z","run_id":"20261129T075743Z-4e3e34","event":"run.started","stage":null,"data":{}}
+{"ts":"2026-11-29T07:57:43.674Z","run_id":"20261129T075743Z-4e3e34","event":"stage.started","stage":"s01_ingest","data":{}}
+{"ts":"2026-11-29T07:57:43.767Z","run_id":"20261129T075743Z-4e3e34","event":"stage.completed","stage":"s01_ingest","data":{"artifacts":["blocks.json"],"summary":{"block_count":130,"section_count":1,"sanitization_events":15,"unicode_warnings":19,"oversized_blocks":2}}}
+{"ts":"2026-11-29T07:57:43.770Z","run_id":"20261129T075743Z-4e3e34","event":"stage.started","stage":"s02_extract","data":{}}
+{"ts":"2026-11-29T08:01:03.086Z","run_id":"20261129T075743Z-4e3e34","event":"stage.completed","stage":"s02_extract","data":{"artifacts":["model.raw.json","model.json","model_report.md"],"summary":{"batches":8,"entities":10,"roles":11,"cards":26,"explicit_principles":2,"unresolved_blocks":28,"validation_errors":6}}}
+{"ts":"2026-11-29T08:01:03.089Z","run_id":"20261129T075743Z-4e3e34","event":"stage.skipped","stage":"s03_structural_check","data":{"reason":"not_implemented: tasks T05,T06 pending"}}
+{"ts":"2026-11-29T08:01:03.092Z","run_id":"20261129T075743Z-4e3e34","event":"stage.skipped","stage":"s04_semantic_judge","data":{"reason":"not_implemented: tasks T05 pending"}}
+{"ts":"2026-11-29T08:01:03.095Z","run_id":"20261129T075743Z-4e3e34","event":"stage.skipped","stage":"s05_matrix","data":{"reason":"not_implemented: tasks T04,T10 pending"}}
+{"ts":"2026-11-29T08:01:03.098Z","run_id":"20261129T075743Z-4e3e34","event":"stage.skipped","stage":"s06_system_map","data":{"reason":"not_implemented: tasks T10,T12 pending"}}
+{"ts":"2026-11-29T08:01:03.102Z","run_id":"20261129T075743Z-4e3e34","event":"stage.skipped","stage":"s07_objectives","data":{"reason":"not_implemented: tasks T07,T08,T09,T10 pending"}}
+{"ts":"2026-11-29T08:01:03.102Z","run_id":"20261129T075743Z-4e3e34","event":"stage.skipped","stage":"s08_agent_loop","data":{"reason":"not_implemented: tasks T11,T12,T13,T14 pending"}}
+{"ts":"2026-11-29T08:01:03.102Z","run_id":"20261129T075743Z-4e3e34","event":"stage.skipped","stage":"s09_adjudicator","data":{"reason":"not_implemented: tasks T15 pending"}}
+{"ts":"2026-11-29T08:01:03.102Z","run_id":"20261129T075743Z-4e3e34","event":"stage.skipped","stage":"s10_report","data":{"reason":"not_implemented: tasks T16 pending"}}
+{"ts":"2026-11-29T08:01:03.116Z","run_id":"20261129T075743Z-4e3e34","event":"run.completed","stage":null,"data":{"state":"COMPLETED"}}

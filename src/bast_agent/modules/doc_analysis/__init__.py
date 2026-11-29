@@ -2,6 +2,6 @@
 
 Depends on: ``bast_agent.modules.stage``, ``bast_agent.domain``, ``bast_agent.kernel``.
 
-Status: only ``s01_ingest`` exists, as a walking skeleton (naive splitting, not the T03
-parser); the other four stages are registered as not implemented.
+Status: ``s01_ingest`` (stage 1, Markdown ingest) and ``s02_extract`` (stage 2, business
+model extraction) are implemented; stages 3 to 5 are registered as not implemented.
 """

@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="console-token" content="__CONSOLE_TOKEN__">
+<title>BAST - کنسول دیباگ</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 0; display: grid;
+         grid-template-columns: 280px 1fr; height: 100vh; }
+  aside { border-left: 1px solid #ccc; overflow: auto; padding: 8px; }
+  main { overflow: auto; padding: 12px; }
+  .run { padding: 6px; cursor: pointer; border-radius: 4px; }
+  .run.active { background: #e8f0ff; }
+  .state-COMPLETED { color: #0a7; } .state-ERROR, .state-ABORTED { color: #c00; }
+  .state-CANCELLED { color: #a60; }
+  table { border-collapse: collapse; width: 100%; margin-bottom: 16px; }
+  td, th { border-bottom: 1px solid #eee; padding: 4px 6px; text-align: right; }
+  pre { background: #f6f6f6; padding: 8px; overflow: auto; direction: ltr; }
+  .stage { border: 1px solid #ddd; border-radius: 6px; padding: 8px; margin-bottom: 10px; }
+  .outcome-ok { color: #0a7; } .outcome-failed { color: #c00; }
+  .outcome-skipped, .outcome-none { color: #888; }
+  .warn { color: #a60; }
+  .panel { border: 1px solid #bcd; border-radius: 6px; padding: 10px; margin-bottom: 14px;
+           background: #f7fbff; }
+  .panel textarea { width: 100%; height: 90px; direction: ltr; font-family: monospace; }
+  .panel select, .panel button { font: inherit; padding: 4px 8px; margin-top: 4px; }
+  .msg { margin-top: 6px; }
+</style>
+</head>
+<body>
+<aside>
+  <h3>اجراها</h3>
+  <div id="runs"></div>
+</aside>
+<main>
+  <section class="panel">
+    <h3>اجرای یک مرحله</h3>
+    <label>مرحله:
+      <select id="stage"></select>
+    </label>
+    <div>سند (Markdown):</div>
+    <textarea id="doc" placeholder="متن سند را اینجا بچسبانید یا از فایل بخوانید"></textarea>
+    <div>
+      <input type="file" id="file" accept=".md,text/markdown">
+      <button id="run">اجرا</button>
+    </div>
+    <div id="runMsg" class="msg"></div>
+    <small>هر اجرا در پوشه‌ی جدیدی ساخته می‌شود؛ پوشه‌های قبلی تغییر نمی‌کنند.</small>
+  </section>
+  <div id="empty">یک اجرا را از فهرست انتخاب کنید.</div>
+  <div id="detail" hidden>
+    <h2 id="title"></h2>
+    <h3>فایل‌های پوشه</h3>
+    <table><thead><tr><th>نام</th><th>اندازه (بایت)</th></tr></thead>
+      <tbody id="files"></tbody></table>
+    <h3>مراحل (۱ تا ۱۰)</h3>
+    <div id="stages"></div>
+    <h3>رویدادهای اجرا</h3>
+    <div id="runEvents"></div>
+    <div id="warnings" class="warn"></div>
+  </div>
+</main>
+<script>
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g,
+  (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+const STAGE_TITLES = {
+  s01_ingest: "خواندن سند به بندهای شماره‌دار",
+  s02_extract: "استخراج مدل کسب‌وکار",
+  s03_structural_check: "بررسی ساختاری و پوشش",
+  s04_semantic_judge: "داور معنایی",
+  s05_matrix: "ماتریس مجوز",
+  s06_system_map: "نقشه‌ی سامانه",
+  s07_objectives: "اهداف آزمون",
+  s08_agent_loop: "حلقه‌ی عامل تست",
+  s09_adjudicator: "داوری بر اساس شواهد",
+  s10_report: "گزارش و وضعیت دروازه",
+};
+
+function fillStageSelect() {
+  const sel = document.getElementById("stage");
+  sel.innerHTML = `<option value="all">همه‌ی مراحل (پیاده‌سازی‌شده)</option>` +
+    Object.keys(STAGE_TITLES).map((k) => `<option value="${esc(k)}">${esc(k)} - ${esc(STAGE_TITLES[k])}</option>`).join("");
+}
+
+async function loadRuns(selectId) {
+  const runs = await (await fetch("/api/runs")).json();
+  const box = document.getElementById("runs");
+  box.innerHTML = runs.map((r) =>
+    `<div class="run" data-id="${esc(r.run_id)}">
+       <div>${esc(r.run_id)}</div>
+       <small class="state-${esc(r.state)}">${esc(r.state)} · ${esc(r.stage ?? "-")}</small>
+     </div>`).join("") || "<p>اجرایی پیدا نشد.</p>";
+  box.onclick = (e) => {
+    const el = e.target.closest(".run");
+    if (el) selectRun(el.dataset.id);
+  };
+  if (selectId) selectRun(selectId);
+}
+
+async function selectRun(runId) {
+  document.querySelectorAll(".run").forEach((el) =>
+    el.classList.toggle("active", el.dataset.id === runId));
+  const res = await fetch(`/api/runs/${encodeURIComponent(runId)}/timeline`);
+  if (!res.ok) { document.getElementById("runMsg").textContent = `خطا: ${res.status}`; return; }
+  const t = await res.json();
+  document.getElementById("empty").hidden = true;
+  document.getElementById("detail").hidden = false;
+  document.getElementById("title").textContent = t.run_id;
+  document.getElementById("files").innerHTML = t.files.map((f) =>
+    `<tr><td>${esc(f.name)}</td><td>${esc(f.size_bytes)}</td></tr>`).join("");
+  document.getElementById("stages").innerHTML = t.stages.map((s) => {
+    const outcome = s.outcome ?? "none";
+    const label = s.outcome ?? "پیاده‌سازی نشده / اجرا نشده";
+    const events = s.events.map((e) => `${e.ts}  ${e.event}  ${JSON.stringify(e.data)}`).join("\n");
+    return `<div class="stage">
+       <b>${esc(s.name)}</b> <span>${esc(STAGE_TITLES[s.name] ?? "")}</span>
+       <span class="outcome-${esc(outcome)}">${esc(label)}</span>
+       <div>فایل‌های تولیدشده: ${esc(s.artifacts.join("، ") || "-")}</div>
+       <pre>${esc(events || "(رویدادی ثبت نشده)")}</pre>
+     </div>`;
+  }).join("");
+  document.getElementById("runEvents").innerHTML =
+    `<pre>${esc(t.run_events.map((e) => `${e.ts}  ${e.event}  ${JSON.stringify(e.data)}`).join("\n"))}</pre>`;
+  document.getElementById("warnings").textContent = t.warnings.join("\n");
+}
+
+async function startRun() {
+  const msg = document.getElementById("runMsg");
+  const markdown = document.getElementById("doc").value;
+  const stage = document.getElementById("stage").value;
+  msg.textContent = "در حال ارسال...";
+  const res = await fetch("/api/runs", {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      "x-console-token": document.querySelector('meta[name="console-token"]').content,
+    },
+    body: JSON.stringify({ stage, markdown }),
+  });
+  const body = await res.json().catch(() => ({}));
+  if (res.status === 202) {
+    msg.textContent = `اجرا شروع شد: ${body.run_id}`;
+    await loadRuns(body.run_id);
+    return;
+  }
+  const reasons = {
+    unknown_stage: "مرحله‌ی نامعتبر است.",
+    document_empty: "سند خالی است.",
+    run_in_progress: "یک اجرای دیگر هنوز در حال انجام است.",
+    invalid_json: "درخواست نامعتبر است.",
+  };
+  msg.textContent = reasons[body.error] ?? `خطا: ${res.status}`;
+}
+
+document.getElementById("file").addEventListener("change", async (e) => {
+  const file = e.target.files[0];
+  if (file) document.getElementById("doc").value = await file.text();
+});
+document.getElementById("run").addEventListener("click", startRun);
+
+fillStageSelect();
+loadRuns();
+</script>
+</body>
+</html>

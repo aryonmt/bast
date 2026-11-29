@@ -99,6 +99,7 @@ class PipelineRunner:
         *,
         run_id: str | None = None,
         is_cancelled: Callable[[], bool] | None = None,
+        only_stage: str | None = None,
     ) -> RunStatus:
         """Execute the pipeline and return the final status.
 
@@ -107,14 +108,20 @@ class PipelineRunner:
             run_id: Use this run id instead of generating one.
             is_cancelled: Polled before every stage; when it returns true the run stops
                 between stages, records ``CANCELLED`` and returns normally.
+            only_stage: Run just this stage; every other stage is recorded as skipped with
+                reason ``not_requested``. ``None`` runs the whole pipeline.
 
         Returns:
             The final ``RunStatus`` (also stored as ``status.json``).
 
         Raises:
+            PipelineConfigurationError: If ``only_stage`` is not a registered stage name.
             BaseException: Whatever a stage raised, after the trace and ``status.json`` were
                 completed.
         """
+        if only_stage is not None and only_stage not in STAGE_NAMES:
+            msg = f"unknown stage: {only_stage}"
+            raise PipelineConfigurationError(msg)
         deps = self._deps
         run_id = (
             validate_run_id(run_id)
@@ -137,6 +144,12 @@ class PipelineRunner:
                     raise _CancelRequested  # noqa: TRY301 - caught by the handler below on purpose
                 progress.current = spec.name
                 self._write_status(progress, RunState.RUNNING, stage=spec.name)
+                if only_stage is not None and spec.name != only_stage:
+                    tracer.emit(
+                        EventName.STAGE_SKIPPED, stage=spec.name, data={"reason": "not_requested"}
+                    )
+                    progress.outcomes[spec.name] = StageOutcome.SKIPPED
+                    continue
                 progress.outcomes[spec.name] = self._execute(spec, request, ctx, tracer)
         except _CancelRequested as exc:
             return self._abort(exc, tracer, progress)

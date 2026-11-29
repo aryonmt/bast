@@ -1,0 +1,20 @@
+{
+  "run_id": "20261129T075743Z-4e3e34",
+  "state": "COMPLETED",
+  "stage": "s10_report",
+  "started_at": "2026-11-29T07:57:43.651355Z",
+  "finished_at": "2026-11-29T08:01:03.102177Z",
+  "stage_outcomes": {
+    "s01_ingest": "ok",
+    "s02_extract": "ok",
+    "s03_structural_check": "skipped",
+    "s04_semantic_judge": "skipped",
+    "s05_matrix": "skipped",
+    "s06_system_map": "skipped",
+    "s07_objectives": "skipped",
+    "s08_agent_loop": "skipped",
+    "s09_adjudicator": "skipped",
+    "s10_report": "skipped"
+  },
+  "error_code": null
+}

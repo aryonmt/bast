@@ -17,6 +17,7 @@ from bast_agent.entrypoints.api.validation import (
     validate_accounts,
     validate_document,
     validate_openapi_url,
+    validate_target_token,
     validate_target_url,
 )
 
@@ -26,11 +27,12 @@ if TYPE_CHECKING:
     from bast_agent.entrypoints.api.run_manager import RunManager
 
 
-def build_runs_router(
+def build_runs_router(  # noqa: PLR0913 - keyword-only injected collaborators of one router
     *,
     manager: RunManager,
     allowlist: Sequence[AllowlistEntry],
     password_env_prefix: str,
+    target_token_env_prefix: str,
     max_document_bytes: int,
     auth_dep: Callable[..., Awaitable[None]],
     env: Mapping[str, str],
@@ -45,6 +47,7 @@ def build_runs_router(
         if body.api_docs is not None:
             validate_openapi_url(body.api_docs.openapi_url, target)
         validate_accounts(body.accounts, prefix=password_env_prefix, env=env)
+        validate_target_token(body.target.token_env, prefix=target_token_env_prefix, env=env)
         validate_document(body.document.markdown, max_bytes=max_document_bytes)
 
         status = manager.start_run(body, target)
@@ -55,6 +58,7 @@ def build_runs_router(
     async def get_run(run_id: str) -> RunStatusResponse:
         """Return the current status of a run read from its run folder."""
         status = manager.get_status(run_id)
+        inputs = manager.get_run_inputs(status.run_id)
         return RunStatusResponse(
             run_id=status.run_id,
             state=status.state,
@@ -63,6 +67,9 @@ def build_runs_router(
             started_at=status.started_at,
             finished_at=status.finished_at,
             error_code=status.error_code,
+            target=inputs["target"],
+            document=inputs["document"],
+            build=inputs["build"],
         )
 
     @router.get("/runs/{run_id}/report")

@@ -20,9 +20,14 @@ class _StrictSchema(BaseModel):
 
 
 class TargetInput(_StrictSchema):
-    """Target QA/Staging system base URL."""
+    """Target QA/Staging system base URL.
+
+    ``token_env`` names an environment variable that holds the bearer token for the probes. The
+    token value itself is never sent in a request.
+    """
 
     base_url: str = Field(min_length=1)
+    token_env: str | None = Field(default=None, min_length=1)
 
 
 class AccountInput(_StrictSchema):
@@ -92,8 +97,33 @@ class CreateRunResponse(_StrictSchema):
     state: RunState
 
 
+class RunTargetInfo(_StrictSchema):
+    """Test system the run probes; the base URL never carries credentials."""
+
+    base_url: str
+
+
+class RunDocumentInfo(_StrictSchema):
+    """Identity of the business analysis document a run was started with."""
+
+    doc_id: str
+    version: str
+
+
+class RunBuildInfo(_StrictSchema):
+    """CI build metadata a run was started with."""
+
+    build_id: str
+    version: str
+    environment: str
+
+
 class RunStatusResponse(_StrictSchema):
-    """Response body for ``GET /v1/runs/{run_id}``."""
+    """Response body for ``GET /v1/runs/{run_id}``.
+
+    ``target``, ``document`` and ``build`` echo the inputs of the run and are ``None`` when the
+    run folder does not have them.
+    """
 
     run_id: str
     state: RunState
@@ -102,6 +132,9 @@ class RunStatusResponse(_StrictSchema):
     started_at: datetime
     finished_at: datetime | None
     error_code: str | None
+    target: RunTargetInfo | None = None
+    document: RunDocumentInfo | None = None
+    build: RunBuildInfo | None = None
 
 
 class CancelRunResponse(_StrictSchema):

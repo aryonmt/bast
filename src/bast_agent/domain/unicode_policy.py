@@ -109,6 +109,40 @@ def classify_codepoint(ch: str) -> tuple[UnicodeWarningKind, UnicodeAction] | No
     return None
 
 
+_EMBEDDING_OPENERS = frozenset({0x202A, 0x202B, 0x202D, 0x202E})  # LRE, RLE, LRO, RLO
+_ISOLATE_OPENERS = frozenset({0x2066, 0x2067, 0x2068})  # LRI, RLI, FSI
+_PDF = "\u202c"  # POP DIRECTIONAL FORMATTING
+_PDI = "\u2069"  # POP DIRECTIONAL ISOLATE
+
+
+def close_open_bidi(text: str) -> str:
+    """Append the terminators of bidi embeddings and isolates that `text` leaves open.
+
+    An open override in kept code would reorder the prose that follows it in the same
+    block. Only closing characters are appended; the characters of `text` are unchanged.
+    The stack is a simple approximation of the bidi algorithm, which is enough to close
+    what a well-formed document opens.
+
+    Args:
+        text: Text that may contain unbalanced bidi controls.
+
+    Returns:
+        `text` followed by the terminators that balance it.
+    """
+    stack: list[str] = []
+    for ch in text:
+        code = ord(ch)
+        if code in _EMBEDDING_OPENERS:
+            stack.append(_PDF)
+        elif code in _ISOLATE_OPENERS:
+            stack.append(_PDI)
+        elif (ch == _PDF and stack and stack[-1] == _PDF) or (
+            ch == _PDI and stack and stack[-1] == _PDI
+        ):
+            stack.pop()
+    return text + "".join(reversed(stack))
+
+
 def codepoint_label(ch: str) -> str:
     """Return the ``U+XXXX`` label of a character."""
     return f"U+{ord(ch):04X}"

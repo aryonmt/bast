@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from bast_agent.adapters.markdown.html_sanitize import classify_inline_html, sanitize_html_block
-from bast_agent.adapters.markdown.line_index import LineIndex, make_event, map_of
+from bast_agent.adapters.markdown.html_sanitize import classify_inline_html
+from bast_agent.adapters.markdown.line_index import LineIndex, make_event
 
 if TYPE_CHECKING:
     from markdown_it.token import Token
@@ -19,7 +19,16 @@ def render_inline(
     line_start: int,
     line_index: LineIndex,
 ) -> tuple[str, list[SanitizationEvent]]:
-    """Render flat markdown-it inline tokens, sanitizing inline HTML and link titles."""
+    """Render flat markdown-it inline tokens, sanitizing inline HTML and link titles.
+
+    Args:
+        tokens: Inline tokens of one block, as markdown-it produced them.
+        line_start: Document line of the block's first line.
+        line_index: Line index of the document, for event positions.
+
+    Returns:
+        The rendered text and the sanitization events found in it.
+    """
     out: list[str] = []
     events: list[SanitizationEvent] = []
     suppress_stack: list[str] = []
@@ -218,49 +227,3 @@ def inline_tokens_of(node: SyntaxTreeNode) -> list[Token]:
         if child.type == "inline" and child.token is not None:
             return child.token.children or []
     return []
-
-
-def flatten_blockquote(
-    node: SyntaxTreeNode,
-    line_start: int,
-    line_index: LineIndex,
-) -> tuple[str, list[SanitizationEvent]]:
-    """Flatten a blockquote or list-item subtree into text, sanitizing its contents."""
-    parts: list[str] = []
-    events: list[SanitizationEvent] = []
-
-    def walk(n: SyntaxTreeNode) -> None:
-        ls = (map_of(n)[0]) if n.map else line_start
-        if n.type in ("heading", "paragraph"):
-            text, ev = render_inline(inline_tokens_of(n), ls, line_index)
-            parts.append(text)
-            events.extend(ev)
-        elif n.type in (
-            "bullet_list",
-            "ordered_list",
-            "list_item",
-            "blockquote",
-            "table",
-            "thead",
-            "tbody",
-            "tr",
-        ):
-            for sub in n.children:
-                walk(sub)
-        elif n.type in ("fence", "code_block"):
-            parts.append(n.content)
-        elif n.type in ("th", "td"):
-            text, ev = render_inline(inline_tokens_of(n), ls, line_index)
-            parts.append(text)
-            events.extend(ev)
-        elif n.type == "html_block":
-            text, raw_events = sanitize_html_block(n.content)
-            parts.append(text)
-            events.extend(
-                make_event(e.kind, e.tag, ls + e.line_offset, line_index, e.detail)
-                for e in raw_events
-            )
-
-    for child in node.children:
-        walk(child)
-    return "\n".join(p for p in parts if p.strip()), events

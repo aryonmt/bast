@@ -24,6 +24,14 @@ from tests.fakes.trace_sink import FailingSink
 pytestmark = pytest.mark.unit
 
 RUN_ID = "20261125T101500Z-000001"
+PENDING_STAGES = (
+    "s03_structural_check",
+    "s04_semantic_judge",
+    "s05_matrix",
+    "s06_system_map",
+    "s07_objectives",
+    "s09_adjudicator",
+)
 SECRET = "sk-FAKEFAKEFAKEFAKE0123456789"
 
 
@@ -46,7 +54,7 @@ def test_successful_run_writes_its_files_and_one_event_per_stage(
     assert status.state is RunState.COMPLETED
     assert status.stage_outcomes["s01_ingest"] is StageOutcome.OK
     assert status.stage_outcomes["s02_extract"] is StageOutcome.OK
-    assert all(status.stage_outcomes[n] is StageOutcome.SKIPPED for n in STAGE_NAMES[2:])
+    assert all(status.stage_outcomes[n] is StageOutcome.SKIPPED for n in PENDING_STAGES)
     written = {name for (run, name) in store.files if run == RUN_ID}
     assert written == {
         "manifest.json",
@@ -56,13 +64,15 @@ def test_successful_run_writes_its_files_and_one_event_per_stage(
         "model.raw.json",
         "model.json",
         "model_report.md",
+        "probes.json",
+        "summary.json",
         "status.json",
     }
 
     names = [e.event for e in sink.events]
     assert names[0] is EventName.RUN_STARTED
     assert names[-1] is EventName.RUN_COMPLETED
-    assert names.count(EventName.STAGE_SKIPPED) == len(STAGE_NAMES) - 2
+    assert names.count(EventName.STAGE_SKIPPED) == len(STAGE_NAMES) - 4
     completed = next(e for e in sink.events if e.event is EventName.STAGE_COMPLETED)
     assert completed.stage == "s01_ingest"
     assert completed.data["artifacts"] == ["blocks.json"]
@@ -166,3 +176,46 @@ def test_clock_drives_timestamps_in_the_status_file(make_runner, store, run_requ
     make_runner().run(run_request, run_id=RUN_ID)
     status = json.loads(store.read_text(RUN_ID, "status.json"))
     assert status["started_at"].startswith("2026-11-25T10:15:00")
+
+
+def test_run_stage_executes_only_the_specified_stage_and_skips_others(
+    make_runner, store, sink, run_request
+):
+    """Resume capability: run only s01, then later run only s02 from that state."""
+    runner = make_runner()
+
+    # Act: run only s01_ingest
+    status = runner.run(run_request, run_id=RUN_ID, only_stage="s01_ingest")
+
+    # Assert: only s01 ran, others are skipped
+    assert status.state is RunState.COMPLETED
+    assert status.stage_outcomes["s01_ingest"] is StageOutcome.OK
+    assert status.stage_outcomes["s02_extract"] is StageOutcome.SKIPPED
+    assert all(status.stage_outcomes[n] is StageOutcome.SKIPPED for n in PENDING_STAGES)
+
+    # Only s01 artifacts should exist
+    written = {name for (run, name) in store.files if run == RUN_ID}
+    assert "blocks.json" in written
+    assert "model.json" not in written
+    assert "model_report.md" not in written
+
+    # Events: only s01 events, not s02
+    stage_events = [
+        e
+        for e in sink.events
+        if e.event in (EventName.STAGE_STARTED, EventName.STAGE_COMPLETED, EventName.STAGE_SKIPPED)
+    ]
+    s01_started = next(
+        (e for e in stage_events if e.stage == "s01_ingest" and e.event is EventName.STAGE_STARTED),
+        None,
+    )
+    s02_started = next(
+        (
+            e
+            for e in stage_events
+            if e.stage == "s02_extract" and e.event is EventName.STAGE_STARTED
+        ),
+        None,
+    )
+    assert s01_started is not None
+    assert s02_started is None

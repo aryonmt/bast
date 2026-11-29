@@ -5,10 +5,15 @@ atomic (see ``atomic_write``). Run ids and artifact names are validated, so a ca
 never escape the run folder.
 """
 
+import time
 from collections.abc import Callable
 from pathlib import Path
 
-from bast_agent.adapters.storage.atomic_write import atomic_write_bytes
+from bast_agent.adapters.storage.atomic_write import (
+    REPLACE_ATTEMPTS,
+    REPLACE_PAUSE_SECONDS,
+    atomic_write_bytes,
+)
 from bast_agent.domain.run import ArtifactRef
 from bast_agent.kernel.errors import RunNotFoundError
 from bast_agent.kernel.hashing import HASH_PREFIX, dump_artifact_json, sha256_hex
@@ -21,6 +26,7 @@ class FsRunStore:
     Args:
         root: Folder holding one sub-folder per run.
         writer: Atomic byte writer (injectable for tests).
+        sleep: Pause function between read retries (injectable for tests).
     """
 
     def __init__(
@@ -28,10 +34,12 @@ class FsRunStore:
         root: Path,
         *,
         writer: Callable[[Path, bytes], None] = atomic_write_bytes,
+        sleep: Callable[[float], None] = time.sleep,
     ) -> None:
-        """Remember the root folder and the writer."""
+        """Remember the root folder, the writer and the pause function."""
         self._root = root
         self._writer = writer
+        self._sleep = sleep
 
     def path_for(self, run_id: str, name: str) -> Path:
         """Return the absolute path of an artifact (it may not exist yet).
@@ -56,12 +64,16 @@ class FsRunStore:
     def read_text(self, run_id: str, name: str) -> str:
         """Return the stored text.
 
+        A reader can race the atomic replace of a writer; on Windows that shows up as a
+        ``PermissionError``, so the read is retried a few times like the write is.
+
         Raises:
             RunNotFoundError: If the artifact does not exist.
+            PermissionError: If the file stays locked after all attempts.
         """
         path = self.path_for(run_id, name)
         try:
-            return path.read_text(encoding="utf-8")
+            return _read_with_retry(path, self._sleep)
         except (FileNotFoundError, NotADirectoryError, IsADirectoryError) as exc:
             msg = f"{name} not found in run {run_id}"
             raise RunNotFoundError(msg) from exc
@@ -73,3 +85,13 @@ class FsRunStore:
             sha256=f"{HASH_PREFIX}{sha256_hex(data)}",
             size_bytes=len(data),
         )
+
+
+def _read_with_retry(path: Path, sleep: Callable[[float], None]) -> str:
+    """Read UTF-8 text, retrying ``PermissionError`` (a writer holds the file)."""
+    for attempt in range(1, REPLACE_ATTEMPTS):
+        try:
+            return path.read_text(encoding="utf-8")
+        except PermissionError:
+            sleep(REPLACE_PAUSE_SECONDS * attempt)
+    return path.read_text(encoding="utf-8")

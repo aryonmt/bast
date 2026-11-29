@@ -199,7 +199,7 @@
         <p>هر درخواست از دروازه‌ی ایمنی می‌گذرد، مدرک را کد ضبط می‌کند و حکم آسیب‌پذیری را فقط کد و فقط با مدرک می‌دهد.</p>
       </div>
     </div>
-    <p class="status">وضعیت: T01 تا T03 انجام شده‌اند و مرحله‌ی 1 با پارسر واقعی Markdown کار می‌کند؛ بقیه‌ی مرحله‌ها هنوز پیاده نشده‌اند. جزئیات در بخش «کجای کار هستیم». این معماری پویاست و خودش، قراردادهای داده و فناوری‌ها ممکن است در مرحله‌های بعد، بر اساس نتیجه‌ی آزمون‌ها و پاسخ مالک محصول، تغییر کنند. مرحله‌های ۱ و ۲ با جزئیات کامل و آماده‌ی پیاده‌سازی نوشته شده‌اند؛ مرحله‌های دیگر در سطح طراحی‌اند و پیش از پیاده‌سازی کامل می‌شوند. متن کامل در <code>architecture.md</code> است.</p>
+    <p class="status">وضعیت: T01 تا T03 انجام شده‌اند و مرحله‌ی 1 با پارسر واقعی Markdown کار می‌کند؛ بقیه‌ی مرحله‌ها هنوز پیاده نشده‌اند. جزئیات در بخش «کجای کار هستیم». این معماری پویاست و خودش، قراردادهای داده و فناوری‌ها ممکن است در مرحله‌های بعد، بر اساس نتیجه‌ی آزمون‌ها و پاسخ مالک محصول، تغییر کنند. مرحله‌های ۱ تا ۳ با جزئیات کامل و آماده‌ی پیاده‌سازی نوشته شده‌اند؛ مرحله‌های دیگر در سطح طراحی‌اند و پیش از پیاده‌سازی کامل می‌شوند. متن کامل در <code>architecture.md</code> است.</p>
   </div>
 </header>
 
@@ -1425,19 +1425,102 @@
       <div>
         <h3>چک ساختاری و پوشش</h3>
         <div class="meta"><span class="tag code">کد</span><span class="tag">T05</span><span class="tag">T06</span></div>
-        <p class="simple">برنامه فقط چیزهایی را چک می‌کند که بدون فهمیدن معنا قطعی‌اند: شماره‌ی بند واقعاً در سند هست، هر ارجاع به نقش، موجودیت یا فیلد به شناسه‌ی موجودی اشاره می‌کند، کارت همه‌ی فیلدهای لازم را پر کرده و هیچ بندی بی‌وضعیت نمانده. معنا را مرحله‌ی بعد می‌سنجد.</p>
+        <p class="simple">برنامه فقط چیزهایی را چک می‌کند که بدون فهمیدن معنای جمله‌ها قطعی‌اند: آیا شناسه‌ی بند واقعاً در سند هست، هر ارجاع به نقش، موجودیت یا فیلد معتبر است، هر کارت با قرارداد نوع خودش جور است و هیچ بندی بی‌وضعیت نمانده. معنا را مرحله‌ی ۴ می‌سنجد. کارت خراب حدس زده اصلاح نمی‌شود؛ جدا رد می‌شود و کارت‌های معتبر دیگر می‌مانند.</p>
+        <div class="example">
+          <p>فرض کنید مدل الف سه کارت ساخته است: دو کارت معتبر برای تأیید سفارش و سقف ۱۰٬۰۰۰٬۰۰۰ ریال، و یک کارت که به بند ناموجود <code>B-99-01</code> اشاره می‌کند. کارت سوم با خطای <code>UNKNOWN_BLOCK_ID</code> رد می‌شود، دو کارت اول شناسه‌ی پایدار <code>rule_key</code> و <code>rule_version</code> می‌گیرند و به مرحله‌ی ۴ می‌روند.</p>
+        </div>
+<div class="diagram mini">
+<svg viewBox="0 0 900 260" role="img" aria-labelledby="s3dT s3dD">
+  <title id="s3dT">جریان مرحله‌ی ۳</title>
+  <desc id="s3dD">فایل‌های blocks.json، خروجی مرحله‌ی ۲ و rules_override وارد می‌شوند؛ تطابق سند و فهرست‌های پایه بررسی می‌شود؛ هفت نوع کارت و اصل‌های صریح اعتبارسنجی و موارد خراب ایزوله می‌شوند؛ اصلاح دستی اعمال می‌شود؛ پوشش همه‌ی بندها چک می‌شود؛ شناسه‌های پایدار و گزارش ساخته می‌شوند و خروجی به مرحله‌ی ۴ می‌رود.</desc>
+  <defs>
+    <marker id="s3da" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#98A3B6"/></marker>
+  </defs>
+  <g stroke="#98A3B6" stroke-width="1.6" fill="none">
+    <line x1="690" y1="62" x2="662" y2="62" marker-end="url(#s3da)"/>
+    <line x1="470" y1="62" x2="442" y2="62" marker-end="url(#s3da)"/>
+    <line x1="250" y1="62" x2="222" y2="62" marker-end="url(#s3da)"/>
+    <line x1="125" y1="94" x2="125" y2="168" marker-end="url(#s3da)"/>
+    <line x1="220" y1="202" x2="248" y2="202" marker-end="url(#s3da)"/>
+    <line x1="440" y1="202" x2="468" y2="202" marker-end="url(#s3da)"/>
+    <line x1="660" y1="202" x2="688" y2="202" marker-end="url(#s3da)"/>
+  </g>
+  <rect x="690" y="30" width="190" height="64" rx="10" fill="#222C3D" stroke="#7FA9C9" stroke-width="1.6" stroke-dasharray="6 5"/>
+  <text x="785" y="58" text-anchor="middle" fill="#E4E8EF" font-size="15" font-weight="700">ورودی‌های مرحله‌ی ۳</text>
+  <text x="785" y="80" text-anchor="middle" fill="#98A3B6" font-size="12.5">بندها، مدل خام، اصلاح دستی</text>
+  <rect x="470" y="30" width="190" height="64" rx="10" fill="#222C3D" stroke="#E2B45F" stroke-width="1.6"/>
+  <text x="565" y="58" text-anchor="middle" fill="#E4E8EF" font-size="15" font-weight="700">تطابق و فهرست پایه</text>
+  <text x="565" y="80" text-anchor="middle" fill="#98A3B6" font-size="12.5">هش سند، نقش و موجودیت</text>
+  <rect x="250" y="30" width="190" height="64" rx="10" fill="#222C3D" stroke="#E2B45F" stroke-width="1.6"/>
+  <text x="345" y="58" text-anchor="middle" fill="#E4E8EF" font-size="15" font-weight="700">چک کارت‌ها و اصل‌ها</text>
+  <text x="345" y="80" text-anchor="middle" fill="#98A3B6" font-size="12.5">ساختار ۷ نوع کارت و ارجاع</text>
+  <rect x="30" y="30" width="190" height="64" rx="10" fill="#222C3D" stroke="#E2B45F" stroke-width="1.6"/>
+  <text x="125" y="58" text-anchor="middle" fill="#E4E8EF" font-size="15" font-weight="700">ایزوله‌سازی خطا</text>
+  <text x="125" y="80" text-anchor="middle" fill="#98A3B6" font-size="12.5">رد جداگانه‌ی موارد خراب</text>
+  <rect x="30" y="170" width="190" height="64" rx="10" fill="#222C3D" stroke="#E2B45F" stroke-width="1.6"/>
+  <text x="125" y="198" text-anchor="middle" fill="#E4E8EF" font-size="15" font-weight="700">اعمال اصلاح دستی</text>
+  <text x="125" y="220" text-anchor="middle" fill="#98A3B6" font-size="12.5">rules_override با همان چک‌ها</text>
+  <rect x="250" y="170" width="190" height="64" rx="10" fill="#222C3D" stroke="#E2B45F" stroke-width="1.6"/>
+  <text x="345" y="198" text-anchor="middle" fill="#E4E8EF" font-size="15" font-weight="700">چک پوشش بندها</text>
+  <text x="345" y="220" text-anchor="middle" fill="#98A3B6" font-size="12.5">یک وضعیت برای هر بند سند</text>
+  <rect x="470" y="170" width="190" height="64" rx="10" fill="#222C3D" stroke="#E2B45F" stroke-width="1.6"/>
+  <text x="565" y="198" text-anchor="middle" fill="#E4E8EF" font-size="15" font-weight="700">شناسه‌های پایدار</text>
+  <text x="565" y="220" text-anchor="middle" fill="#98A3B6" font-size="12.5">rule_key، rule_version، گزارش</text>
+  <rect x="690" y="170" width="190" height="64" rx="10" fill="#222C3D" stroke="#AE9DF5" stroke-width="1.6"/>
+  <text x="785" y="198" text-anchor="middle" fill="#E4E8EF" font-size="15" font-weight="700">مرحله‌ی ۴</text>
+  <text x="785" y="220" text-anchor="middle" fill="#98A3B6" font-size="12.5">داور معنایی (مدل ب)</text>
+  <text x="455" y="134" text-anchor="middle" fill="#98A3B6" font-size="12">فقط کد قطعی، بدون فراخوانی مدل زبانی؛ کارت خراب کارت‌های معتبر دیگر را حذف نمی‌کند</text>
+</svg>
+</div>
         <details class="deep"><summary>جزئیات فنی</summary><div class="in">
+          <h4>۱. ورودی‌ها و تطابق اجرا</h4>
           <ul>
-            <li>شماره‌ی بند ناموجود: کارت رد می‌شود و با دلیل در گزارش می‌آید.</li>
-            <li>ارجاع نامعتبر: هر <code>role_ref</code>، <code>resource_ref</code> و <code>field_ref</code> باید به شناسه‌ی موقتی اشاره کند که در فهرست‌های پایه‌ی همان خروجی هست.</li>
-            <li>تطابق کارت با ساختار نوعش: مثلاً کارت <code>numeric_limit</code> باید <code>operator</code> و <code>value</code> داشته باشد، و هیچ سقف عددی‌ای داخل شرط کارت دیگری تکرار نشده باشد.</li>
-            <li>پوشش: هر بند دقیقاً یک وضعیت دارد. وضعیت‌های <code>has_rules</code>، <code>supporting_only</code> و <code>context_only</code> پوشش‌داده‌شده‌اند؛ <code>non_security</code> تا بازبینی مدل ب قطعی نیست؛ و <code>unresolved</code> پوشش ناقص است.</li>
+            <li>فایل <code>blocks.json</code> و خروجی یکپارچه‌ی مرحله‌ی ۲ باید <code>run_id</code> و <code>document_hash</code> یکسان داشته باشند؛ در غیر این صورت اجرا با <code>STAGE3_DOCUMENT_MISMATCH</code> متوقف می‌شود.</li>
+            <li>شناسه‌های داخلی قطعه‌های بندهای بزرگ در خروجی مجاز نیستند؛ فقط شناسه‌های اصلی <code>blocks.json</code> پذیرفته می‌شوند.</li>
           </ul>
-          <h4>خروجی ساختاریافته و امکان اصلاح (T06)</h4>
+          <h4>۲. اعتبارسنجی فهرست‌های پایه</h4>
           <ul>
-            <li>فایل <code>model.json</code> همه‌ی کارت‌ها را با وضعیت، نتیجه‌ی چک‌ها و نظر داور نگه می‌دارد. کنارش یک گزارش خوانای فارسی هم ساخته می‌شود.</li>
-            <li>فیلد اختیاری <code>rules_override</code> در <code>POST /v1/runs</code> کارت‌های اصلاح‌شده را می‌پذیرد. این کارت‌ها هم از چک‌ها و داور می‌گذرند و با برچسب «اصلاح انسانی» نشان داده می‌شوند. اصلاح فقط پیش از اجرا داده می‌شود و در طول اجرا هیچ انسانی دخالت نمی‌کند.</li>
-            <li>شناسه‌های پایدار: <code>rule_key</code> هویت منطقی کارت است و <code>rule_version</code> هش محتوای آن. پس اگر فقط یک عدد در سند عوض شود، کارت همان کارت می‌ماند و یافته‌ی قبلی به‌اشتباه «رفع‌شده» حساب نمی‌شود.</li>
+            <li><code>entities</code>، <code>business_roles</code> و <code>business_fields</code> پیش از کارت‌ها بررسی می‌شوند؛ شناسه‌ی هر عضو یکتا و قالب آن معتبر است، و <code>entity_ref</code> هر فیلد باید به موجودیت معتبر اشاره کند.</li>
+            <li>عضو خراب فهرست پایه <code>rejected</code> می‌شود و هر کارتی که به آن اشاره کند با <code>BROKEN_REFERENCE</code> رد می‌شود.</li>
+          </ul>
+          <h4>۳. اعتبارسنجی کارت‌ها و اصل‌های صریح</h4>
+          <ul>
+            <li>وضعیت‌ها: <code>valid</code> (به مرحله‌ی ۴ می‌رود)، <code>valid_text_only</code> (به مرحله‌ی ۴ می‌رود، ولی در مرحله‌ی ۵ حکم آن حداکثر <code>Potential</code> است)، <code>rejected</code> (به مرحله‌ی ۴ و ۵ نمی‌رود) و <code>disabled_by_override</code>.</li>
+            <li>چک‌های مشترک: <code>local_id</code> یکتا در کل <code>cards</code>؛ <code>type</code> از هفت نوع بسته؛ <code>source_blocks</code> و <code>source_links</code> غیرخالی و هم‌مجموعه؛ <code>relation</code> از <code>primary</code>، <code>condition</code>، <code>exception</code>، <code>definition</code> یا <code>supporting</code> (برای کارت <code>structured</code> دست‌کم یک <code>primary</code>)؛ و هیچ نام متنی به‌جای شناسه‌ی موقت.</li>
+            <li>چک‌های اختصاصی: هر نوع کارت مجموعه‌ی فیلدها و مقدارهای مجاز خودش را دارد؛ مثلاً <code>numeric_limit</code> باید <code>operator</code> از {eq، neq، lt، lte، gt، gte} و <code>value</code> عددی داشته باشد و نباید بی‌صاحب بماند. دو کارت <code>role_permission</code> جدا که هر دو <code>actor_capability_allowlist</code> بسته دارند <code>SPLIT_CAPABILITY_ALLOWLIST</code> می‌گیرند.</li>
+            <li>شرط‌های داخل <code>conditions</code> کارت‌های غیر از <code>numeric_limit</code> فقط از نوع غیرعددی (<code>state_in</code>، <code>owner_relation</code>، <code>role_in</code>) هستند تا هیچ سقف عددی‌ای پنهان نماند.</li>
+            <li>کارت <code>text_only</code> باید <code>unstructured_summary</code>، ارجاع بند معتبر و دست‌کم یک مورد در <code>review_flags</code> یا <code>uncertainties</code> داشته باشد.</li>
+          </ul>
+          <h4>۴. اصلاح دستی (<code>rules_override</code>، تسک T06)</h4>
+          <ul>
+            <li>اصلاح فقط پیش از اجرا و در بدنه‌ی <code>POST /v1/runs</code> پذیرفته می‌شود. سه عمل دارد: <code>replace</code>، <code>add</code> و <code>disable</code> (که <code>reason</code> غیرخالی می‌خواهد).</li>
+            <li>هیچ کارت دستی از چک‌های مرحله‌ی ۳ یا داوری مرحله‌ی ۴ معاف نیست. کارت دستی برچسب <code>origin: "human_override"</code> می‌گیرد.</li>
+            <li>مورد خراب در <code>rules_override</code> فقط خودش با دلیل رد می‌شود و کل اجرا متوقف نمی‌شود.</li>
+          </ul>
+          <h4>۵. بررسی پوشش بندها (<code>block_coverage</code>)</h4>
+          <ul>
+            <li>هر بند <code>blocks.json</code> دقیقاً یک بار در <code>block_coverage</code> می‌آید. بند ساختاری جامانده خودکار <code>context_only</code> می‌شود؛ بند غیرساختاری جامانده <code>unresolved</code> با کد <code>MISSING_FROM_EXTRACTION</code> می‌گیرد.</li>
+            <li>وضعیت <code>has_rules</code> باید به کارت یا اصل معتبری وصل باشد که این بند را در منبع خود دارد؛ اگر همه‌ی کارت‌های آن رد شده باشند، به <code>unresolved</code> با کد <code>ALL_CARDS_REJECTED</code> تنزل می‌یابد.</li>
+            <li>وضعیت <code>supporting_only</code> به کارت یا اصل معتبری وصل است؛ <code>context_only</code> بدون ارجاع و با <code>semantic_review: not_required</code> است؛ <code>non_security</code> با دلیل ثبت می‌شود و <code>semantic_review: pending</code> دارد؛ <code>unresolved</code> با دلیل در شمارش پوشش ناقص حساب می‌شود.</li>
+            <li>وضعیت کلی پوشش: <code>ready_for_semantic_review</code>، <code>incomplete</code> یا <code>complete_structurally</code>.</li>
+          </ul>
+          <h4>۶. شناسه‌های پایدار (<code>rule_key</code> و <code>rule_version</code>)</h4>
+          <ul>
+                        <li>شناسه‌ی <code>rule_key</code> هش SHA-256 با پیشوند <code>R-</code> از هویت منطقی کارت است (نوع، موجودیت، نقش‌ها، فیلدها و فعل) و عددها، واحد، بازه‌ی زمانی و شماره‌ی بند را در بر نمی‌گیرد. اگر فقط سقف مبلغ عوض شود، <code>rule_key</code> ثابت می‌ماند.</li>
+                        <li>شناسه‌ی <code>rule_version</code> هش JSON متعارف فیلدهای معنایی کارت با پیشوند <code>v-</code> است. اصل‌ها همین روش را با پیشوند <code>P-</code> و <code>v-</code> دارند.</li>
+            <li>کارت‌های ردشده شناسه‌ی پایدار <code>null</code> می‌گیرند و فقط با <code>local_id</code> در گزارش می‌آیند.</li>
+          </ul>
+          <h4>۷. خروجی و گزارش فارسی</h4>
+          <ul>
+            <li>خروجی خام مرحله‌ی ۲ دست‌نخورده می‌ماند. مرحله‌ی ۳ نسخه‌ی اعتبارسنجی‌شده‌ی <code>model.json</code> را با <code>structural_validation</code> و <code>coverage_summary</code> می‌سازد و کنارش <code>model_report.md</code> فارسی تولید می‌شود.</li>
+          </ul>
+          <h4>آزمون‌های پذیرش</h4>
+          <ul>
+            <li>کارت معتبر از هر هفت نوع با <code>rule_key</code> و <code>rule_version</code>؛ شناسه‌ی بند ناموجود با <code>UNKNOWN_BLOCK_ID</code> که فقط همان کارت را رد می‌کند؛ نام متنی یا <code>field_ref</code> از موجودیت دیگر با <code>BROKEN_REFERENCE</code>.</li>
+            <li>کارت <code>numeric_limit</code> بدون صاحب یا <code>execution_count</code> با <code>field_ref</code> رد می‌شود؛ دو <code>role_permission</code> با بسته‌بودن جدا <code>SPLIT_CAPABILITY_ALLOWLIST</code> می‌گیرند.</li>
+            <li>تغییر فقط یک سقف عددی <code>rule_key</code> را ثابت و <code>rule_version</code> را عوض می‌کند؛ تغییر فقط شماره‌ی بند هیچ‌کدام را عوض نمی‌کند.</li>
+            <li>بند ساختاری جامانده <code>context_only</code> و بند غیرساختاری جامانده <code>unresolved</code> با <code>MISSING_FROM_EXTRACTION</code> می‌شود؛ بندی که همه‌ی کارتش رد شده <code>ALL_CARDS_REJECTED</code> می‌گیرد.</li>
+            <li>آزمون <code>rules_override</code> با <code>replace</code>، <code>add</code>، <code>disable</code> و یک مورد خراب: موارد معتبر <code>human_override</code> می‌گیرند و مورد خراب جدا رد می‌شود.</li>
           </ul>
         </div></details>
       </div>
