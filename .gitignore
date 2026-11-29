@@ -19,7 +19,10 @@ dist/
 .coverage
 .coverage.*
 htmlcov/
-reports/
+# Coverage reports stay ignored; hand-written task reports are kept.
+reports/*
+!reports/README.md
+!reports/t03-stage1-ingest/
 coverage.xml
 .scannerwork/
 .sonarqube/
