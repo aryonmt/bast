@@ -110,15 +110,18 @@ def test_stage3_reads_stage1_stage2_and_override_and_writes_validated_artifacts(
     result = stage.run(req, StageContext(run_id=RUN_ID, store=store))
 
     assert result.stage == "s03_structural_check"
-    assert [ref.name for ref in result.artifacts] == ["model.json", "model_report.md"]
+    assert [ref.name for ref in result.artifacts] == [
+        "structural_model.json",
+        "structural_report.md",
+    ]
     assert result.summary["valid_cards"] == 1
     assert result.summary["coverage_status"] == "complete_structurally"
 
-    out_model = json.loads(store.read_text(RUN_ID, "model.json"))
+    out_model = json.loads(store.read_text(RUN_ID, "structural_model.json"))
     assert out_model["schema_version"] == "1.1"
     assert out_model["cards"][0]["rule_key"].startswith("R-")
     assert out_model["coverage_summary"]["auto_filled_structural"] == 1
 
-    report = store.read_text(RUN_ID, "model_report.md")
+    report = store.read_text(RUN_ID, "structural_report.md")
     assert "گزارش چک ساختاری و پوشش" in report
     assert RUN_ID in report

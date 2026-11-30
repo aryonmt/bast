@@ -3,7 +3,8 @@
 Reads ``blocks.json``, stage 2 ``model.json``, and optional ``rules_override.json``. Validates
 base lists, rule cards, and explicit principles in isolation, assigns stable ``rule_key`` and
 ``rule_version`` identifiers, applies human overrides, reconciles 1-to-1 block coverage, and
-writes the validated ``model.json`` alongside the updated ``model_report.md``. No LLM is called.
+writes ``structural_model.json`` and ``structural_report.md``.
+Stage 2 files are left as they were. No LLM is called.
 """
 
 from __future__ import annotations
@@ -101,7 +102,7 @@ def validate_business_model(
         override_parse_error: Optional parse error if ``rules_override.json`` was invalid JSON.
 
     Returns:
-        Validated business model ready to serialize as ``model.json``.
+        Validated business model ready to serialize as ``structural_model.json``.
 
     Raises:
         Stage3DocumentMismatchError: If ``run_id`` or ``document_hash`` differ between
@@ -181,7 +182,7 @@ class StructuralCheckStage:
             ctx: Run-scoped storage context.
 
         Returns:
-            ``StageResult`` referencing the validated ``model.json`` and ``model_report.md``.
+            ``StageResult`` referencing ``structural_model.json`` and ``structural_report.md``.
 
         Raises:
             Stage3DocumentMismatchError: If ``blocks.json`` and ``model.json`` do not match.
@@ -203,8 +204,10 @@ class StructuralCheckStage:
             override_parse_error=parse_err,
         )
         report_md = str(self._redact(render_structural_report_fa(validated)))
-        model_ref = ctx.write_json("model.json", self._redact(validated.model_dump(mode="json")))
-        report_ref = ctx.write_text("model_report.md", report_md)
+        model_ref = ctx.write_json(
+            "structural_model.json", self._redact(validated.model_dump(mode="json"))
+        )
+        report_ref = ctx.write_text("structural_report.md", report_md)
 
         sv = validated.structural_validation
         cs = validated.coverage_summary
