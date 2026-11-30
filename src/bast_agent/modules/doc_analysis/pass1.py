@@ -85,12 +85,22 @@ def _merge_retry_payload(
     namespaced = prefix_section_payload(retry, RETRY_PREFIX).model_dump(mode="json")
     base_dump = base.model_dump(mode="json")
     remap: dict[str, str] = {}
-    for key in ("entities", "business_roles", "business_fields"):
+    for key in ("entities", "business_roles"):
         base_ids = {_normal_name(str(i["name"])): str(i["local_id"]) for i in base_dump[key]}
         for item in namespaced[key]:
             match = base_ids.get(_normal_name(str(item["name"])))
             if match is not None:
                 remap[str(item["local_id"])] = match
+    # A field is the same field only on the same entity: two "مبلغ" fields never merge.
+    base_fields = {
+        (str(f["entity_ref"]), _normal_name(str(f["name"]))): str(f["local_id"])
+        for f in base_dump["business_fields"]
+    }
+    for item in namespaced["business_fields"]:
+        entity = remap.get(str(item["entity_ref"]), str(item["entity_ref"]))
+        match = base_fields.get((entity, _normal_name(str(item["name"]))))
+        if match is not None:
+            remap[str(item["local_id"])] = match
     cards = [c for c in namespaced["cards"] if set(c["source_blocks"]) & retried_blocks]
     principles = [
         p for p in namespaced["explicit_principles"] if set(p["source_blocks"]) & retried_blocks

@@ -21,6 +21,7 @@ from bast_agent.domain.business_model import (
 )
 from bast_agent.domain.run import StageResult
 from bast_agent.modules.doc_analysis.call_progress import CallProgress
+from bast_agent.modules.doc_analysis.card_links import run_card_link_patch
 from bast_agent.modules.doc_analysis.chunking import (
     ExtractionBatch,
     build_extraction_batches,
@@ -29,7 +30,6 @@ from bast_agent.modules.doc_analysis.consolidation import (
     PatchError,
     concatenate,
     merge_sections,
-    run_card_link_patch,
     run_patch,
 )
 from bast_agent.modules.doc_analysis.fallbacks import merge_prefixed_fallback

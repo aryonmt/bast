@@ -18,7 +18,7 @@ if TYPE_CHECKING:
     from bast_agent.domain.business_model import SectionExtractionPayload
     from bast_agent.modules.doc_analysis.chunking import ExtractionBatch
 
-PROMPT_VERSION = "1.8"
+PROMPT_VERSION = "1.9"
 
 _COMMON_RULES = """\
 Rules that apply to both passes:
@@ -88,6 +88,10 @@ _SCHEMA_RULES = """Schema rules (field names and values are exact; NO extra keys
       target.business_action. Never point applies_to_rule_refs at another numeric_limit card.
     - When target.kind is "resource_field", field_ref MUST be non-null and belong to resource_ref.
     - When target.kind is "execution_count", field_ref must be null and business_action required.
+    - Use numeric_limit ONLY when the document states a concrete literal number (e.g. 300000000,
+      3, 5%). NEVER invent a placeholder value 0 or 1 for dynamic or cross-field comparisons
+      (such as amount <= budget_balance or payment <= invoice_amount); extract those as
+      operation_constraint with representation "text_only" and review_flags ["COMPLEX_CONDITION"].
   - sensitive_operation: business_action ({verb, resource_ref, label}),
     sensitivity ({"category": str, "business_impact": str}), declared_severity (optional).
 - conditions is ALWAYS an object {"logic": "AND", "items": [...]} (never a bare list).

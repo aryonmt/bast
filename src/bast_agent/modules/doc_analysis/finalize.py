@@ -9,6 +9,8 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
+from bast_agent.modules.doc_analysis.consolidation import _normal_name
+
 if TYPE_CHECKING:
     from bast_agent.domain.business_model import BlockCoverage, SectionExtractionPayload
     from bast_agent.domain.cards import ConditionGroup
@@ -99,6 +101,34 @@ def dedupe_card_refs(payload: SectionExtractionPayload) -> SectionExtractionPayl
     return payload.model_copy(update={"cards": cards})
 
 
+def _prune_aliases(items: list[Any]) -> list[Any]:
+    """Drop the aliases that are the name of another live item of the same kind."""
+    names = {_normal_name(item.name): item.local_id for item in items}
+    pruned = []
+    for item in items:
+        own = _normal_name(item.name)
+        aliases = [
+            alias
+            for alias in item.aliases
+            if _normal_name(alias) != own
+            and names.get(_normal_name(alias), item.local_id) == item.local_id
+        ]
+        pruned.append(
+            item.model_copy(update={"aliases": aliases}) if aliases != item.aliases else item
+        )
+    return pruned
+
+
+def prune_colliding_aliases(payload: SectionExtractionPayload) -> SectionExtractionPayload:
+    """Remove aliases that name another entity or role, left behind by merges."""
+    return payload.model_copy(
+        update={
+            "entities": _prune_aliases(payload.entities),
+            "business_roles": _prune_aliases(payload.business_roles),
+        }
+    )
+
+
 def finalize_payload(payload: SectionExtractionPayload) -> SectionExtractionPayload:
     """Apply every deterministic clean-up in order and return the payload."""
-    return sync_block_refs(dedupe_card_refs(payload))
+    return sync_block_refs(dedupe_card_refs(prune_colliding_aliases(payload)))

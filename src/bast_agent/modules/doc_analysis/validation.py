@@ -222,10 +222,11 @@ def _validate_principles(
 
 
 def _states_rule(cov: BlockCoverage | None) -> bool:
-    """True when the model said this block carries a rule and named what cites it."""
-    if cov is None or cov.disposition != "has_rules":
-        return False
-    return bool(cov.rule_refs or cov.principle_refs)
+    return (
+        cov is not None
+        and cov.disposition == "has_rules"
+        and bool(cov.rule_refs or cov.principle_refs)
+    )
 
 
 def _normalize_coverage(
@@ -241,7 +242,8 @@ def _normalize_coverage(
         if cov.block_id not in allowed:
             errors.append(f"Coverage entry for unknown block_id ignored: {cov.block_id}")
             continue
-        review = "pending" if cov.disposition == "non_security" else "not_required"
+        pending = cov.disposition == "non_security" or cov.semantic_review == "pending"
+        review = "pending" if pending else "not_required"
         by_block[cov.block_id] = cov.model_copy(
             update={
                 "rule_refs": [r for r in cov.rule_refs if r in rule_ids],

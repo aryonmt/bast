@@ -167,6 +167,7 @@ class SectionExtractionPayload(_StrictModel):
                 cov.disposition = "context_only"
                 cov.rule_refs = []
                 if cov.semantic_review in {"security_relevant", "uncertain"}:
+                    cov.semantic_review = "pending"  # stage 4 must still judge this
                     self.unresolved_items.append(
                         UnresolvedItem(
                             block_ids=[cov.block_id],

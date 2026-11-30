@@ -6,6 +6,7 @@ import re
 from typing import Any
 
 from bast_agent.domain.business_model import SectionExtractionPayload
+from bast_agent.modules.doc_analysis.card_links import card_resource_refs
 from bast_agent.modules.doc_analysis.consolidation import (
     CardLink,
     ConsolidationPatch,
@@ -57,38 +58,50 @@ def _sanitize_card_links(
     used: set[str],
     messages: list[str],
 ) -> list[CardLink]:
-    """Allow card_links only from a numeric_limit card to live allow-side non-numeric cards.
+    """Keep the links from a numeric_limit card to the valid rules it constrains.
 
-    A cap is a limit on what an allowed operation may do. Linked to a deny card it would read as
-    a second prohibition, so deny cards are never link targets.
+    A cap is a limit on what an allowed operation may do, and it must act on the same entity. A
+    link to a deny card or to another entity is dropped; the valid targets of a link are kept.
     """
-    card_types = {item["local_id"]: item.get("type") for item in dumps["cards"]}
-    deny_ids = {
-        item["local_id"]
-        for item in dumps["cards"]
-        if (item.get("effect") or item.get("transition_effect")) == "deny"
-    }
-    live_ids = set(card_types) - used
+    by_id = {item["local_id"]: item for item in dumps["cards"]}
+    live_ids = set(by_id) - used
     links: list[CardLink] = []
     for link in patch.card_links:
         if not link.applies_to_rule_refs:
             continue
-        if link.card_id not in live_ids or card_types.get(link.card_id) != "numeric_limit":
+        limit = by_id.get(link.card_id)
+        if link.card_id not in live_ids or limit is None or limit.get("type") != "numeric_limit":
             messages.append(f"card_links: skipped link from {link.card_id}")
             continue
-        refs = [
-            ref
-            for ref in link.applies_to_rule_refs
-            if ref in card_types
-            and ref != link.card_id
-            and card_types.get(ref) != "numeric_limit"
-            and ref not in deny_ids
-        ]
-        if refs and len(refs) == len(link.applies_to_rule_refs):
-            links.append(CardLink(card_id=link.card_id, applies_to_rule_refs=refs))
-        else:
-            messages.append(f"card_links: skipped invalid target(s) from {link.card_id}")
+        refs = [ref for ref in link.applies_to_rule_refs if ref in live_ids]
+        valid = _valid_targets(refs, by_id, limit)
+        valid_refs = [ref for ref in refs if ref in valid]
+        if len(valid_refs) < len(link.applies_to_rule_refs):
+            messages.append(f"card_links: dropped invalid target(s) from {link.card_id}")
+        if valid_refs:
+            links.append(CardLink(card_id=link.card_id, applies_to_rule_refs=valid_refs))
     return links
+
+
+def _valid_targets(
+    targets: list[str] | set[str],
+    cards: dict[str, Any],
+    limit: dict[str, Any],
+) -> set[str]:
+    """The targets that are live, non-numeric, allow-side rules on the limit's entity."""
+    limit_refs = card_resource_refs(limit)
+    valid: set[str] = set()
+    for ref in targets:
+        item = cards.get(ref)
+        if item is None or item.get("type") == "numeric_limit":
+            continue
+        if "deny" in (item.get("effect"), item.get("transition_effect")):
+            continue
+        item_refs = card_resource_refs(item)
+        if limit_refs and item_refs and not limit_refs & item_refs:
+            continue
+        valid.add(ref)
+    return valid
 
 
 def _filter_cross_entity_field_merges(
@@ -125,18 +138,6 @@ def _card_signature(dumps: dict[str, Any], card_id: str) -> tuple[object, ...]:
         if item["local_id"] == card_id:
             return (item.get("type"), item.get("effect"), item.get("transition_effect"))
     return ()
-
-
-def _linkable(targets: set[str], live_cards: dict[str, Any]) -> bool:
-    """Every target is a live, non-numeric, allow-side rule card."""
-    if not targets or not targets <= set(live_cards):
-        return False
-    return all(
-        live_cards[ref].get("type") != "numeric_limit"
-        and live_cards[ref].get("effect", "allow") != "deny"
-        and live_cards[ref].get("transition_effect", "allow") != "deny"
-        for ref in targets
-    )
 
 
 def sanitize_patch(
@@ -268,9 +269,10 @@ def apply_patch(
         if card is None or card.get("type") != "numeric_limit" or card_id in targets:
             messages.append(f"card_links: skipped link from {link.card_id} after merging")
             continue
-        if not _linkable(targets, live_cards):
+        valid = _valid_targets(targets, live_cards, card)
+        if not valid:
             messages.append(f"card_links: skipped invalid target(s) from {link.card_id}")
             continue
-        refs = set(_as_list(card.get("applies_to_rule_refs"))) | targets
+        refs = set(_as_list(card.get("applies_to_rule_refs"))) | valid
         card["applies_to_rule_refs"] = sorted(refs)
     return SectionExtractionPayload.model_validate(rewritten), messages

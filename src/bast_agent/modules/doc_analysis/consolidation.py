@@ -8,7 +8,6 @@ applies those decisions, rewrites every reference, and then merges items with th
 
 from __future__ import annotations
 
-import json
 from typing import TYPE_CHECKING, Any
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -82,14 +81,13 @@ Your answer is a PATCH, not a model: do not copy any item back.
 Return one JSON object with exactly these keys:
 - "entity_merges", "role_merges", "principle_merges": lists of
   {"keep": "<id>", "drop": ["<id>", ...]}.
-  - Merge synonymous entities (e.g. "پرونده تسهیلات" and "درخواست تسهیلات" when referring to the
-    same lifecycle object).
-  - Canonicalize roles against the document's core roles from Section 1 (e.g. merge shorthand
-    names like "کارشناس" or "بررسی‌کننده" into "کارشناس اعتبارسنجی", and "ارزیاب" into
-    "ارزیاب وثیقه" when the document uses them interchangeably).
+  - Merge synonymous entities (e.g. two names of one object that differ only by a qualifier,
+    when they refer to the same lifecycle object).
+  - Canonicalize roles against the document's core roles (e.g. a shorthand name merges into
+    the fuller name of the same role, when the document uses them interchangeably).
 - "card_merges": lists of {"keep": "<card id>", "drop": ["<card id>", ...]}. Merge two cards
   when they state the exact same rule (same type, actor, action, resource, and conditions), even
-  if extracted from different sections (such as Section 1 overview and Section 12 role matrix).
+  if extracted from different sections (such as an overview section and a matrix section).
 - Do not output "field_merges" or "card_links": fields and limit links have their own calls.
 
 Rules:
@@ -204,89 +202,3 @@ def run_patch(  # noqa: PLR0917 - one patch request: all of its parts are needed
         return resp.parsed, (resp.model, resp.model_version, plan.prompt_hash)
     errors.extend(record.validation_errors)
     return None, ("unknown", "unknown", "")
-
-
-CARD_LINK_SYSTEM_PROMPT = """You link numeric limits to the operations they limit, in ONE Persian
-business analysis document.
-
-The input has two lists: "limits" (numeric_limit cards) and "rules" (allow-side rule cards, each
-with its actor roles and the business actions it grants). For each limit, find the rules that grant
-the operation the limit applies to. A limit links only to allow rules; never to a deny rule.
-
-Return ONE JSON object with exactly this key:
-- "card_links": a list of {"card_id": "<limit id>", "applies_to_rule_refs": ["<rule id>", ...]}.
-
-Rules:
-- Only use ids that appear in the input.
-- Link a limit only when the rule grants the operation the limit is about. When unsure, do not link.
-- Output only the JSON object.
-"""
-
-
-def _action_labels(card: dict[str, Any]) -> list[str]:
-    """Labels of every action a rule card grants: plural, singular and data-scope forms."""
-    labels = [a.get("label") for a in card.get("business_actions") or []]
-    single = card.get("business_action")
-    if isinstance(single, dict):
-        labels.append(single.get("label"))
-    labels.extend(a for a in card.get("actions") or [] if isinstance(a, str))
-    return [label for label in labels if isinstance(label, str) and label]
-
-
-def _link_view(cards: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
-    """Split the cards into limits and allow-side rules, in the compact form the link call sees."""
-    limits = [
-        {
-            "local_id": c["local_id"],
-            "target": c.get("target"),
-            "operator": c.get("operator"),
-            "value": c.get("value"),
-            "aggregation": c.get("aggregation"),
-        }
-        for c in cards
-        if c.get("type") == "numeric_limit"
-    ]
-    rules = [
-        {
-            "local_id": c["local_id"],
-            "type": c.get("type"),
-            "actor_roles": c.get("actor_roles", []),
-            "business_actions": _action_labels(c),
-        }
-        for c in cards
-        if c.get("type") != "numeric_limit"
-        and c.get("effect", "allow") != "deny"
-        and c.get("transition_effect", "allow") != "deny"
-    ]
-    return limits, rules
-
-
-def run_card_link_patch(  # noqa: PLR0917 - one link request: all of its parts are needed
-    caller: BatchCaller,
-    doc_blocks: DocumentBlocks,
-    combined: SectionExtractionPayload,
-    raw_calls: list[RawCallRecord],
-    errors: list[str],
-) -> ConsolidationPatch | None:
-    """Ask for the numeric-limit links alone; skipped when there is nothing to link."""
-    limits, rules = _link_view(combined.model_dump(mode="json")["cards"])
-    if not limits or not rules:
-        return None
-    user_prompt = "Limits and rules (JSON):\n" + json.dumps(
-        {"limits": limits, "rules": rules}, ensure_ascii=False
-    )
-    plan = CallPlan(
-        pass_name="pass2_consolidation",  # noqa: S106 - pass name, not a credential
-        batch_id="card_links",
-        block_ids=[b.id for b in doc_blocks.blocks],
-        oversized_counts={},
-        system_prompt=CARD_LINK_SYSTEM_PROMPT,
-        user_prompt=user_prompt,
-        prompt_hash=compute_prompt_hash(CARD_LINK_SYSTEM_PROMPT, user_prompt),
-    )
-    resp, record = caller.call(plan, ConsolidationPatch)
-    raw_calls.append(record)
-    if resp is None:
-        errors.extend(record.validation_errors)
-        return None
-    return resp.parsed
