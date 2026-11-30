@@ -33,7 +33,7 @@ from bast_agent.modules.doc_analysis.consolidation import (
     run_patch,
 )
 from bast_agent.modules.doc_analysis.fallbacks import merge_prefixed_fallback
-from bast_agent.modules.doc_analysis.finalize import finalize_payload, strip_unknown_blocks
+from bast_agent.modules.doc_analysis.finalize import finalize_extraction
 from bast_agent.modules.doc_analysis.llm_calls import BatchCaller
 from bast_agent.modules.doc_analysis.model_report import render_model_report_fa
 from bast_agent.modules.doc_analysis.pass1 import PASS1_WORKERS, BatchResult, extract_batch
@@ -176,9 +176,7 @@ class ExtractStage:
         validated_final = normalize_and_validate_payload(final_payload, list(doc_blocks.blocks))
         errors.extend(validated_final.errors)
         collected = Collected(
-            payload=finalize_payload(
-                strip_unknown_blocks(validated_final.payload, {b.id for b in doc_blocks.blocks})
-            ),
+            payload=finalize_extraction(validated_final.payload, doc_blocks.blocks, errors),
             raw_calls=raw_calls,
             errors=errors,
             last_meta=last_meta,

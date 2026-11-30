@@ -9,10 +9,12 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
+from bast_agent.domain.business_model import SectionExtractionPayload
 from bast_agent.modules.doc_analysis.consolidation import _normal_name
 
 if TYPE_CHECKING:
-    from bast_agent.domain.business_model import BlockCoverage, SectionExtractionPayload
+    from bast_agent.domain.blocks import Block
+    from bast_agent.domain.business_model import BlockCoverage
     from bast_agent.domain.cards import ConditionGroup
 
 
@@ -132,27 +134,47 @@ def prune_colliding_aliases(payload: SectionExtractionPayload) -> SectionExtract
 def strip_unknown_blocks(
     payload: SectionExtractionPayload,
     block_ids: set[str],
-) -> SectionExtractionPayload:
+) -> tuple[SectionExtractionPayload, list[str]]:
     """Drop source-block ids that the document does not have from entities and roles.
 
     The model sometimes cites a block id that does not exist. An item keeps its valid citations,
     so one bad id does not reject the role or entity and, through it, every rule that uses it.
+    Each removed id is reported. An item left with no valid citation is kept unchanged, so the
+    structural check still rejects it.
+
+    Returns:
+        The payload with the unknown ids removed, and one message per removed id.
     """
+    messages: list[str] = []
 
-    def clean(item: Any) -> Any:  # noqa: ANN401 - any entity or role model
+    def clean(kind: str, item: Any) -> Any:  # noqa: ANN401 - any entity or role model
         kept = [b for b in item.source_blocks if b in block_ids]
-        return (
-            item.model_copy(update={"source_blocks": kept}) if kept != item.source_blocks else item
-        )
+        removed = [b for b in item.source_blocks if b not in block_ids]
+        if not removed or not kept:
+            return item
+        messages.extend(f"{kind} {item.local_id} cites unknown block {b}; removed" for b in removed)
+        return item.model_copy(update={"source_blocks": kept})
 
-    return payload.model_copy(
+    cleaned = payload.model_copy(
         update={
-            "entities": [clean(e) for e in payload.entities],
-            "business_roles": [clean(r) for r in payload.business_roles],
+            "entities": [clean("entity", e) for e in payload.entities],
+            "business_roles": [clean("role", r) for r in payload.business_roles],
         }
     )
+    return SectionExtractionPayload.model_validate(cleaned.model_dump(mode="json")), messages
 
 
 def finalize_payload(payload: SectionExtractionPayload) -> SectionExtractionPayload:
     """Apply every deterministic clean-up in order and return the payload."""
     return sync_block_refs(dedupe_card_refs(prune_colliding_aliases(payload)))
+
+
+def finalize_extraction(
+    payload: SectionExtractionPayload,
+    blocks: list[Block],
+    errors: list[str],
+) -> SectionExtractionPayload:
+    """Strip unknown block ids, run every clean-up, and add the notes to ``errors``."""
+    stripped, notes = strip_unknown_blocks(payload, {b.id for b in blocks})
+    errors.extend(notes)
+    return finalize_payload(stripped)

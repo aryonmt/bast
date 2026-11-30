@@ -109,5 +109,7 @@ def test_an_unknown_block_id_is_dropped_and_the_role_is_kept() -> None:
             ]
         }
     )
-    (role,) = strip_unknown_blocks(payload, {"B-03-03"}).business_roles
+    stripped, notes = strip_unknown_blocks(payload, {"B-03-03"})
+    (role,) = stripped.business_roles
+    assert notes == ["role role_01 cites unknown block B-16; removed"]
     assert role.source_blocks == ["B-03-03"]
