@@ -1,0 +1,478 @@
+"""Unit tests for stage 3 (``s03_structural_check``) covering all 10 acceptance criteria."""
+
+from __future__ import annotations
+
+import copy
+from typing import Any
+
+import pytest
+
+from bast_agent.domain.blocks import Block, DocumentBlocks
+from bast_agent.kernel.errors import Stage3DocumentMismatchError
+from bast_agent.modules.doc_analysis.s03_structural_check import validate_business_model
+
+pytestmark = pytest.mark.unit
+
+
+def _make_blocks() -> DocumentBlocks:
+    return DocumentBlocks(
+        run_id="run-001",
+        document_hash="sha256:abc",
+        document_bytes=512,
+        leading_bom_removed=False,
+        unicode_policy_version="1.0",
+        blocks=[
+            Block(
+                id="sec01_b01",
+                section_no="1",
+                block_no="1",
+                type="heading",
+                structural=True,
+                text="بخش اول",
+                line_start=1,
+                line_end=1,
+                source_start_byte=0,
+                source_end_byte=100,
+            ),
+            Block(
+                id="sec01_b02",
+                section_no="1",
+                block_no="2",
+                type="paragraph",
+                structural=False,
+                text="مدیر می‌تواند سفارش را تایید کند.",
+                line_start=2,
+                line_end=2,
+                source_start_byte=0,
+                source_end_byte=100,
+            ),
+            Block(
+                id="sec01_b03",
+                section_no="1",
+                block_no="3",
+                type="paragraph",
+                structural=False,
+                text="کاربر عادی فقط سفارش‌های خودش را می‌بیند.",
+                line_start=3,
+                line_end=3,
+                source_start_byte=0,
+                source_end_byte=100,
+            ),
+            Block(
+                id="sec01_b04",
+                section_no="1",
+                block_no="4",
+                type="paragraph",
+                structural=False,
+                text="حداکثر مبلغ تخفیف ۵۰۰۰۰۰ تومان است.",
+                line_start=4,
+                line_end=4,
+                source_start_byte=0,
+                source_end_byte=100,
+            ),
+        ],
+    )
+
+
+def _base_model() -> dict[str, Any]:
+    return {
+        "schema_version": "1.0",
+        "run_id": "run-001",
+        "document_hash": "sha256:abc",
+        "entities": [
+            {
+                "local_id": "entity_01",
+                "name": "سفارش",
+                "aliases": [],
+                "description": "سفارش خرید",
+                "source_blocks": ["sec01_b02"],
+            },
+            {
+                "local_id": "entity_02",
+                "name": "حساب بانکی",
+                "aliases": [],
+                "description": "حساب",
+                "source_blocks": ["sec01_b03"],
+            },
+        ],
+        "business_roles": [
+            {
+                "local_id": "role_01",
+                "name": "مدیر",
+                "aliases": [],
+                "description": "مدیر سیستم",
+                "source_blocks": ["sec01_b02"],
+            },
+            {
+                "local_id": "role_02",
+                "name": "کاربر عادی",
+                "aliases": [],
+                "description": "مشتری",
+                "source_blocks": ["sec01_b03"],
+            },
+        ],
+        "business_fields": [
+            {
+                "local_id": "field_01",
+                "entity_ref": "entity_01",
+                "name": "مبلغ تخفیف",
+                "aliases": [],
+                "description": "تخفیف سفارش",
+                "source_blocks": ["sec01_b04"],
+            },
+            {
+                "local_id": "field_02",
+                "entity_ref": "entity_01",
+                "name": "مالک سفارش",
+                "aliases": [],
+                "description": "شناسه کاربر",
+                "source_blocks": ["sec01_b03"],
+            },
+            {
+                "local_id": "field_03",
+                "entity_ref": "entity_02",
+                "name": "شماره شبا",
+                "aliases": [],
+                "description": "شبا",
+                "source_blocks": ["sec01_b03"],
+            },
+        ],
+        "cards": [
+            {
+                "local_id": "rule_01",
+                "type": "role_permission",
+                "representation": "structured",
+                "actor_roles": ["role_01"],
+                "business_actions": [
+                    {"verb": "approve", "resource_ref": "entity_01", "label": "تایید سفارش"}
+                ],
+                "effect": "allow",
+                "restrictions": [],
+                "conditions": {"logic": "AND", "items": []},
+                "source_blocks": ["sec01_b02"],
+                "source_links": [{"block_id": "sec01_b02", "relation": "primary"}],
+            },
+            {
+                "local_id": "rule_02",
+                "type": "data_scope_permission",
+                "representation": "structured",
+                "actor_roles": ["role_02"],
+                "resource_ref": "entity_01",
+                "actions": ["read"],
+                "effect": "allow",
+                "scope": {"kind": "owned_by_actor", "detail": None},
+                "fields": {"mode": "allowlist", "field_refs": ["field_01"]},
+                "source_blocks": ["sec01_b03"],
+                "source_links": [{"block_id": "sec01_b03", "relation": "primary"}],
+            },
+            {
+                "local_id": "rule_03",
+                "type": "ownership",
+                "representation": "structured",
+                "resource_ref": "entity_01",
+                "owner_relation": {"owner_field_ref": "field_02", "owner_kind": "user"},
+                "source_blocks": ["sec01_b03"],
+                "source_links": [{"block_id": "sec01_b03", "relation": "primary"}],
+            },
+            {
+                "local_id": "rule_04",
+                "type": "workflow_transition",
+                "representation": "structured",
+                "resource_ref": "entity_01",
+                "from_state": "draft",
+                "to_state": "approved",
+                "business_action": {
+                    "verb": "approve",
+                    "resource_ref": "entity_01",
+                    "label": "تایید سفارش",
+                },
+                "actor_roles": ["role_01"],
+                "transition_effect": "allow",
+                "conditions": {"logic": "AND", "items": []},
+                "source_blocks": ["sec01_b02"],
+                "source_links": [{"block_id": "sec01_b02", "relation": "primary"}],
+            },
+            {
+                "local_id": "rule_05",
+                "type": "operation_constraint",
+                "representation": "structured",
+                "business_action": {
+                    "verb": "approve",
+                    "resource_ref": "entity_01",
+                    "label": "تایید سفارش",
+                },
+                "conditions": {
+                    "logic": "AND",
+                    "items": [
+                        {"kind": "state_in", "resource_ref": "entity_01", "states": ["draft"]}
+                    ],
+                },
+                "applies_to_rule_refs": ["rule_01"],
+                "source_blocks": ["sec01_b02"],
+                "source_links": [{"block_id": "sec01_b02", "relation": "primary"}],
+            },
+            {
+                "local_id": "rule_06",
+                "type": "numeric_limit",
+                "representation": "structured",
+                "target": {
+                    "kind": "resource_field",
+                    "resource_ref": "entity_01",
+                    "field_ref": "field_01",
+                    "business_action": None,
+                },
+                "operator": "lte",
+                "value": 500000,
+                "unit": "IRR",
+                "aggregation": "per_request",
+                "period": None,
+                "applies_to_rule_refs": ["rule_01"],
+                "source_blocks": ["sec01_b04"],
+                "source_links": [{"block_id": "sec01_b04", "relation": "primary"}],
+            },
+            {
+                "local_id": "rule_07",
+                "type": "sensitive_operation",
+                "representation": "structured",
+                "business_action": {
+                    "verb": "approve",
+                    "resource_ref": "entity_01",
+                    "label": "تایید سفارش",
+                },
+                "sensitivity": {"category": "financial", "business_impact": "خسارت مالی"},
+                "declared_severity": "high",
+                "source_blocks": ["sec01_b02"],
+                "source_links": [{"block_id": "sec01_b02", "relation": "primary"}],
+            },
+        ],
+        "explicit_principles": [
+            {
+                "local_id": "principle_01",
+                "kind": "prohibition",
+                "statement": {
+                    "subject_ref": "role_02",
+                    "invariant": "دسترسی به سفارش دیگران ممنوع",
+                },
+                "scope": {"resource_ref": "entity_01", "actor_refs": ["role_02"]},
+                "source_blocks": ["sec01_b03"],
+                "uncertainties": [],
+            }
+        ],
+        "block_coverage": [
+            {"block_id": "sec01_b01", "disposition": "context_only"},
+            {
+                "block_id": "sec01_b02",
+                "disposition": "has_rules",
+                "rule_refs": ["rule_01", "rule_04", "rule_05", "rule_07"],
+            },
+            {
+                "block_id": "sec01_b03",
+                "disposition": "has_rules",
+                "rule_refs": ["rule_02", "rule_03"],
+                "principle_refs": ["principle_01"],
+            },
+            {"block_id": "sec01_b04", "disposition": "has_rules", "rule_refs": ["rule_06"]},
+        ],
+        "unresolved_items": [],
+        "extraction_metadata": {
+            "model": "test-model",
+            "model_version": "1",
+            "prompt_hash": "abc",
+        },
+    }
+
+
+def test_1_all_seven_card_types_valid_and_get_stable_ids() -> None:
+    res = validate_business_model(_make_blocks(), _base_model())
+    assert res.structural_validation.valid_cards == 7
+    assert res.structural_validation.rejected_cards == 0
+    assert res.structural_validation.valid_principles == 1
+    assert res.coverage_summary.status == "complete_structurally"
+    for card in res.cards:
+        assert card["validation_status"] == "valid"
+        assert card["rule_key"].startswith("R-")
+        assert card["rule_version"].startswith("v-")
+        assert card["origin"] == "extracted"
+    assert res.explicit_principles[0]["principle_key"].startswith("P-")
+
+
+def test_2_unknown_block_id_isolates_only_broken_card() -> None:
+    model = _base_model()
+    model["cards"][0]["source_blocks"] = ["sec99_b99"]
+    model["cards"][0]["source_links"] = [{"block_id": "sec99_b99", "relation": "primary"}]
+    res = validate_business_model(_make_blocks(), model)
+    assert res.cards[0]["validation_status"] == "rejected"
+    assert any(e["code"] == "UNKNOWN_BLOCK_ID" for e in res.cards[0]["validation_errors"])
+    assert res.cards[0]["rule_key"] is None
+    assert res.structural_validation.valid_cards == 6
+
+
+def test_3_plain_name_and_wrong_entity_field_trigger_broken_reference() -> None:
+    model = _base_model()
+    model["cards"][0]["actor_roles"] = ["مدیر"]
+    model["cards"][1]["fields"] = {"mode": "allowlist", "field_refs": ["field_03"]}
+    res = validate_business_model(_make_blocks(), model)
+    assert res.cards[0]["validation_status"] == "rejected"
+    assert any(e["code"] == "BROKEN_REFERENCE" for e in res.cards[0]["validation_errors"])
+    assert res.cards[1]["validation_status"] == "rejected"
+    assert any(e["code"] == "BROKEN_REFERENCE" for e in res.cards[1]["validation_errors"])
+
+
+def test_4_invalid_numeric_limit_execution_count_and_orphan_rejected() -> None:
+    model = _base_model()
+    model["cards"][5]["target"] = {
+        "kind": "execution_count",
+        "resource_ref": "entity_01",
+        "field_ref": "field_01",
+        "business_action": None,
+    }
+    model["cards"][5]["applies_to_rule_refs"] = []
+    res = validate_business_model(_make_blocks(), model)
+    assert res.cards[5]["validation_status"] == "rejected"
+    codes = {e["code"] for e in res.cards[5]["validation_errors"]}
+    assert "INVALID_NUMERIC_TARGET" in codes
+    assert "ORPHAN_NUMERIC_LIMIT" in codes
+
+
+def test_5_split_capability_allowlist_warning_detected() -> None:
+    model = _base_model()
+    extra = copy.deepcopy(model["cards"][0])
+    extra["local_id"] = "rule_08"
+    model["cards"][0]["restrictions"] = [{"axis": "actor_capability_allowlist", "closed": True}]
+    extra["restrictions"] = [{"axis": "actor_capability_allowlist", "closed": True}]
+    model["cards"].append(extra)
+    res = validate_business_model(_make_blocks(), model)
+    assert any(w.code == "SPLIT_CAPABILITY_ALLOWLIST" for w in res.structural_validation.warnings)
+
+
+def test_6_text_only_card_valid_and_missing_summary_rejected() -> None:
+    model = _base_model()
+    model["cards"].extend(
+        [
+            {
+                "local_id": "rule_text_ok",
+                "type": "operation_constraint",
+                "representation": "text_only",
+                "unstructured_summary": "قاعده‌ی پیچیده‌ی متنی",
+                "review_flags": ["needs_human_review"],
+                "source_blocks": ["sec01_b02"],
+                "source_links": [{"block_id": "sec01_b02", "relation": "primary"}],
+            },
+            {
+                "local_id": "rule_text_bad",
+                "type": "operation_constraint",
+                "representation": "text_only",
+                "unstructured_summary": "",
+                "review_flags": [],
+                "source_blocks": ["sec01_b02"],
+                "source_links": [{"block_id": "sec01_b02", "relation": "primary"}],
+            },
+        ]
+    )
+    res = validate_business_model(_make_blocks(), model)
+    by_id = {c["local_id"]: c for c in res.cards}
+    assert by_id["rule_text_ok"]["validation_status"] == "valid_text_only"
+    assert by_id["rule_text_bad"]["validation_status"] == "rejected"
+
+
+def test_7_missing_structural_auto_filled_and_non_structural_unresolved() -> None:
+    model = _base_model()
+    model["block_coverage"] = [
+        c for c in model["block_coverage"] if c["block_id"] not in {"sec01_b01", "sec01_b04"}
+    ]
+    res = validate_business_model(_make_blocks(), model)
+    cov_by_id = {c.block_id: c for c in res.block_coverage}
+    assert cov_by_id["sec01_b01"].disposition == "context_only"
+    assert cov_by_id["sec01_b04"].disposition == "unresolved"
+    assert cov_by_id["sec01_b04"].reason_code == "MISSING_FROM_EXTRACTION"
+    assert res.coverage_summary.auto_filled_structural == 1
+    assert res.coverage_summary.missing_non_structural == 1
+    assert res.coverage_summary.status == "incomplete"
+
+
+def test_8_has_rules_with_all_cards_rejected_demoted_to_all_cards_rejected() -> None:
+    model = _base_model()
+    model["cards"][5]["value"] = "not-a-number"
+    res = validate_business_model(_make_blocks(), model)
+    cov_b04 = next(c for c in res.block_coverage if c.block_id == "sec01_b04")
+    assert cov_b04.disposition == "unresolved"
+    assert cov_b04.reason_code == "ALL_CARDS_REJECTED"
+    assert res.coverage_summary.demoted_all_cards_rejected == 1
+
+
+def test_9_rule_key_and_version_stability_on_value_and_block_changes() -> None:
+    blocks_a = _make_blocks()
+    model_a = _base_model()
+    res_a = validate_business_model(blocks_a, model_a)
+    card_a = next(c for c in res_a.cards if c["local_id"] == "rule_06")
+
+    # Change numeric threshold -> rule_key stays identical, rule_version changes.
+    model_b = _base_model()
+    model_b["cards"][5]["value"] = 750000
+    res_b = validate_business_model(blocks_a, model_b)
+    card_b = next(c for c in res_b.cards if c["local_id"] == "rule_06")
+    assert card_b["rule_key"] == card_a["rule_key"]
+    assert card_b["rule_version"] != card_a["rule_version"]
+
+    # Change block id & local_id only -> neither rule_key nor rule_version changes.
+    blocks_c = _make_blocks()
+    blocks_c.blocks[3] = blocks_c.blocks[3].model_copy(update={"id": "sec09_b99"})
+    model_c = _base_model()
+    model_c["business_fields"][0]["source_blocks"] = ["sec09_b99"]
+    model_c["cards"][5]["local_id"] = "rule_99"
+    model_c["cards"][5]["source_blocks"] = ["sec09_b99"]
+    model_c["cards"][5]["source_links"] = [{"block_id": "sec09_b99", "relation": "primary"}]
+    model_c["block_coverage"][3]["block_id"] = "sec09_b99"
+    model_c["block_coverage"][3]["rule_refs"] = ["rule_99"]
+    res_c = validate_business_model(blocks_c, model_c)
+    card_c = next(c for c in res_c.cards if c["local_id"] == "rule_99")
+    assert card_c["rule_key"] == card_a["rule_key"]
+    assert card_c["rule_version"] == card_a["rule_version"]
+
+
+def test_10_rules_override_replace_add_disable_and_broken_entry() -> None:
+    model = _base_model()
+    override_payload = {
+        "overrides": [
+            {
+                "action": "replace",
+                "target_local_id": "rule_06",
+                "card": {**model["cards"][5], "value": 900000},
+            },
+            {
+                "action": "add",
+                "card": {
+                    "local_id": "rule_override_01",
+                    "type": "role_permission",
+                    "representation": "structured",
+                    "actor_roles": ["role_02"],
+                    "business_actions": [
+                        {"verb": "create", "resource_ref": "entity_01", "label": "ثبت سفارش"}
+                    ],
+                    "effect": "allow",
+                    "restrictions": [],
+                    "conditions": {"logic": "AND", "items": []},
+                    "source_blocks": ["sec01_b03"],
+                    "source_links": [{"block_id": "sec01_b03", "relation": "primary"}],
+                },
+            },
+            {"action": "disable", "target_local_id": "rule_07", "reason": "تکراری است"},
+            {"action": "add", "card": {"local_id": "bad_add", "type": "unknown"}},
+        ]
+    }
+    res = validate_business_model(_make_blocks(), model, raw_override=override_payload)
+    by_id = {c["local_id"]: c for c in res.cards}
+    assert by_id["rule_06"]["value"] == 900000
+    assert by_id["rule_06"]["origin"] == "human_override"
+    assert by_id["rule_override_01"]["origin"] == "human_override"
+    assert by_id["rule_07"]["validation_status"] == "disabled_by_override"
+    assert len(res.override_results) == 4
+    assert [o.applied for o in res.override_results] == [True, True, True, False]
+
+
+def test_document_mismatch_raises_stage3_error() -> None:
+    model = _base_model()
+    model["document_hash"] = "sha256:different"
+    with pytest.raises(Stage3DocumentMismatchError) as exc_info:
+        validate_business_model(_make_blocks(), model)
+    assert exc_info.value.code == "STAGE3_DOCUMENT_MISMATCH"

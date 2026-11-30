@@ -8,6 +8,7 @@ from bast_agent.modules.agent_loop import AgentLoopStage, ProbeLimits
 from bast_agent.modules.doc_analysis.extract_limits import ExtractLimits
 from bast_agent.modules.doc_analysis.s01_ingest import IngestLimits, IngestStage
 from bast_agent.modules.doc_analysis.s02_extract import ExtractStage
+from bast_agent.modules.doc_analysis.s03_structural_check import StructuralCheckStage
 from bast_agent.modules.report import ReportStage
 from bast_agent.modules.stage import Stage
 from bast_agent.ports.document_parser import DocumentParser
@@ -56,6 +57,7 @@ def build_default_stages(  # noqa: PLR0913 - keyword-only options of the stages
     """
     ingest = IngestStage(parser, limits, redact)
     extract = ExtractStage(llm, extract_limits or ExtractLimits(), redact, model_name)
+    structural_check = StructuralCheckStage(redact)
     agent_loop = AgentLoopStage(
         probe=target.probe if target else None,
         openapi=target.openapi if target else {},
@@ -65,6 +67,7 @@ def build_default_stages(  # noqa: PLR0913 - keyword-only options of the stages
     return {
         ingest.name: ingest,
         extract.name: extract,
+        structural_check.name: structural_check,
         agent_loop.name: agent_loop,
         report.name: report,
     }

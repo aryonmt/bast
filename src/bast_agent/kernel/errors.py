@@ -84,3 +84,9 @@ class DocumentTooDeeplyNestedError(BastError):
         super().__init__(f"document nests {depth} levels deep, at or beyond the limit of {limit}")
         self.depth = depth
         self.limit = limit
+
+
+class Stage3DocumentMismatchError(BastError):
+    """Stage 3 inputs ``blocks.json`` and ``model.json`` belong to different runs or documents."""
+
+    code: ClassVar[str] = "STAGE3_DOCUMENT_MISMATCH"
