@@ -72,3 +72,25 @@ def test_an_alias_that_names_another_live_entity_is_removed() -> None:
     out = prune_colliding_aliases(payload)
     assert out.entities[0].aliases == []
     assert out.entities[1].aliases == []
+
+
+def test_a_rule_without_an_entity_is_not_linked_to_a_limit() -> None:
+    dumps = {
+        "entities": [],
+        "business_roles": [],
+        "business_fields": [],
+        "explicit_principles": [],
+        "cards": [
+            {
+                "local_id": "rule_cap",
+                "type": "numeric_limit",
+                "target": {"resource_ref": "entity_a"},
+            },
+            {"local_id": "rule_x", "type": "role_permission", "effect": "allow"},
+        ],
+    }
+    patch = ConsolidationPatch(
+        card_links=[CardLink(card_id="rule_cap", applies_to_rule_refs=["rule_x"])]
+    )
+    cleaned, _ = sanitize_patch(dumps, patch)
+    assert cleaned.card_links == []

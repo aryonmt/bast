@@ -98,7 +98,8 @@ def _valid_targets(
         if "deny" in (item.get("effect"), item.get("transition_effect")):
             continue
         item_refs = card_resource_refs(item)
-        if limit_refs and item_refs and not limit_refs & item_refs:
+        # Fail closed: a link needs a shared entity; a card with no entity is not linked.
+        if not (limit_refs and item_refs and limit_refs & item_refs):
             continue
         valid.add(ref)
     return valid
