@@ -139,8 +139,8 @@ def strip_unknown_blocks(
 
     The model sometimes cites a block id that does not exist. An item keeps its valid citations,
     so one bad id does not reject the role or entity and, through it, every rule that uses it.
-    Each removed id is reported. An item left with no valid citation is kept unchanged, so the
-    structural check still rejects it.
+    Each removed id is reported. An item left with no valid citation keeps an empty list, and the
+    structural check rejects it.
 
     Returns:
         The payload with the unknown ids removed, and one message per removed id.
@@ -150,7 +150,7 @@ def strip_unknown_blocks(
     def clean(kind: str, item: Any) -> Any:  # noqa: ANN401 - any entity or role model
         kept = [b for b in item.source_blocks if b in block_ids]
         removed = [b for b in item.source_blocks if b not in block_ids]
-        if not removed or not kept:
+        if not removed:
             return item
         messages.extend(f"{kind} {item.local_id} cites unknown block {b}; removed" for b in removed)
         return item.model_copy(update={"source_blocks": kept})
