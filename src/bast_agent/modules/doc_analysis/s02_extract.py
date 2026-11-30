@@ -107,7 +107,7 @@ class ExtractStage:
         self._caller = BatchCaller(
             self._llm,
             self._limits,
-            CallProgress(ctx.store, ctx.run_id),
+            CallProgress(ctx.store, ctx.run_id, lambda text: str(self._redact(text))),
             ctx.is_cancelled,
             self._model_name,
         )
@@ -205,6 +205,8 @@ class ExtractStage:
         patch, meta = run_patch(self._caller, doc_blocks, prefixed, raw_calls, errors)
         combined = concatenate(prefixed)
         if patch is not None:
+            # Fields and limit links have their own calls; this patch must not touch them.
+            patch = patch.model_copy(update={"field_merges": [], "card_links": []})
             try:
                 combined, skipped = apply_patch(combined, patch)
                 errors.extend(f"pass 2: {message}" for message in skipped)

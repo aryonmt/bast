@@ -155,7 +155,7 @@ def validate_section_references(payload: SectionExtractionPayload) -> list[str]:
     for card in payload.cards:
         errors.extend(_check_card_refs(card, idx))
 
-    valid_subjects = idx.entities | idx.roles
+    valid_subjects = idx.entities | idx.roles | set(idx.field_entity)
     for principle in payload.explicit_principles:
         pid = principle.local_id
         if principle.statement.subject_ref not in valid_subjects:
@@ -221,6 +221,13 @@ def _validate_principles(
     return valid, errors
 
 
+def _states_rule(cov: BlockCoverage | None) -> bool:
+    """True when the model said this block carries a rule and named what cites it."""
+    if cov is None or cov.disposition != "has_rules":
+        return False
+    return bool(cov.rule_refs or cov.principle_refs)
+
+
 def _normalize_coverage(
     coverage: list[BlockCoverage],
     blocks: list[Block],
@@ -244,7 +251,8 @@ def _normalize_coverage(
         )
     result: list[BlockCoverage] = []
     for block in blocks:
-        if block.structural:
+        kept = by_block.get(block.id)
+        if block.structural and not _states_rule(kept):
             result.append(BlockCoverage(block_id=block.id, disposition="context_only"))
         elif block.id in by_block:
             result.append(by_block[block.id])

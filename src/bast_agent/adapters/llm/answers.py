@@ -74,12 +74,15 @@ def _as_text_only(adapter: TypeAdapter[Any], item: object) -> dict[str, Any] | N
     if not isinstance(item, dict) or item.get("representation", "structured") != "structured":
         return None
     summary = item.get("unstructured_summary") or item.get("title") or item.get("statement")
+    if not summary:
+        # A card without any statement text would be a placeholder; let it drop instead.
+        return None
     flags = [*item.get("review_flags", []), "VALIDATION_DOWNGRADED"]
     # Only the fields every card has: the structured fields are what failed.
     candidate = {key: item[key] for key in _TEXT_ONLY_KEYS if key in item}
     candidate.update(
         representation="text_only",
-        unstructured_summary=str(summary or item.get("local_id", "")),
+        unstructured_summary=str(summary),
         review_flags=flags,
     )
     try:

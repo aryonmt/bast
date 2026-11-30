@@ -92,10 +92,13 @@ def _merge_retry_payload(
             if match is not None:
                 remap[str(item["local_id"])] = match
     cards = [c for c in namespaced["cards"] if set(c["source_blocks"]) & retried_blocks]
-    if not cards:
+    principles = [
+        p for p in namespaced["explicit_principles"] if set(p["source_blocks"]) & retried_blocks
+    ]
+    if not cards and not principles:
         return base
-    # Only new items that a kept card refers to are added; the rest would only be noise.
-    referenced = _strings_in(cards)
+    # Only new items that a kept card or principle refers to are added; the rest would be noise.
+    referenced = _strings_in(cards) | _strings_in(principles)
     new_items = {
         key: [
             i
@@ -117,6 +120,7 @@ def _merge_retry_payload(
         **base_dump,
         **{key: base_dump[key] + _replace_refs(new_items[key], remap) for key in new_items},
         "cards": base_dump["cards"] + _replace_refs(cards, remap),
+        "explicit_principles": base_dump["explicit_principles"] + _replace_refs(principles, remap),
         "block_coverage": coverage,
     }
     return SectionExtractionPayload.model_validate(merged)

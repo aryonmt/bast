@@ -80,20 +80,17 @@ analysis document. The extractions come in compact <section_output> blocks, one 
 Your answer is a PATCH, not a model: do not copy any item back.
 
 Return one JSON object with exactly these keys:
-- "entity_merges", "role_merges", "field_merges", "principle_merges": lists of
+- "entity_merges", "role_merges", "principle_merges": lists of
   {"keep": "<id>", "drop": ["<id>", ...]}.
   - Merge synonymous entities (e.g. "پرونده تسهیلات" and "درخواست تسهیلات" when referring to the
     same lifecycle object).
   - Canonicalize roles against the document's core roles from Section 1 (e.g. merge shorthand
     names like "کارشناس" or "بررسی‌کننده" into "کارشناس اعتبارسنجی", and "ارزیاب" into
     "ارزیاب وثیقه" when the document uses them interchangeably).
-  - Only merge two business_fields when they belong to the same entity (after entity_merges).
 - "card_merges": lists of {"keep": "<card id>", "drop": ["<card id>", ...]}. Merge two cards
   when they state the exact same rule (same type, actor, action, resource, and conditions), even
   if extracted from different sections (such as Section 1 overview and Section 12 role matrix).
-- "card_links": list of {"card_id": "<numeric_limit card id>", "applies_to_rule_refs": [...]}.
-  Link a numeric_limit card ONLY to non-numeric_limit rule cards it constrains (never link a
-  numeric_limit card to another numeric_limit card).
+- Do not output "field_merges" or "card_links": fields and limit links have their own calls.
 
 Rules:
 - Every id you mention must appear in the input. Never invent an id.
@@ -226,6 +223,16 @@ Rules:
 """
 
 
+def _action_labels(card: dict[str, Any]) -> list[str]:
+    """Labels of every action a rule card grants: plural, singular and data-scope forms."""
+    labels = [a.get("label") for a in card.get("business_actions") or []]
+    single = card.get("business_action")
+    if isinstance(single, dict):
+        labels.append(single.get("label"))
+    labels.extend(a for a in card.get("actions") or [] if isinstance(a, str))
+    return [label for label in labels if isinstance(label, str) and label]
+
+
 def _link_view(cards: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
     """Split the cards into limits and allow-side rules, in the compact form the link call sees."""
     limits = [
@@ -244,7 +251,7 @@ def _link_view(cards: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], list[
             "local_id": c["local_id"],
             "type": c.get("type"),
             "actor_roles": c.get("actor_roles", []),
-            "business_actions": [a.get("label") for a in c.get("business_actions", [])],
+            "business_actions": _action_labels(c),
         }
         for c in cards
         if c.get("type") != "numeric_limit"

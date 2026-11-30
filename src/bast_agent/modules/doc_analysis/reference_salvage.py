@@ -70,6 +70,7 @@ def _unresolved_if_lost(
             update={
                 "disposition": "unresolved",
                 "rule_refs": [],
+                "principle_refs": [],
                 "reason_code": "EXTRACTION_FAILED",
                 "reason": _DROPPED_RULE_REASON,
             }

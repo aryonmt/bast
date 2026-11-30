@@ -14,6 +14,7 @@ from bast_agent.modules.doc_analysis.consolidation import (
     _as_list,
     _replace_refs,
 )
+from bast_agent.modules.doc_analysis.patch_ids import _repair_ids
 
 _BATCH_PREFIX = re.compile(r"^(s\d+_p\d+)_")
 
@@ -70,6 +71,8 @@ def _sanitize_card_links(
     live_ids = set(card_types) - used
     links: list[CardLink] = []
     for link in patch.card_links:
+        if not link.applies_to_rule_refs:
+            continue
         if link.card_id not in live_ids or card_types.get(link.card_id) != "numeric_limit":
             messages.append(f"card_links: skipped link from {link.card_id}")
             continue
@@ -116,36 +119,24 @@ def _filter_cross_entity_field_merges(
     return valid
 
 
-_ENTITY_SEGMENT = re.compile(r"_entity_\d+(?=_field_)")
+def _card_signature(dumps: dict[str, Any], card_id: str) -> tuple[object, ...]:
+    """The type and the effect of a card: two cards may merge only when these agree."""
+    for item in dumps["cards"]:
+        if item["local_id"] == card_id:
+            return (item.get("type"), item.get("effect"), item.get("transition_effect"))
+    return ()
 
 
-def _known_id(ref: str, known: set[str]) -> str:
-    """Return the id the model meant: a field id with its entity segment glued in is repaired."""
-    if ref in known:
-        return ref
-    candidate = _ENTITY_SEGMENT.sub("", ref)
-    return candidate if candidate in known else ref
-
-
-def _repair_ids(patch: ConsolidationPatch, known: set[str]) -> ConsolidationPatch:
-    """Rewrite merge and link ids that the model glued to an entity id (entity_01_field_03)."""
-    updates: dict[str, Any] = {}
-    for _kind, attribute in _GROUPS:
-        updates[attribute] = [
-            MergeAction(
-                keep=_known_id(action.keep, known),
-                drop=[_known_id(d, known) for d in action.drop],
-            )
-            for action in getattr(patch, attribute)
-        ]
-    updates["card_links"] = [
-        CardLink(
-            card_id=_known_id(link.card_id, known),
-            applies_to_rule_refs=[_known_id(r, known) for r in link.applies_to_rule_refs],
-        )
-        for link in patch.card_links
-    ]
-    return patch.model_copy(update=updates)
+def _linkable(targets: set[str], live_cards: dict[str, Any]) -> bool:
+    """Every target is a live, non-numeric, allow-side rule card."""
+    if not targets or not targets <= set(live_cards):
+        return False
+    return all(
+        live_cards[ref].get("type") != "numeric_limit"
+        and live_cards[ref].get("effect", "allow") != "deny"
+        and live_cards[ref].get("transition_effect", "allow") != "deny"
+        for ref in targets
+    )
 
 
 def sanitize_patch(
@@ -169,6 +160,12 @@ def sanitize_patch(
             for dropped in action.drop:
                 if dropped not in ids[kind] or dropped == action.keep or dropped in used:
                     messages.append(f"{attribute}: id {dropped} skipped for {action.keep}")
+                    continue
+                if kind == "card" and _card_signature(dumps, dropped) != _card_signature(
+                    dumps, action.keep
+                ):
+                    # Cards of another type or effect state different rules: never one card.
+                    messages.append(f"{attribute}: {dropped} differs from {action.keep}, skipped")
                     continue
                 batch = _batch_of(dropped)
                 if batch is not None and batch == _batch_of(action.keep):
@@ -268,8 +265,11 @@ def apply_patch(
         card_id = remap.get(link.card_id, link.card_id)
         card = live_cards.get(card_id)
         targets = {remap.get(ref, ref) for ref in link.applies_to_rule_refs}
-        if card is None or card_id in targets or not targets <= set(live_cards):
+        if card is None or card.get("type") != "numeric_limit" or card_id in targets:
             messages.append(f"card_links: skipped link from {link.card_id} after merging")
+            continue
+        if not _linkable(targets, live_cards):
+            messages.append(f"card_links: skipped invalid target(s) from {link.card_id}")
             continue
         refs = set(_as_list(card.get("applies_to_rule_refs"))) | targets
         card["applies_to_rule_refs"] = sorted(refs)

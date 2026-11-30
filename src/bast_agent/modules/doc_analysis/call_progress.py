@@ -11,6 +11,8 @@ from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
+
     from bast_agent.ports.run_store import RunStore
 
 PROGRESS_FILE = "llm_progress.json"
@@ -19,10 +21,16 @@ PROGRESS_FILE = "llm_progress.json"
 class CallProgress:
     """Keeps one entry per attempt and rewrites ``llm_progress.json`` after every change."""
 
-    def __init__(self, store: RunStore, run_id: str) -> None:
+    def __init__(
+        self,
+        store: RunStore,
+        run_id: str,
+        redact: Callable[[str], str] | None = None,
+    ) -> None:
         """Bind the progress log to one run folder."""
         self._store = store
         self._run_id = run_id
+        self._redact = redact or (lambda text: text)
         self._calls: list[dict[str, Any]] = []
         self._lock = threading.Lock()
 
@@ -58,9 +66,9 @@ class CallProgress:
             entry = self._calls[index]
             entry["state"] = state
             entry["ended_at"] = _now()
-            entry["error"] = error
+            entry["error"] = None if error is None else self._redact(error)
             if raw_output is not None:
-                entry["raw_output"] = raw_output
+                entry["raw_output"] = self._redact(raw_output)
             self._flush()
 
     def _flush(self) -> None:

@@ -12,7 +12,11 @@ import json
 from typing import TYPE_CHECKING, Any, Literal
 
 from bast_agent.modules.doc_analysis.consolidation import ConsolidationPatch
-from bast_agent.modules.doc_analysis.prompts import compute_prompt_hash
+from bast_agent.modules.doc_analysis.prompts import (
+    PASS2_DATA_PREAMBLE,
+    _fence_for,
+    compute_prompt_hash,
+)
 from bast_agent.modules.doc_analysis.stage_state import CallPlan
 
 if TYPE_CHECKING:
@@ -120,8 +124,16 @@ def run_vocabulary_patch(  # noqa: PLR0917 - one vocabulary request: all of its 
 ) -> ConsolidationPatch | None:
     """Ask for the merges of one kind once; ``None`` when no valid answer came back."""
     system_prompt = VOCABULARY_SYSTEM_PROMPT.format(noun=_KIND_NOUN[kind], key=_KIND_KEY[kind])
-    user_prompt = f"{_KIND_NOUN[kind].capitalize()} list to merge (JSON):\n" + _render(
-        sections, kind
+    body = _render(sections, kind)
+    fence = _fence_for(body)
+    user_prompt = "\n".join(
+        [
+            PASS2_DATA_PREAMBLE,
+            f"Data fence: {fence}",
+            f'<vocabulary_data fence="{fence}">',
+            body,
+            f'</vocabulary_data fence="{fence}">',
+        ]
     )
     plan = CallPlan(
         pass_name="pass2_consolidation",  # noqa: S106 - pass name, not a credential
