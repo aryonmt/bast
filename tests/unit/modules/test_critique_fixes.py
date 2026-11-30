@@ -94,3 +94,22 @@ def test_a_rule_without_an_entity_is_not_linked_to_a_limit() -> None:
     )
     cleaned, _ = sanitize_patch(dumps, patch)
     assert cleaned.card_links == []
+
+
+def test_an_unknown_block_id_is_dropped_and_the_role_is_kept() -> None:
+    from bast_agent.modules.doc_analysis.finalize import strip_unknown_blocks
+
+    payload = SectionExtractionPayload.model_validate(
+        {
+            "business_roles": [
+                {
+                    "local_id": "role_01",
+                    "name": "کارشناس",
+                    "description": "d",
+                    "source_blocks": ["B-03-03", "B-16"],
+                }
+            ]
+        }
+    )
+    (role,) = strip_unknown_blocks(payload, {"B-03-03"}).business_roles
+    assert role.source_blocks == ["B-03-03"]

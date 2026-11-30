@@ -129,6 +129,30 @@ def prune_colliding_aliases(payload: SectionExtractionPayload) -> SectionExtract
     )
 
 
+def strip_unknown_blocks(
+    payload: SectionExtractionPayload,
+    block_ids: set[str],
+) -> SectionExtractionPayload:
+    """Drop source-block ids that the document does not have from entities and roles.
+
+    The model sometimes cites a block id that does not exist. An item keeps its valid citations,
+    so one bad id does not reject the role or entity and, through it, every rule that uses it.
+    """
+
+    def clean(item: Any) -> Any:  # noqa: ANN401 - any entity or role model
+        kept = [b for b in item.source_blocks if b in block_ids]
+        return (
+            item.model_copy(update={"source_blocks": kept}) if kept != item.source_blocks else item
+        )
+
+    return payload.model_copy(
+        update={
+            "entities": [clean(e) for e in payload.entities],
+            "business_roles": [clean(r) for r in payload.business_roles],
+        }
+    )
+
+
 def finalize_payload(payload: SectionExtractionPayload) -> SectionExtractionPayload:
     """Apply every deterministic clean-up in order and return the payload."""
     return sync_block_refs(dedupe_card_refs(prune_colliding_aliases(payload)))
