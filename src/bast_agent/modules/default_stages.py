@@ -5,8 +5,9 @@ from dataclasses import dataclass
 from typing import Any
 
 from bast_agent.modules.agent_loop import AgentLoopStage, ProbeLimits
+from bast_agent.modules.doc_analysis.extract_limits import ExtractLimits
 from bast_agent.modules.doc_analysis.s01_ingest import IngestLimits, IngestStage
-from bast_agent.modules.doc_analysis.s02_extract import ExtractLimits, ExtractStage
+from bast_agent.modules.doc_analysis.s02_extract import ExtractStage
 from bast_agent.modules.report import ReportStage
 from bast_agent.modules.stage import Stage
 from bast_agent.ports.document_parser import DocumentParser
@@ -29,7 +30,7 @@ class TargetInputs:
     limits: ProbeLimits | None = None
 
 
-def build_default_stages(
+def build_default_stages(  # noqa: PLR0913 - keyword-only options of the stages
     *,
     parser: DocumentParser,
     limits: IngestLimits,
@@ -37,6 +38,7 @@ def build_default_stages(
     llm: LlmProvider,
     extract_limits: ExtractLimits | None = None,
     target: TargetInputs | None = None,
+    model_name: str = "unknown",
 ) -> Mapping[str, Stage]:
     """Create the implementations of every stage the registry marks as implemented.
 
@@ -47,12 +49,13 @@ def build_default_stages(
         llm: Structured LLM provider behind the ``LlmProvider`` port for Model A.
         extract_limits: Optional chunking and retry limits for stage 2.
         target: Test-system inputs of stage 8; ``None`` when the run has no target.
+        model_name: Name of the Model A model, recorded when a call produces no answer.
 
     Returns:
         Stage implementations keyed by stage name.
     """
     ingest = IngestStage(parser, limits, redact)
-    extract = ExtractStage(llm, extract_limits or ExtractLimits(), redact)
+    extract = ExtractStage(llm, extract_limits or ExtractLimits(), redact, model_name)
     agent_loop = AgentLoopStage(
         probe=target.probe if target else None,
         openapi=target.openapi if target else {},

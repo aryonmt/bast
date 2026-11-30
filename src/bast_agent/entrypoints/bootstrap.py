@@ -10,7 +10,7 @@ from dataclasses import dataclass
 
 from bast_agent.adapters.llm.gemini import GeminiProvider
 from bast_agent.adapters.llm.openai_compatible import OpenAICompatibleProvider
-from bast_agent.adapters.llm.throttled import RotatingProvider, ThrottledProvider
+from bast_agent.adapters.llm.throttled import KeyPool, ThrottledProvider
 from bast_agent.adapters.markdown.parser import MarkdownDocumentParser
 from bast_agent.adapters.observability.jsonl_sink import JsonlSink
 from bast_agent.adapters.storage.fs_run_store import FsRunStore
@@ -106,6 +106,7 @@ def build_runner(
         redact=_redactor(runtime.settings),
         llm=llm or _model_a_provider(runtime.settings),
         target=target,
+        model_name=_model_a_name(runtime.settings),
     )
     return PipelineRunner(stages, deps)
 
@@ -125,13 +126,24 @@ def _model_a_provider(settings: Settings) -> LlmProvider:
             )
         )
     keys = _gemini_keys(settings)
-    return ThrottledProvider(RotatingProvider([_gemini_provider(settings, key) for key in keys]))
+    return ThrottledProvider(KeyPool([_gemini_provider(settings, key) for key in keys]))
+
+
+def _model_a_name(settings: Settings) -> str:
+    """Name of the model Model A calls, as recorded when a call produces no answer."""
+    if settings.gateway_base_url and settings.gateway_api_key is not None:
+        return settings.model_a
+    return settings.gemini_model
 
 
 def _gemini_keys(settings: Settings) -> list[str]:
     keys = [
         secret.get_secret_value()
-        for secret in (settings.gemini_api_key, settings.gemini_api_key_2)
+        for secret in (
+            settings.gemini_api_key,
+            settings.gemini_api_key_2,
+            settings.gemini_api_key_3,
+        )
         if secret is not None and secret.get_secret_value()
     ]
     if not keys:

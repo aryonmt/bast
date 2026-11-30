@@ -19,7 +19,6 @@
     --code-bg: #f1f5f9;
     --code-text: #0f172a;
     --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
-    --shadow-md: 0 4px 14px rgba(15, 23, 42, 0.07);
 
     --ok-fg: #15803d;
     --ok-bg: #dcfce7;
@@ -52,6 +51,8 @@
     --accent: #2563eb;
     --accent-hover: #1d4ed8;
     --accent-soft: #eff6ff;
+    --danger: #dc2626;
+    --danger-hover: #b91c1c;
     --radius-sm: 6px;
     --radius-md: 10px;
     --radius-lg: 14px;
@@ -73,7 +74,6 @@
       --code-bg: #0d131c;
       --code-text: #dbe6f3;
       --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
-      --shadow-md: 0 6px 20px rgba(0, 0, 0, 0.45);
 
       --ok-fg: #4ade80;
       --ok-bg: rgba(22, 163, 74, 0.16);
@@ -106,10 +106,13 @@
       --accent: #3b82f6;
       --accent-hover: #60a5fa;
       --accent-soft: rgba(59, 130, 246, 0.14);
+      --danger: #ef4444;
+      --danger-hover: #dc2626;
     }
   }
 
   *, *::before, *::after { box-sizing: border-box; }
+  [hidden] { display: none !important; }
 
   html, body {
     margin: 0;
@@ -163,7 +166,6 @@
     font-weight: 800;
     font-size: 15px;
     flex-shrink: 0;
-    letter-spacing: 0;
   }
 
   .brand-title {
@@ -247,9 +249,37 @@
     border-color: var(--accent-hover);
   }
 
+  .btn-danger {
+    background: var(--danger);
+    border-color: var(--danger);
+    color: #fff;
+  }
+
+  .btn-danger:hover:not(:disabled) {
+    background: var(--danger-hover);
+    border-color: var(--danger-hover);
+  }
+
+  .btn-danger-soft {
+    background: var(--err-bg);
+    border-color: var(--err-border);
+    color: var(--err-fg);
+  }
+
+  .btn-danger-soft:hover:not(:disabled) {
+    background: var(--danger);
+    border-color: var(--danger);
+    color: #fff;
+  }
+
   .btn-sm {
     padding: 4px 9px;
     font-size: 12px;
+  }
+
+  .btn-xs {
+    padding: 2px 7px;
+    font-size: 11px;
   }
 
   .mobile-runs-btn {
@@ -260,7 +290,7 @@
   .layout {
     flex: 1;
     display: grid;
-    grid-template-columns: 300px minmax(0, 1fr);
+    grid-template-columns: 310px minmax(0, 1fr);
     min-height: calc(100vh - 57px);
   }
 
@@ -354,12 +384,12 @@
     align-items: center;
     justify-content: space-between;
     gap: 8px;
-    margin-bottom: 4px;
+    margin-bottom: 5px;
   }
 
   .run-id {
     font-family: var(--font-mono);
-    font-size: 12.5px;
+    font-size: 12px;
     font-weight: 600;
     direction: ltr;
     unicode-bidi: isolate;
@@ -400,7 +430,7 @@
     min-width: 0;
   }
 
-  .card {
+  .card, .panel {
     background: var(--surface);
     border: 1px solid var(--border);
     border-radius: var(--radius-lg);
@@ -428,14 +458,6 @@
   }
 
   /* Form panel */
-  .panel {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-lg);
-    padding: 16px;
-    box-shadow: var(--shadow-sm);
-  }
-
   .form-grid {
     display: grid;
     gap: 12px;
@@ -534,12 +556,11 @@
   }
 
   .target-fields {
-    padding: 0 12px 12px;
+    padding: 12px;
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 10px;
     border-top: 1px solid var(--border);
-    padding-top: 12px;
   }
 
   .form-actions {
@@ -581,7 +602,7 @@
   .run-submit-wrap {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 8px;
     flex-wrap: wrap;
   }
 
@@ -634,7 +655,7 @@
     white-space: nowrap;
   }
 
-  .badge-ok, .state-COMPLETED, .outcome-ok {
+  .badge-ok, .state-COMPLETED, .outcome-ok, .llm-ok {
     color: var(--ok-fg);
     background: var(--ok-bg);
     border-color: var(--ok-border);
@@ -646,13 +667,13 @@
     border-color: var(--skip-border);
   }
 
-  .badge-error, .state-ERROR, .state-ABORTED, .outcome-error, .outcome-failed {
+  .badge-error, .state-ERROR, .state-ABORTED, .outcome-error, .outcome-failed, .llm-invalid {
     color: var(--err-fg);
     background: var(--err-bg);
     border-color: var(--err-border);
   }
 
-  .badge-running, .state-RUNNING, .outcome-running {
+  .badge-running, .state-RUNNING, .outcome-running, .llm-running {
     color: var(--run-fg);
     background: var(--run-bg);
     border-color: var(--run-border);
@@ -664,7 +685,7 @@
     border-color: var(--queue-border);
   }
 
-  .badge-cancelled, .state-CANCELLED {
+  .badge-cancelled, .state-CANCELLED, .llm-unavailable {
     color: var(--warn-fg);
     background: var(--warn-bg);
     border-color: var(--warn-border);
@@ -758,7 +779,7 @@
     word-break: break-all;
   }
 
-  .summary-stats {
+  .detail-actions {
     display: flex;
     align-items: center;
     flex-wrap: wrap;
@@ -874,6 +895,21 @@
     font-size: 13px;
   }
 
+  /* Live LLM calls section */
+  #llmCallsCard[hidden] {
+    display: none;
+  }
+
+  .llm-error-cell {
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    color: var(--err-fg);
+    direction: ltr;
+    text-align: left;
+    word-break: break-word;
+    max-width: 420px;
+  }
+
   /* Stage cards */
   #stages {
     display: flex;
@@ -889,17 +925,9 @@
     transition: border-color 0.15s ease;
   }
 
-  .stage-card.is-running {
-    border-color: var(--run-border);
-  }
-
-  .stage-card.is-error {
-    border-color: var(--err-border);
-  }
-
-  .stage-card.is-ok {
-    border-color: var(--ok-border);
-  }
+  .stage-card.is-running { border-color: var(--run-border); }
+  .stage-card.is-error { border-color: var(--err-border); }
+  .stage-card.is-ok { border-color: var(--ok-border); }
 
   .stage-toggle {
     width: 100%;
@@ -1130,7 +1158,7 @@
     max-height: 280px;
   }
 
-  /* Files table */
+  /* Tables */
   .table-wrap {
     overflow-x: auto;
     border: 1px solid var(--border);
@@ -1144,9 +1172,10 @@
   }
 
   th, td {
-    padding: 9px 12px;
+    padding: 8px 10px;
     text-align: right;
     border-bottom: 1px solid var(--border);
+    vertical-align: top;
   }
 
   th {
@@ -1154,6 +1183,7 @@
     color: var(--text-secondary);
     font-size: 12px;
     font-weight: 700;
+    white-space: nowrap;
   }
 
   tr:last-child td {
@@ -1181,6 +1211,14 @@
     font-size: 12.5px;
   }
 
+  .mono-cell {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    direction: ltr;
+    unicode-bidi: isolate;
+    white-space: nowrap;
+  }
+
   /* Responsive */
   @media (max-width: 960px) {
     .target-fields {
@@ -1200,7 +1238,7 @@
     }
     aside {
       position: static;
-      max-height: 320px;
+      max-height: 340px;
       border-left: 0;
       border-bottom: 1px solid var(--border);
     }
@@ -1288,7 +1326,7 @@
             <div class="target-fields">
               <div class="field">
                 <label for="baseUrl">آدرس پایه</label>
-                <input type="url" id="baseUrl" class="ltr-input" placeholder="http://127.0.0.1:8081" autocomplete="off">
+                <input type="url" id="baseUrl" class="ltr-input" value="http://127.0.0.1:8081" placeholder="http://127.0.0.1:8081" autocomplete="off">
               </div>
               <div class="field">
                 <label for="tokenEnv">نام متغیر توکن</label>
@@ -1296,7 +1334,7 @@
               </div>
               <div class="field">
                 <label for="openapiUrl">آدرس OpenAPI</label>
-                <input type="url" id="openapiUrl" class="ltr-input" placeholder="http://127.0.0.1:8081/openapi.json" autocomplete="off">
+                <input type="url" id="openapiUrl" class="ltr-input" value="http://127.0.0.1:8081/openapi.json" placeholder="http://127.0.0.1:8081/openapi.json" autocomplete="off">
               </div>
             </div>
           </details>
@@ -1317,6 +1355,7 @@
 
             <div class="run-submit-wrap">
               <span id="runLockHint" class="hint-text" hidden>اجرایی در حال انجام است</span>
+              <button type="button" id="stopActiveRunBtn" class="btn btn-danger-soft btn-sm" hidden>توقف اجرای فعال</button>
               <button type="button" id="run" class="btn btn-primary">اجرا</button>
             </div>
           </div>
@@ -1334,7 +1373,10 @@
               <h2 id="title"></h2>
               <span id="detailStateBadge" class="badge badge-none"></span>
             </div>
-            <div id="detailStats" class="summary-stats"></div>
+            <div class="detail-actions">
+              <div id="detailStats" class="detail-actions"></div>
+              <button type="button" id="stopRunBtn" class="btn btn-danger btn-sm" hidden>توقف اجرا</button>
+            </div>
           </div>
         </section>
 
@@ -1354,23 +1396,22 @@
           <div id="warnings"></div>
         </section>
 
-        <section class="card" aria-label="درخواست‌های زنده به مدل">
+        <section id="llmCallsCard" class="card" hidden aria-label="تلاش‌های مدل زبانی">
           <div class="card-header">
             <h3 class="card-title">
-              <span>درخواست‌های زنده به مدل (مرحله‌ی ۲)</span>
-              <span id="llmCount" class="count-chip">۰</span>
+              <span>تلاش‌های مدل زبانی (مرحله‌ی ۲ — زنده)</span>
+              <span id="llmCallsCount" class="count-chip">۰</span>
             </h3>
-            <span id="llmSummary" class="hint-text"></span>
+            <span id="llmCallsSummary" class="hint-text"></span>
           </div>
           <div class="table-wrap">
             <table>
               <thead>
                 <tr>
-                  <th>دسته</th>
-                  <th>پاس</th>
+                  <th>بسته</th>
+                  <th>گذر</th>
                   <th>تلاش</th>
                   <th>وضعیت</th>
-                  <th>شروع</th>
                   <th>مدت</th>
                   <th>خطا</th>
                 </tr>
@@ -1461,6 +1502,13 @@ const OUTCOME_LABELS = {
   none: "اجرا نشده",
 };
 
+const LLM_STATE_LABELS = {
+  ok: "موفق",
+  invalid: "خطای JSON/اسکیما",
+  unavailable: "عدم دسترسی مدل",
+  running: "در حال پاسخ...",
+};
+
 const FA_DIGITS = ["۰", "۱", "۲", "۳", "۴", "۵", "۶", "۷", "۸", "۹"];
 
 function toFa(val) {
@@ -1486,6 +1534,16 @@ function formatTime(ts) {
     return `${hh}:${mm}:${ss}`;
   }
   return str;
+}
+
+function formatDuration(startedAt, endedAt) {
+  if (!startedAt) return "—";
+  const s = new Date(startedAt).getTime();
+  if (Number.isNaN(s)) return "—";
+  const e = endedAt ? new Date(endedAt).getTime() : Date.now();
+  if (Number.isNaN(e) || e < s) return "—";
+  const sec = (e - s) / 1000;
+  return `${toFa(sec.toFixed(1))} ثانیه`;
 }
 
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g,
@@ -1525,32 +1583,54 @@ function httpErrorMessage(status, errorCode) {
   const codeMessages = {
     unknown_stage: "مرحله‌ی انتخاب‌شده نامعتبر است.",
     document_empty: "متن سند Markdown خالی است.",
-    run_in_progress: "یک اجرای دیگر هم‌اکنون در حال انجام است؛ تا پایان آن صبر کنید.",
+    run_in_progress: "یک اجرای دیگر هم‌اکنون در حال انجام است؛ می‌توانید آن را متوقف کنید یا منتظر پایان آن بمانید.",
+    run_not_running: "این اجرا در حال انجام نیست و نیازی به توقف ندارد.",
     invalid_json: "ساختار درخواست نامعتبر است.",
+    invalid_run_id: "شناسه‌ی اجرا نامعتبر است.",
+    run_not_found: "پوشه‌ی این اجرا پیدا نشد.",
+    TARGET_NOT_ALLOWED: "آدرس سامانه‌ی آزمایشی در فهرست مجاز (BAST_TARGET_ALLOWLIST) نیست.",
+    VALIDATION_ERROR: "تنظیمات سامانه‌ی آزمایشی یا نام متغیر توکن نامعتبر است.",
+    invalid_console_token: "توکن کنسول نامعتبر است. صفحه را یک‌بار تازه (Refresh) کنید.",
+    forbidden_host: "دسترسی فقط از آدرس محلی (localhost / 127.0.0.1) مجاز است.",
+    forbidden_origin: "مبدأ درخواست مجاز نیست.",
   };
 
+  if (errorCode && codeMessages[errorCode]) {
+    return `${codeMessages[errorCode]} (${toFa(status)})`;
+  }
+  if (status === 400) {
+    return "درخواست ارسالی نامعتبر است (۴۰۰).";
+  }
   if (status === 401) {
     return "احراز هویت نامعتبر است (۴۰۱). توکن کنسول موجود نیست یا منقضی شده است.";
   }
   if (status === 403) {
-    return "دسترسی مجاز نیست (۴۰۳). توکن کنسول پذیرفته نشد.";
+    return "دسترسی مجاز نیست (۴۰۳). صفحه را تازه (Refresh) کنید یا تنظیمات مجاز بودن سامانه را بررسی کنید.";
+  }
+  if (status === 404) {
+    return "مورد درخواستی پیدا نشد (۴۰۴).";
   }
   if (status === 409) {
-    return codeMessages[errorCode] || "یک اجرا هم‌اکنون در حال انجام است (۴۰۹). لطفاً تا پایان آن صبر کنید.";
+    return "یک اجرا هم‌اکنون در حال انجام است (۴۰۹). می‌توانید با دکمه‌ی «توقف اجرا» آن را متوقف کنید.";
   }
   if (status === 422) {
-    return codeMessages[errorCode]
-      ? `خطای اعتبارسنجی ورودی (۴۲۲): ${codeMessages[errorCode]}`
-      : "اطلاعات ورودی نامعتبر است (۴۲۲). لطفاً فیلدهای فرم را بررسی کنید.";
+    return "اطلاعات ورودی نامعتبر است (۴۲۲). لطفاً فیلدهای فرم را بررسی کنید.";
   }
   if (status >= 500) {
-    return `خطای داخلی سرور رخ داد (${toFa(status)}). لطفاً وضعیت سرور را بررسی کنید.`;
+    return `خطای داخلی سرور رخ داد (${toFa(status)}). لطفاً ترمینال سرور را بررسی کنید.`;
   }
-  return codeMessages[errorCode] || `خطا در ارتباط با سرور (کد ${toFa(status)}).`;
+  return `خطا در ارتباط با سرور (کد ${toFa(status)}).`;
+}
+
+function isRunActive(state) {
+  return state === "RUNNING" || state === "QUEUED";
 }
 
 function renderStateBadge(state) {
-  const safeState = String(state || "UNKNOWN");
+  if (!state) {
+    return `<span class="badge badge-queued"><span class="pulse-dot" aria-hidden="true"></span><span>در حال شروع...</span></span>`;
+  }
+  const safeState = String(state);
   const label = STATE_LABELS[safeState] || safeState;
   const dot = safeState === "RUNNING" ? `<span class="pulse-dot" aria-hidden="true"></span>` : "";
   return `<span class="badge state-${esc(safeState)}">${dot}<span>${esc(label)}</span></span>`;
@@ -1567,8 +1647,9 @@ function renderOutcomeBadge(outcomeKey) {
 let runsCache = [];
 let currentRunId = null;
 let currentRunState = null;
-let anyRunRunning = false;
+let activeRunningId = null;
 let isSubmitting = false;
+let stoppingRunIds = new Set();
 let lastRunsSig = "";
 let lastTimelineSig = "";
 let timelineReqSeq = 0;
@@ -1593,19 +1674,33 @@ function setRunMessage(text, type) {
 function updateRunButtonState() {
   const btn = document.getElementById("run");
   const hint = document.getElementById("runLockHint");
-  const locked = anyRunRunning || isSubmitting;
-  btn.disabled = locked;
-  hint.hidden = !anyRunRunning;
+  const stopActiveBtn = document.getElementById("stopActiveRunBtn");
+  const hasRunning = Boolean(activeRunningId);
+  btn.disabled = hasRunning || isSubmitting;
+  hint.hidden = !hasRunning;
+  stopActiveBtn.hidden = !hasRunning;
+  stopActiveBtn.disabled = hasRunning && stoppingRunIds.has(activeRunningId);
+  stopActiveBtn.textContent = (hasRunning && stoppingRunIds.has(activeRunningId))
+    ? "در حال توقف..."
+    : "توقف اجرای فعال";
   btn.textContent = isSubmitting ? "در حال ارسال..." : "اجرا";
+
+  const detailStopBtn = document.getElementById("stopRunBtn");
+  const canStopDetail = Boolean(currentRunId && isRunActive(currentRunState));
+  detailStopBtn.hidden = !canStopDetail;
+  detailStopBtn.disabled = canStopDetail && stoppingRunIds.has(currentRunId);
+  detailStopBtn.textContent = (canStopDetail && stoppingRunIds.has(currentRunId))
+    ? "در حال توقف..."
+    : "توقف اجرا";
 }
 
 function updateLiveIndicator() {
   const badge = document.getElementById("liveBadge");
-  const isLive = currentRunState === "RUNNING" || currentRunState === "QUEUED";
+  const isLive = isRunActive(currentRunState);
   badge.classList.toggle("is-live", isLive);
   if (isLive) {
     badge.innerHTML = `<span class="pulse-dot" aria-hidden="true"></span><span>پایش زنده (هر ۲ ثانیه)</span>`;
-  } else if (anyRunRunning) {
+  } else if (activeRunningId) {
     badge.innerHTML = `<span class="pulse-dot" aria-hidden="true"></span><span>اجرای فعال در سیستم</span>`;
   } else {
     badge.textContent = "به‌روزرسانی خودکار (۵ ثانیه)";
@@ -1641,7 +1736,6 @@ function normalizeStages(rawStages, runState) {
     return { name, outcome: null, artifacts: [], events: [] };
   });
 
-  // Include any extra stages returned by server outside s01..s10
   if (Array.isArray(rawStages)) {
     rawStages.forEach((s) => {
       if (s && s.name && !STAGE_TITLES[s.name]) {
@@ -1655,7 +1749,6 @@ function normalizeStages(rawStages, runState) {
     });
   }
 
-  // Determine active running stage when the run itself is RUNNING
   let runningStageName = null;
   if (runState === "RUNNING") {
     const withEventsPending = stages.filter((s) => s.outcome == null && s.events.length > 0);
@@ -1687,7 +1780,6 @@ function renderRunsList(runs) {
     return;
   }
 
-  // Incremental update to avoid flicker and preserve scroll position
   const existingMap = new Map();
   box.querySelectorAll(".run[data-id]").forEach((el) => {
     existingMap.set(el.dataset.id, el);
@@ -1700,6 +1792,12 @@ function renderRunsList(runs) {
       ? "همه‌ی مراحل"
       : (STAGE_TITLES[r.stage] || r.stage || "—");
     const isActive = id === currentRunId;
+    const stoppable = isRunActive(r.state);
+    const isStopping = stoppingRunIds.has(id);
+    const stopBtnHtml = stoppable
+      ? `<button type="button" class="btn btn-danger-soft btn-xs" data-stop-run="${esc(id)}"${isStopping ? " disabled" : ""}>${isStopping ? "در حال توقف..." : "توقف"}</button>`
+      : "";
+    const sig = `${r.state ?? ""}|${r.stage ?? ""}|${isStopping}`;
     const html = `
       <div class="run-top">
         <span class="run-id">${esc(id)}</span>
@@ -1707,6 +1805,7 @@ function renderRunsList(runs) {
       </div>
       <div class="run-meta">
         <span class="run-stage-label">${esc(stageText)}</span>
+        ${stopBtnHtml}
       </div>`;
 
     let el = existingMap.get(id);
@@ -1717,16 +1816,48 @@ function renderRunsList(runs) {
       el.setAttribute("tabindex", "0");
       el.dataset.id = id;
       el.innerHTML = html;
-      el.dataset.sig = `${r.state}|${r.stage ?? ""}`;
-    } else if (el.dataset.sig !== `${r.state}|${r.stage ?? ""}`) {
+      el.dataset.sig = sig;
+    } else if (el.dataset.sig !== sig) {
       el.innerHTML = html;
-      el.dataset.sig = `${r.state}|${r.stage ?? ""}`;
+      el.dataset.sig = sig;
     }
     el.classList.toggle("active", isActive);
     fragment.appendChild(el);
   });
 
   box.replaceChildren(fragment);
+}
+
+async function stopRun(runId) {
+  if (!runId || stoppingRunIds.has(runId)) return;
+  stoppingRunIds.add(runId);
+  updateRunButtonState();
+  lastRunsSig = "";
+  renderRunsList(runsCache);
+  setRunMessage(`در حال ارسال درخواست توقف برای ${runId}...`, "info");
+
+  try {
+    const res = await fetch(`/api/runs/${encodeURIComponent(runId)}/cancel`, {
+      method: "POST",
+      headers: consoleHeaders(),
+    });
+    const body = await res.json().catch(() => ({}));
+    if (res.status === 202) {
+      setRunMessage(`درخواست توقف برای ${runId} ثبت شد؛ پس از پایان گام فعلی متوقف می‌شود.`, "info");
+    } else if (res.status === 200) {
+      setRunMessage(`اجرای نیمه‌کاره (${runId}) با موفقیت متوقف شد.`, "ok");
+    } else {
+      setRunMessage(httpErrorMessage(res.status, body.error), "error");
+    }
+  } catch (_) {
+    setRunMessage("ارسال درخواست توقف ناموفق بود. اتصال به سرور را بررسی کنید.", "error");
+  } finally {
+    stoppingRunIds.delete(runId);
+    await loadRuns();
+    if (currentRunId === runId) {
+      await selectRun(runId, { silent: true });
+    }
+  }
 }
 
 async function loadRuns(selectId) {
@@ -1747,7 +1878,9 @@ async function loadRuns(selectId) {
     const prevRunState = currentRunState;
 
     runsCache = list;
-    anyRunRunning = list.some((r) => r.state === "RUNNING");
+    const runningItem = list.find((r) => isRunActive(r.state));
+    activeRunningId = runningItem ? runningItem.run_id : null;
+
     if (currentRunId) {
       const found = list.find((r) => r.run_id === currentRunId);
       currentRunState = found ? found.state : currentRunState;
@@ -1756,7 +1889,7 @@ async function loadRuns(selectId) {
     updateRunButtonState();
     updateLiveIndicator();
 
-    const sig = JSON.stringify(list) + "::" + (currentRunId || "");
+    const sig = JSON.stringify(list) + "::" + (currentRunId || "") + "::" + Array.from(stoppingRunIds).join(",");
     if (sig !== lastRunsSig) {
       lastRunsSig = sig;
       renderRunsList(list);
@@ -1765,7 +1898,6 @@ async function loadRuns(selectId) {
     if (selectId) {
       await selectRun(selectId);
     } else if (currentRunId && prevRunState !== currentRunState) {
-      // Refresh timeline once when run state transitions (e.g. RUNNING -> COMPLETED)
       await selectRun(currentRunId, { silent: true });
     }
   } catch (_) {
@@ -1845,41 +1977,41 @@ function renderWarnings(warnings) {
   box.innerHTML = `<ul class="warnings-list">${list.map((w) => `<li>${esc(w)}</li>`).join("")}</ul>`;
 }
 
-function renderLlmCalls(calls) {
+function renderLlmCalls(llmCalls) {
+  const card = document.getElementById("llmCallsCard");
   const tbody = document.getElementById("llmCalls");
-  const count = document.getElementById("llmCount");
-  const summary = document.getElementById("llmSummary");
-  const list = Array.isArray(calls) ? calls : [];
-  count.textContent = toFa(list.length);
+  const countEl = document.getElementById("llmCallsCount");
+  const summaryEl = document.getElementById("llmCallsSummary");
+  const list = Array.isArray(llmCalls) ? llmCalls : [];
+
   if (!list.length) {
-    summary.textContent = "";
-    tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;color:var(--text-muted);">درخواستی ثبت نشده است.</td></tr>`;
+    card.hidden = true;
+    tbody.innerHTML = "";
     return;
   }
-  const running = list.filter((c) => c.state === "running").length;
-  const failed = list.filter((c) => c.state === "invalid" || c.state === "unavailable").length;
-  summary.textContent = `${toFa(running)} در حال انجام · ${toFa(failed)} ناموفق · ${toFa(list.length)} تلاش`;
-  const stateBadge = {
-    running: ["badge-running", "در حال ارسال"],
-    ok: ["badge-ok", "موفق"],
-    invalid: ["badge-error", "پاسخ نامعتبر"],
-    unavailable: ["badge-error", "قطع یا تایم‌اوت"],
-  };
+
+  card.hidden = false;
+  countEl.textContent = toFa(list.length);
+
+  const okCount = list.filter((c) => c.state === "ok").length;
+  const invalidCount = list.filter((c) => c.state === "invalid").length;
+  const unavailCount = list.filter((c) => c.state === "unavailable").length;
+  summaryEl.textContent = `${toFa(okCount)} موفق · ${toFa(invalidCount)} خطای اسکیما/JSON · ${toFa(unavailCount)} عدم دسترسی`;
+
   tbody.innerHTML = list.map((c) => {
-    const [cls, label] = stateBadge[c.state] || ["badge-none", String(c.state)];
-    const started = Date.parse(c.started_at);
-    const ended = c.ended_at ? Date.parse(c.ended_at) : Date.now();
-    const seconds = Number.isFinite(started) ? (ended - started) / 1000 : NaN;
-    const dur = Number.isFinite(seconds) ? `${toFa(seconds.toFixed(1))} ث` : "—";
-    return `<tr>
-      <td class="size-cell">${esc(c.batch_id)}</td>
-      <td class="size-cell">${esc(c.pass)}</td>
-      <td>${toFa(c.attempt)}</td>
-      <td><span class="badge ${cls}">${c.state === "running" ? '<span class="pulse-dot" aria-hidden="true"></span>' : ""}<span>${esc(label)}</span></span></td>
-      <td class="size-cell">${esc(formatTime(c.started_at))}</td>
-      <td class="size-cell">${esc(dur)}</td>
-      <td class="size-cell">${esc(c.error || "")}</td>
-    </tr>`;
+    const st = String(c.state || "running");
+    const label = LLM_STATE_LABELS[st] || st;
+    const dot = st === "running" ? `<span class="pulse-dot" aria-hidden="true"></span>` : "";
+    const errText = c.error ? esc(c.error) : "—";
+    return `
+      <tr>
+        <td class="mono-cell">${esc(c.batch_id || "—")}</td>
+        <td class="mono-cell">${esc(c.pass || "—")}</td>
+        <td class="size-cell">${toFa(c.attempt ?? "—")}</td>
+        <td><span class="badge llm-${esc(st)}">${dot}<span>${esc(label)}</span></span></td>
+        <td class="size-cell">${esc(formatDuration(c.started_at, c.ended_at))}</td>
+        <td class="llm-error-cell">${errText}</td>
+      </tr>`;
   }).join("");
 }
 
@@ -1924,7 +2056,6 @@ function renderStages(runId, stages, filesMap) {
 
     let card = existingCards.get(s.name);
     if (card && card.dataset.sig === stageSig) {
-      // Unchanged stage: preserve exact DOM node and scroll/open state
       card.classList.toggle("is-open", isOpen);
       const bodyEl = card.querySelector(".stage-body");
       const btnEl = card.querySelector(".stage-toggle");
@@ -2005,6 +2136,20 @@ function renderRunEvents(runId, runEvents) {
   ).join("")}</div>`;
 }
 
+function updateDetailStateBadge(state) {
+  const badge = document.getElementById("detailStateBadge");
+  if (!state) {
+    badge.className = "badge badge-queued";
+    badge.innerHTML = `<span class="pulse-dot" aria-hidden="true"></span><span>در حال شروع...</span>`;
+    return;
+  }
+  const safeState = String(state);
+  const label = STATE_LABELS[safeState] || safeState;
+  badge.className = `badge state-${safeState}`;
+  badge.innerHTML = (safeState === "RUNNING" ? `<span class="pulse-dot" aria-hidden="true"></span>` : "") +
+    `<span>${esc(label)}</span>`;
+}
+
 async function selectRun(runId, opts = {}) {
   const reqId = ++timelineReqSeq;
   const switched = currentRunId !== runId;
@@ -2018,6 +2163,7 @@ async function selectRun(runId, opts = {}) {
   document.querySelectorAll("#runs .run").forEach((el) =>
     el.classList.toggle("active", el.dataset.id === runId)
   );
+  updateRunButtonState();
   updateLiveIndicator();
 
   try {
@@ -2027,6 +2173,14 @@ async function selectRun(runId, opts = {}) {
     if (reqId !== timelineReqSeq) return;
 
     if (!res.ok) {
+      if (res.status === 404 && opts.retriesLeft > 0) {
+        setTimeout(() => {
+          if (currentRunId === runId) {
+            selectRun(runId, { ...opts, retriesLeft: opts.retriesLeft - 1 });
+          }
+        }, 300);
+        return;
+      }
       const body = await res.json().catch(() => ({}));
       if (!opts.silent) {
         setRunMessage(httpErrorMessage(res.status, body.error), "error");
@@ -2046,24 +2200,12 @@ async function selectRun(runId, opts = {}) {
     document.getElementById("empty").hidden = true;
     document.getElementById("detail").hidden = false;
     document.getElementById("title").textContent = t.run_id || runId;
+    updateDetailStateBadge(currentRunState);
 
-    const stateBadgeHost = document.getElementById("detailStateBadge");
-    if (currentRunState) {
-      stateBadgeHost.outerHTML = renderStateBadge(currentRunState).replace(
-        '<span class="badge',
-        '<span id="detailStateBadge" class="badge'
-      );
-    } else {
-      stateBadgeHost.className = "badge badge-none";
-      stateBadgeHost.textContent = "—";
-    }
-
-    renderStopButton(currentRunState);
     const files = Array.isArray(t.files) ? t.files : [];
     const filesMap = new Map(files.map((f) => [f.name, f]));
     const stages = normalizeStages(t.stages, currentRunState);
 
-    // Auto-open error or running stage on initial open of a run (without overriding user toggles)
     if (switched) {
       const hasAnyOpen = stages.some((s) => openStages.has(stageKey(runId, s.name)));
       if (!hasAnyOpen) {
@@ -2093,39 +2235,8 @@ async function selectRun(runId, opts = {}) {
   }
 }
 
-function renderStopButton(state) {
-  const host = document.getElementById("detailStats");
-  const active = state === "RUNNING" || state === "QUEUED";
-  host.innerHTML = active
-    ? `<button type="button" id="stopRunBtn" class="btn btn-sm" title="توقف فقط همین اجرا">توقف این اجرا</button>`
-    : "";
-}
-
-async function stopRun() {
-  if (!currentRunId) return;
-  const btn = document.getElementById("stopRunBtn");
-  if (btn) btn.disabled = true;
-  const res = await fetch(`/api/runs/${encodeURIComponent(currentRunId)}/cancel`, {
-    method: "POST",
-    headers: consoleHeaders(),
-  });
-  const body = await res.json().catch(() => ({}));
-  if (res.ok) {
-    setRunMessage(body.state === "ABORTED"
-      ? "اجرای بی‌صاحب (بعد از راه‌اندازی مجدد کنسول) علامت‌گذاری شد."
-      : "درخواست توقف ارسال شد؛ اجرا پس از پایان مرحله‌ی فعلی متوقف می‌شود.", "info");
-  } else {
-    setRunMessage(httpErrorMessage(res.status, body.error), "error");
-  }
-  await loadRuns(currentRunId);
-}
-
-document.addEventListener("click", (e) => {
-  if (e.target && e.target.id === "stopRunBtn") stopRun();
-});
-
 async function startRun() {
-  if (anyRunRunning || isSubmitting) return;
+  if (activeRunningId || isSubmitting) return;
 
   const markdown = document.getElementById("doc").value;
   const stage = document.getElementById("stage").value;
@@ -2144,10 +2255,13 @@ async function startRun() {
 
     if (res.status === 202) {
       setRunMessage(`اجرا با موفقیت شروع شد: ${body.run_id}`, "ok");
+      currentRunId = body.run_id;
       currentRunState = "RUNNING";
-      anyRunRunning = true;
+      activeRunningId = body.run_id;
+      updateRunButtonState();
       updateLiveIndicator();
-      await loadRuns(body.run_id);
+      await loadRuns();
+      await selectRun(body.run_id, { retriesLeft: 6 });
       return;
     }
 
@@ -2162,6 +2276,12 @@ async function startRun() {
 
 // Event delegation & UI handlers
 document.getElementById("runs").addEventListener("click", (e) => {
+  const stopBtn = e.target.closest("[data-stop-run]");
+  if (stopBtn) {
+    e.stopPropagation();
+    stopRun(stopBtn.getAttribute("data-stop-run"));
+    return;
+  }
   const el = e.target.closest(".run[data-id]");
   if (el) selectRun(el.dataset.id);
 });
@@ -2174,6 +2294,14 @@ document.getElementById("runs").addEventListener("keydown", (e) => {
       selectRun(el.dataset.id);
     }
   }
+});
+
+document.getElementById("stopRunBtn").addEventListener("click", () => {
+  if (currentRunId) stopRun(currentRunId);
+});
+
+document.getElementById("stopActiveRunBtn").addEventListener("click", () => {
+  if (activeRunningId) stopRun(activeRunningId);
 });
 
 document.getElementById("stages").addEventListener("click", (e) => {
@@ -2270,9 +2398,9 @@ document.getElementById("file").addEventListener("change", async (e) => {
 
 document.getElementById("run").addEventListener("click", startRun);
 
-// Live polling: timeline every 2s when selected run is RUNNING (or QUEUED), runs list every 5s
+// Live polling: timeline every 2s when selected run is active, runs list every 5s
 setInterval(() => {
-  if (currentRunId && (currentRunState === "RUNNING" || currentRunState === "QUEUED")) {
+  if (currentRunId && isRunActive(currentRunState)) {
     selectRun(currentRunId, { silent: true });
   }
 }, 2000);

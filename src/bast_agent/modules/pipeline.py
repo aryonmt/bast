@@ -39,6 +39,11 @@ from bast_agent.modules.stage import RunCancelled, Stage, StageContext
 from bast_agent.modules.tracer import Tracer
 from bast_agent.ports.clock import Clock
 from bast_agent.ports.id_source import IdSource
+from bast_agent.ports.llm_provider import (
+    LlmFailureLimitError,
+    LlmOutputInvalidError,
+    LlmUnavailableError,
+)
 from bast_agent.ports.run_store import RunStore
 from bast_agent.ports.trace import TraceSink
 
@@ -244,6 +249,13 @@ def _failure_data(exc: BaseException) -> dict[str, object]:
     }
 
 
+_LLM_ERROR_CODES: tuple[tuple[type[BaseException], str], ...] = (
+    (LlmFailureLimitError, "LLM_FAILURE_LIMIT"),
+    (LlmUnavailableError, "LLM_UNAVAILABLE"),
+    (LlmOutputInvalidError, "LLM_OUTPUT_INVALID"),
+)
+
+
 def _error_code(exc: BaseException) -> str:
     if isinstance(exc, BastError):
         return exc.code
@@ -251,6 +263,9 @@ def _error_code(exc: BaseException) -> str:
         return "KEYBOARD_INTERRUPT"
     if isinstance(exc, SystemExit):
         return "SYSTEM_EXIT"
+    for klass, code in _LLM_ERROR_CODES:
+        if isinstance(exc, klass):
+            return code
     return "UNEXPECTED_ERROR" if isinstance(exc, Exception) else "CANCELLED"
 
 

@@ -6,6 +6,7 @@ a person can see each request as it is sent, answered, retried or failed.
 
 from __future__ import annotations
 
+import threading
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Any
 
@@ -23,30 +24,44 @@ class CallProgress:
         self._store = store
         self._run_id = run_id
         self._calls: list[dict[str, Any]] = []
+        self._lock = threading.Lock()
 
     def start(self, batch_id: str, pass_name: str, attempt: int) -> int:
         """Record that an attempt was sent; return its index for :meth:`finish`."""
-        self._calls.append(
-            {
-                "batch_id": batch_id,
-                "pass": pass_name,
-                "attempt": attempt,
-                "state": "running",
-                "started_at": _now(),
-                "ended_at": None,
-                "error": None,
-            }
-        )
-        self._flush()
-        return len(self._calls) - 1
+        with self._lock:
+            self._calls.append(
+                {
+                    "batch_id": batch_id,
+                    "pass": pass_name,
+                    "attempt": attempt,
+                    "state": "running",
+                    "started_at": _now(),
+                    "ended_at": None,
+                    "error": None,
+                }
+            )
+            self._flush()
+            return len(self._calls) - 1
 
-    def finish(self, index: int, state: str, error: str | None = None) -> None:
-        """Record how an attempt ended: ``ok``, ``invalid`` or ``unavailable``."""
-        entry = self._calls[index]
-        entry["state"] = state
-        entry["ended_at"] = _now()
-        entry["error"] = error
-        self._flush()
+    def finish(
+        self,
+        index: int,
+        state: str,
+        error: str | None = None,
+        raw_output: str | None = None,
+    ) -> None:
+        """Record how an attempt ended: ``ok``, ``invalid`` or ``unavailable``.
+
+        ``raw_output`` keeps the text of an invalid answer, so a stopped run still shows it.
+        """
+        with self._lock:
+            entry = self._calls[index]
+            entry["state"] = state
+            entry["ended_at"] = _now()
+            entry["error"] = error
+            if raw_output is not None:
+                entry["raw_output"] = raw_output
+            self._flush()
 
     def _flush(self) -> None:
         self._store.write_json(self._run_id, PROGRESS_FILE, {"calls": self._calls})

@@ -1,13 +1,15 @@
 """Deterministic section batching and oversized-block chunking for stage 2.
 
-Handles two real-world cases discovered in stage 1 evaluation:
+Handles three real-world cases discovered in stage 1/2 evaluation:
 1. Headingless documents whose blocks all live in section ``00`` (split into bounded batches).
 2. Blocks marked ``oversized=True`` (split deterministically with overlap and ``parent_block_id``).
+3. Markdown tables: rows sharing ``table_context.table_id`` stay together in one batch whenever
+   the table fits within the batch bounds, avoiding split tables without column headers.
 """
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
@@ -47,6 +49,53 @@ class ExtractionBatch:
     def block_ids(self) -> tuple[str, ...]:
         """Ordered stage 1 block IDs contained in this batch."""
         return tuple(block.id for block in self.blocks)
+
+
+@dataclass(slots=True)
+class _SectionAccumulator:
+    """Mutable builder partitioning one section into bounded ``ExtractionBatch`` units."""
+
+    section_no: str
+    config: ChunkingConfig
+    part_index: int = 1
+    current: list[Block] = field(default_factory=list)
+    current_bytes: int = 0
+    batches: list[ExtractionBatch] = field(default_factory=list)
+
+    def flush(self) -> None:
+        if not self.current:
+            return
+        self.batches.append(
+            _finalize_batch(self.section_no, self.part_index, self.current, self.config)
+        )
+        self.part_index += 1
+        self.current = []
+        self.current_bytes = 0
+
+    def add_unit(self, unit: list[Block]) -> None:
+        unit_bytes = sum(_utf8_len(b.text) for b in unit)
+        cfg = self.config
+        fits_alone = len(unit) <= cfg.max_blocks_per_batch and unit_bytes <= cfg.max_batch_bytes
+        if fits_alone:
+            next_cnt = len(self.current) + len(unit)
+            over_cnt = bool(self.current) and next_cnt > cfg.max_blocks_per_batch
+            next_bytes = self.current_bytes + unit_bytes
+            over_bytes = bool(self.current) and next_bytes > cfg.max_batch_bytes
+            if over_cnt or over_bytes:
+                self.flush()
+            self.current.extend(unit)
+            self.current_bytes += unit_bytes
+            return
+
+        for block in unit:
+            blk_bytes = _utf8_len(block.text)
+            over_cnt = len(self.current) >= cfg.max_blocks_per_batch
+            next_b = self.current_bytes + blk_bytes
+            over_bytes = bool(self.current) and next_b > cfg.max_batch_bytes
+            if over_cnt or over_bytes:
+                self.flush()
+            self.current.append(block)
+            self.current_bytes += blk_bytes
 
 
 def _utf8_len(text: str) -> int:
@@ -89,16 +138,7 @@ def split_oversized_block(
     max_chunk_bytes: int,
     overlap_bytes: int,
 ) -> tuple[BlockChunk, ...]:
-    """Deterministically split an oversized block into overlapping UTF-8 chunks.
-
-    Args:
-        block: Stage 1 block flagged as ``oversized``.
-        max_chunk_bytes: Maximum UTF-8 byte length per chunk.
-        overlap_bytes: Overlap between adjacent chunks to preserve sentence continuity.
-
-    Returns:
-        Ordered tuple of chunks, each referencing ``block.id`` as ``parent_block_id``.
-    """
+    """Deterministically split an oversized block into overlapping UTF-8 chunks."""
     text = block.text
     if _utf8_len(text) <= max_chunk_bytes:
         return (BlockChunk(block.id, 1, 1, text),)
@@ -126,19 +166,27 @@ def split_oversized_block(
     )
 
 
+def _table_id_of(block: Block) -> str | None:
+    return block.table_context.table_id if block.table_context is not None else None
+
+
+def _group_atomic_units(sec_blocks: list[Block]) -> list[list[Block]]:
+    """Group consecutive blocks of the same table into one unit so tables are not split."""
+    units: list[list[Block]] = []
+    for block in sec_blocks:
+        tid = _table_id_of(block)
+        if tid is not None and units and _table_id_of(units[-1][0]) == tid:
+            units[-1].append(block)
+        else:
+            units.append([block])
+    return units
+
+
 def build_extraction_batches(
     blocks: list[Block],
     config: ChunkingConfig,
 ) -> list[ExtractionBatch]:
-    """Group blocks by section and partition large sections into bounded Pass 1 batches.
-
-    Args:
-        blocks: Ordered blocks from stage 1 ``blocks.json``.
-        config: Batch and oversized-chunk size limits.
-
-    Returns:
-        Deterministic list of ``ExtractionBatch`` units in document order.
-    """
+    """Group blocks by section and partition large sections into bounded Pass 1 batches."""
     grouped: list[tuple[str, list[Block]]] = []
     for block in blocks:
         if not grouped or grouped[-1][0] != block.section_no:
@@ -148,22 +196,11 @@ def build_extraction_batches(
 
     batches: list[ExtractionBatch] = []
     for section_no, sec_blocks in grouped:
-        part_index = 1
-        current: list[Block] = []
-        current_bytes = 0
-        for block in sec_blocks:
-            blk_bytes = _utf8_len(block.text)
-            exceeds_count = len(current) >= config.max_blocks_per_batch
-            exceeds_bytes = current and (current_bytes + blk_bytes > config.max_batch_bytes)
-            if exceeds_count or exceeds_bytes:
-                batches.append(_finalize_batch(section_no, part_index, current, config))
-                part_index += 1
-                current = []
-                current_bytes = 0
-            current.append(block)
-            current_bytes += blk_bytes
-        if current:
-            batches.append(_finalize_batch(section_no, part_index, current, config))
+        acc = _SectionAccumulator(section_no=section_no, config=config)
+        for unit in _group_atomic_units(sec_blocks):
+            acc.add_unit(unit)
+        acc.flush()
+        batches.extend(acc.batches)
     return batches
 
 

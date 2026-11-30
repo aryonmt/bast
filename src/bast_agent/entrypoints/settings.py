@@ -35,6 +35,7 @@ class Settings(BaseSettings):
         gemini_api_key: Key of the Google Gemini API (Model A). Never written to a run folder.
         gemini_api_key_2: Optional second Gemini key (another account); Model A alternates between
             the keys to stay under the rate limit.
+        gemini_api_key_3: Optional third Gemini key, used the same way as the second.
         gemini_model: Gemini model name used for Model A.
         nvidia_model: NVIDIA model id used for Model B.
         nvidia_api_key: Key of the NVIDIA API (Model B). Never written to a run folder.
@@ -60,6 +61,7 @@ class Settings(BaseSettings):
     max_block_bytes: int = Field(default=6_000, gt=0)
     gemini_api_key: SecretStr | None = None
     gemini_api_key_2: SecretStr | None = None
+    gemini_api_key_3: SecretStr | None = None
     gemini_model: str = "gemini-3.5-flash-lite"
     nvidia_model: str = "nvidia/nemotron-3.5-lightning-30b-a3b"
     nvidia_api_key: SecretStr | None = None
@@ -89,6 +91,7 @@ class Settings(BaseSettings):
         keys = (
             self.gemini_api_key,
             self.gemini_api_key_2,
+            self.gemini_api_key_3,
             self.nvidia_api_key,
             self.gateway_api_key,
             self.service_token,

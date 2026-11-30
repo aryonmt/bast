@@ -8,7 +8,7 @@ import httpx
 import pytest
 from pydantic import BaseModel
 
-from bast_agent.adapters.llm.gemini import GeminiProvider
+from bast_agent.adapters.llm.gemini import DEFAULT_RETRY_SECONDS, GeminiProvider
 from bast_agent.ports.llm_provider import (
     LlmOutputInvalidError,
     LlmRequest,
@@ -56,11 +56,23 @@ def request() -> LlmRequest[Answer]:
     )
 
 
-def ok_body(text: str) -> dict[str, object]:
-    return {
-        "candidates": [{"content": {"parts": [{"text": text}]}}],
-        "modelVersion": "model-x-001",
-    }
+def answer(
+    parts: list[str],
+    finish: str | None = "STOP",
+    usage: dict[str, int] | None = None,
+) -> dict[str, Any]:
+    """One answer, as generateContent returns it."""
+    candidate: dict[str, Any] = {"content": {"parts": [{"text": text} for text in parts]}}
+    if finish is not None:
+        candidate["finishReason"] = finish
+    body: dict[str, Any] = {"candidates": [candidate], "modelVersion": "model-x-001"}
+    if usage is not None:
+        body["usageMetadata"] = usage
+    return body
+
+
+def json_response(body: dict[str, Any]) -> httpx.Response:
+    return httpx.Response(200, json=body)
 
 
 def test_success_returns_the_validated_payload_and_sends_the_schema() -> None:
@@ -70,13 +82,13 @@ def test_success_returns_the_validated_payload_and_sends_the_schema() -> None:
         seen["url"] = str(req.url)
         seen["key_header"] = req.headers.get("x-goog-api-key")
         seen["body"] = json.loads(req.content)
-        return httpx.Response(200, json=ok_body('{"items": [{"name": "apple", "count": 2}]}'))
+        return json_response(answer(['{"items": [{"name": "apple", "count": 2}]}']))
 
     response = provider(handler).generate_structured(request())
     assert response.parsed == Answer(items=[Item(name="apple", count=2)])
     assert response.model == "model-x"
     assert response.model_version == "model-x-001"
-    assert seen["url"].endswith("/models/model-x:generateContent")
+    assert seen["url"] == "https://gemini.test/v1beta/models/model-x:generateContent"
     assert seen["key_header"] == FAKE_KEY
     body = seen["body"]
     assert isinstance(body, dict)
@@ -105,17 +117,19 @@ def test_network_failure_raises_unavailable() -> None:
         provider(handler).generate_structured(request())
 
 
-def test_answer_that_breaks_the_schema_raises_invalid_output() -> None:
+def test_an_item_that_breaks_the_schema_is_dropped_and_reported() -> None:
     def handler(_req: httpx.Request) -> httpx.Response:
-        return httpx.Response(200, json=ok_body('{"items": [{"name": "apple"}]}'))
+        return json_response(answer(['{"items": [{"name": "apple"}]}']))
 
-    with pytest.raises(LlmOutputInvalidError):
-        provider(handler).generate_structured(request())
+    result = provider(handler).generate_structured(request())
+    assert result.parsed.items == []
+    assert result.dropped
+    assert "dropped" in result.dropped[0]
 
 
 def test_answer_that_is_not_json_raises_invalid_output() -> None:
     def handler(_req: httpx.Request) -> httpx.Response:
-        return httpx.Response(200, json=ok_body("this is prose"))
+        return json_response(answer(["this is prose"]))
 
     with pytest.raises(LlmOutputInvalidError):
         provider(handler).generate_structured(request())
@@ -123,7 +137,7 @@ def test_answer_that_is_not_json_raises_invalid_output() -> None:
 
 def test_answer_without_candidates_raises_invalid_output() -> None:
     def handler(_req: httpx.Request) -> httpx.Response:
-        return httpx.Response(200, json={"candidates": []})
+        return json_response({"candidates": []})
 
     with pytest.raises(LlmOutputInvalidError):
         provider(handler).generate_structured(request())
@@ -134,10 +148,11 @@ def test_rate_limit_is_retried_after_the_advised_wait() -> None:
     waits: list[float] = []
 
     def handler(req: httpx.Request) -> httpx.Response:
+        del req
         calls.append(1)
         if len(calls) == 1:
             return httpx.Response(429, headers={"retry-after": "7"})
-        return httpx.Response(200, json=ok_body('{"items": []}'))
+        return json_response(answer(['{"items": []}']))
 
     response = provider(handler, waits).generate_structured(request())
     assert response.parsed == Answer(items=[])
@@ -150,6 +165,7 @@ def test_rate_limit_gives_up_after_bounded_retries_and_caps_the_wait() -> None:
     waits: list[float] = []
 
     def handler(req: httpx.Request) -> httpx.Response:
+        del req
         calls.append(1)
         return httpx.Response(429, headers={"retry-after": "9999"})
 
@@ -157,3 +173,55 @@ def test_rate_limit_gives_up_after_bounded_retries_and_caps_the_wait() -> None:
         provider(handler, waits).generate_structured(request())
     assert len(calls) == 3
     assert waits == [60.0, 60.0]
+
+
+def test_text_parts_of_one_answer_are_joined() -> None:
+    def handler(_req: httpx.Request) -> httpx.Response:
+        return json_response(answer(['{"items": [{"name": "app', 'le", "count": 2}]}']))
+
+    result = provider(handler).generate_structured(request())
+    assert result.parsed.items[0].name == "apple"
+    assert result.model_version == "model-x-001"
+
+
+def test_an_answer_without_a_finish_reason_is_unavailable() -> None:
+    def handler(_req: httpx.Request) -> httpx.Response:
+        return json_response(answer(['{"items": []}'], finish=None))
+
+    with pytest.raises(LlmUnavailableError) as exc:
+        provider(handler).generate_structured(request())
+    assert "finish reason" in str(exc.value)
+
+
+def test_a_rejected_answer_reports_the_finish_reason_and_token_counts() -> None:
+    def handler(_req: httpx.Request) -> httpx.Response:
+        return json_response(
+            answer(
+                ['{"items": [{"name": "app'],
+                finish="MAX_TOKENS",
+                usage={"candidatesTokenCount": 2048, "thoughtsTokenCount": 1900},
+            )
+        )
+
+    with pytest.raises(LlmOutputInvalidError) as exc:
+        provider(handler).generate_structured(request())
+    assert "finishReason=MAX_TOKENS" in str(exc.value)
+    assert "candidatesTokenCount=2048" in str(exc.value)
+    assert "thoughtsTokenCount=1900" in str(exc.value)
+
+
+def test_a_transient_overload_is_retried_before_giving_up() -> None:
+    calls: list[int] = []
+    waits: list[float] = []
+
+    def handler(req: httpx.Request) -> httpx.Response:
+        del req
+        calls.append(1)
+        if len(calls) == 1:
+            return httpx.Response(503)
+        return json_response(answer(['{"items": []}']))
+
+    response = provider(handler, waits).generate_structured(request())
+    assert response.parsed == Answer(items=[])
+    assert len(calls) == 2
+    assert waits == [DEFAULT_RETRY_SECONDS]

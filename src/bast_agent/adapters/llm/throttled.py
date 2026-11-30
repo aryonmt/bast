@@ -8,10 +8,14 @@ A success resets that backoff.
 
 from __future__ import annotations
 
+import threading
 import time
-from typing import TYPE_CHECKING
+from collections import deque
+from dataclasses import dataclass, field
+from datetime import UTC, date, datetime
+from typing import TYPE_CHECKING, Any
 
-from bast_agent.ports.llm_provider import LlmError
+from bast_agent.ports.llm_provider import LlmError, LlmUnavailableError
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -20,7 +24,7 @@ if TYPE_CHECKING:
 
     from bast_agent.ports.llm_provider import LlmProvider, LlmRequest, LlmResponse
 
-MIN_INTERVAL_SECONDS = 2.0
+MIN_INTERVAL_SECONDS = 3.0
 FAILURE_BASE_SECONDS = 2.0
 FAILURE_FACTOR = 1.5
 MAX_FAILURE_WAIT_SECONDS = 60.0
@@ -32,26 +36,120 @@ def failure_wait_seconds(consecutive_failures: int) -> float:
     return min(wait, MAX_FAILURE_WAIT_SECONDS)
 
 
-class RotatingProvider:
-    """Sends each call to the next provider in turn (one provider per API key)."""
+MIN_KEY_INTERVAL_SECONDS = 6.0  # 10 requests per minute per key
+DAILY_REQUEST_LIMIT = 500  # requests per key per UTC day
+TOKENS_PER_MINUTE_LIMIT = 250_000  # per key
+TOKEN_BUDGET_FRACTION = 0.9  # keep a margin under the per-minute token limit
+OUTPUT_TOKEN_ALLOWANCE = 2_048
+CHARS_PER_TOKEN = 2.0  # conservative for Persian text
+_MINUTE = 60.0
 
-    def __init__(self, providers: list[LlmProvider]) -> None:
-        """Keep the providers in order; at least one is required."""
+
+def estimate_tokens(request: LlmRequest[Any]) -> int:
+    """Upper estimate of the tokens one request uses: its prompts plus the answer allowance."""
+    chars = len(request.system_prompt) + len(request.user_prompt)
+    return int(chars / CHARS_PER_TOKEN) + OUTPUT_TOKEN_ALLOWANCE
+
+
+@dataclass
+class _KeyState:
+    provider: LlmProvider
+    next_start: float = 0.0
+    day: date | None = None
+    day_count: int = 0
+    token_log: deque[tuple[float, int]] = field(default_factory=deque)
+
+
+class KeyPool:
+    """Sends each call to one of several API keys, honouring each key's own limits.
+
+    Per key: at least ``MIN_KEY_INTERVAL_SECONDS`` between requests (15 per minute), at most
+    ``DAILY_REQUEST_LIMIT`` requests per UTC day, and at most ``TOKENS_PER_MINUTE_LIMIT`` (with a
+    margin) estimated tokens in any minute. Among keys that can go now, the pool takes the one that
+    is free soonest, with ties going to the key after the one used last, so keys still alternate.
+    """
+
+    def __init__(
+        self,
+        providers: list[LlmProvider],
+        *,
+        clock: Callable[[], float] = time.monotonic,
+        sleep: Callable[[float], None] = time.sleep,
+        utc_day: Callable[[], date] = lambda: datetime.now(UTC).date(),
+    ) -> None:
+        """Keep one state per key; at least one key is required."""
         if not providers:
-            msg = "RotatingProvider needs at least one provider"
+            msg = "KeyPool needs at least one key"
             raise ValueError(msg)
-        self._providers = list(providers)
-        self._next = 0
+        self._keys = [_KeyState(provider=provider) for provider in providers]
+        self._clock = clock
+        self._sleep = sleep
+        self._utc_day = utc_day
+        self._last = len(self._keys) - 1
+        self._lock = threading.Lock()
 
     def generate_structured[T: BaseModel](self, request: LlmRequest[T]) -> LlmResponse[T]:
-        """Answer with the next provider in turn."""
-        provider = self._providers[self._next % len(self._providers)]
-        self._next += 1
-        return provider.generate_structured(request)
+        """Reserve a start on the best key, wait for it, then call that key."""
+        tokens = estimate_tokens(request)
+        with self._lock:
+            key, start = self._reserve(tokens)
+        wait = start - self._clock()
+        if wait > 0:
+            self._sleep(wait)
+        return key.provider.generate_structured(request)
+
+    def _reserve(self, tokens: int) -> tuple[_KeyState, float]:
+        today = self._utc_day()
+        now = self._clock()
+        best: tuple[float, int, _KeyState] | None = None
+        for offset in range(1, len(self._keys) + 1):
+            index = (self._last + offset) % len(self._keys)
+            key = self._keys[index]
+            if key.day != today:
+                key.day, key.day_count = today, 0
+            if key.day_count >= DAILY_REQUEST_LIMIT:
+                continue
+            start = self._earliest_start(key, now, tokens)
+            if best is None or start < best[0]:
+                best = (start, index, key)
+        if best is None:
+            msg = "every Gemini key has reached its daily request limit"
+            raise LlmUnavailableError(msg)
+        start, index, key = best
+        self._last = index
+        key.next_start = start + MIN_KEY_INTERVAL_SECONDS
+        key.day_count += 1
+        key.token_log.append((start, tokens))
+        return key, start
+
+    def _earliest_start(self, key: _KeyState, now: float, tokens: int) -> float:
+        start = max(now, key.next_start)
+        budget = TOKENS_PER_MINUTE_LIMIT * TOKEN_BUDGET_FRACTION
+        while key.token_log and key.token_log[0][0] <= start - _MINUTE:
+            key.token_log.popleft()
+        used = sum(amount for when, amount in key.token_log if when > start - _MINUTE)
+        if used + tokens <= budget:
+            return start
+        # Wait until enough of the minute's tokens have left the window.
+        remaining = used
+        for when, amount in key.token_log:
+            if when <= start - _MINUTE:
+                continue
+            remaining -= amount
+            start = max(start, when + _MINUTE)
+            if remaining + tokens <= budget:
+                break
+        return start
 
 
 class ThrottledProvider:
-    """Spaces the requests of one provider and backs off after failures."""
+    """Spaces the requests of one provider and backs off after failures; safe across threads.
+
+    Each request reserves its start time under a lock. The next reservation is at least
+    ``MIN_INTERVAL_SECONDS`` after this start; after a failure it is at least the failure wait
+    after the failure. Requests sent from several threads therefore start one after another, with
+    the spacing kept, and the waiting happens outside the lock.
+    """
 
     def __init__(
         self,
@@ -64,26 +162,28 @@ class ThrottledProvider:
         self._inner = inner
         self._clock = clock
         self._sleep = sleep
-        self._not_before = 0.0
+        self._lock = threading.Lock()
+        self._next_start = 0.0
         self._failures = 0
 
     def generate_structured[T: BaseModel](self, request: LlmRequest[T]) -> LlmResponse[T]:
-        """Wait until the next request is allowed, then call the inner provider."""
-        wait = self._not_before - self._clock()
+        """Reserve the next start, wait for it, then call the inner provider."""
+        with self._lock:
+            start = max(self._clock(), self._next_start)
+            self._next_start = start + MIN_INTERVAL_SECONDS
+        wait = start - self._clock()
         if wait > 0:
             self._sleep(wait)
-        started = self._clock()
-        succeeded = False
         try:
             response = self._inner.generate_structured(request)
-            succeeded = True
         except LlmError:
-            self._failures += 1
+            with self._lock:
+                self._failures += 1
+                failures = self._failures
+                self._next_start = max(
+                    self._next_start, self._clock() + failure_wait_seconds(failures)
+                )
             raise
-        finally:
-            # Every exit path (also unexpected exceptions) keeps the minimum spacing.
-            if succeeded:
-                self._failures = 0
-            wait = 0.0 if succeeded or self._failures == 0 else failure_wait_seconds(self._failures)
-            self._not_before = max(started + MIN_INTERVAL_SECONDS, self._clock() + wait)
+        with self._lock:
+            self._failures = 0
         return response

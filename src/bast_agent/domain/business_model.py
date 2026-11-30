@@ -6,7 +6,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from bast_agent.domain.cards import RuleCard  # noqa: TC001 - pydantic resolves field types at runtime
+from bast_agent.domain.cards import NumericLimitCard, RuleCard
 
 Disposition = Literal[
     "has_rules",
@@ -70,7 +70,7 @@ class BusinessField(_StrictModel):
     name: str
     aliases: list[str] = Field(default_factory=list)
     description: str
-    source_blocks: list[str] = Field(default_factory=list)
+    source_blocks: list[str] = Field(min_length=1)
 
 
 class PrincipleStatement(_StrictModel):
@@ -148,6 +148,45 @@ class SectionExtractionPayload(_StrictModel):
     explicit_principles: list[ExplicitPrinciple] = Field(default_factory=list)
     block_coverage: list[BlockCoverage] = Field(default_factory=list)
     unresolved_items: list[UnresolvedItem] = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def _validate_payload_invariants(self) -> SectionExtractionPayload:
+        linked_blocks = {b for card in self.cards for b in card.source_blocks} | {
+            b for principle in self.explicit_principles for b in principle.source_blocks
+        }
+        orphan_supporting = [
+            cov.block_id
+            for cov in self.block_coverage
+            if cov.disposition == "supporting_only" and cov.block_id not in linked_blocks
+        ]
+        # A supporting block that no card or principle cites has nothing to support: it is
+        # context. Demoting it keeps the rest of the answer instead of rejecting the whole section.
+        # A note is recorded only when the block may carry a rule; plain context needs none.
+        for cov in self.block_coverage:
+            if cov.block_id in orphan_supporting:
+                cov.disposition = "context_only"
+                cov.rule_refs = []
+                if cov.semantic_review in {"security_relevant", "uncertain"}:
+                    self.unresolved_items.append(
+                        UnresolvedItem(
+                            block_ids=[cov.block_id],
+                            section_id=None,
+                            reason_code="INSUFFICIENT_CONTEXT",
+                            reason="Marked supporting but cited by no rule; kept as context.",
+                        )
+                    )
+
+        limit_ids = {c.local_id for c in self.cards if isinstance(c, NumericLimitCard)}
+        for card in self.cards:
+            if isinstance(card, NumericLimitCard):
+                bad = [ref for ref in card.applies_to_rule_refs if ref in limit_ids]
+                if bad:
+                    msg = (
+                        f"numeric_limit {card.local_id} applies_to_rule_refs must not reference "
+                        f"another numeric_limit: {bad}"
+                    )
+                    raise ValueError(msg)
+        return self
 
 
 class BusinessModel(_StrictModel):

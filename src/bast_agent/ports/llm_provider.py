@@ -16,6 +16,10 @@ class LlmUnavailableError(LlmError):
     """Raised when the LLM service cannot be reached, times out, or rejects auth."""
 
 
+class LlmFailureLimitError(LlmError):
+    """Raised when a stage stops because too many model attempts failed in a row of the run."""
+
+
 class LlmOutputInvalidError(LlmError):
     """Raised when the model returns output that fails JSON or Pydantic validation.
 
@@ -58,6 +62,7 @@ class LlmResponse[T: BaseModel]:
     model_version: str
     duration_ms: int
     attempts: int = 1
+    dropped: tuple[str, ...] = ()
 
 
 class LlmProvider(Protocol):

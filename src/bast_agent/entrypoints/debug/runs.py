@@ -22,6 +22,7 @@ if TYPE_CHECKING:
 
 _ALL = "all"
 _STATUS_FILE = "status.json"
+_TRACE_FILE = "trace.jsonl"
 
 
 class StageRunner(Protocol):
@@ -104,6 +105,36 @@ class _RunStarter:
         path.write_text(json.dumps(status, ensure_ascii=False), encoding="utf-8")
         return "aborted"
 
+    def _record_startup_failure(self, run_id: str, exc: Exception) -> None:
+        """Write an ERROR status and trace entry when setup fails before the pipeline starts."""
+        run_dir = self._runs_root / run_id
+        status_path = run_dir / _STATUS_FILE
+        if status_path.exists():
+            return
+        run_dir.mkdir(parents=True, exist_ok=True)
+        now = datetime.now(UTC).isoformat()
+        error_code = type(exc).__name__
+        status: dict[str, Any] = {
+            "run_id": run_id,
+            "state": "ERROR",
+            "stage": None,
+            "started_at": now,
+            "finished_at": now,
+            "stage_outcomes": {},
+            "error_code": error_code,
+        }
+        status_path.write_text(json.dumps(status, ensure_ascii=False, indent=2), encoding="utf-8")
+        event = {
+            "ts": now,
+            "run_id": run_id,
+            "event": "run.startup_error",
+            "stage": None,
+            "data": {"error_type": error_code, "message": str(exc)[:300]},
+        }
+        (run_dir / _TRACE_FILE).write_text(
+            json.dumps(event, ensure_ascii=False) + "\n", encoding="utf-8"
+        )
+
     def _work(  # noqa: PLR0917 - one thread's inputs, all needed
         self,
         request: RunRequest,
@@ -117,6 +148,8 @@ class _RunStarter:
             self._factory(inputs).run(
                 request, run_id=run_id, only_stage=only, is_cancelled=cancel.is_set
             )
+        except Exception as exc:  # noqa: BLE001 - surface any setup failure in the run folder
+            self._record_startup_failure(run_id, exc)
         finally:
             with self._lock:
                 self._active_id = None

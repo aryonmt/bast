@@ -68,6 +68,7 @@ def render_model_report_fa(model: BusinessModel, extraction_errors: list[str]) -
         f"| بندهای زمینهای | {dispositions['context_only']} |",
         f"| بندهای غیرامنیتی (در انتظار بازبینی مرحلهی ۴) | {dispositions['non_security']} |",
         f"| بندهای حلنشده | {dispositions['unresolved']} |",
+        f"| موارد حلنشده (یادداشتها) | {len(model.unresolved_items)} |",
         f"| خطاهای استخراج و اعتبارسنجی | {len(extraction_errors)} |",
         "",
         "## تفکیک کارتها بر اساس نوع",

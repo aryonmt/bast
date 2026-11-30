@@ -36,9 +36,12 @@ from bast_agent.domain.cards import (
 )
 from bast_agent.domain.request import DocumentInput, RunRequest
 from bast_agent.domain.run import ArtifactRef
-from bast_agent.modules.doc_analysis.s02_extract import ExtractLimits, ExtractStage
+from bast_agent.modules.doc_analysis.extract_limits import ExtractLimits
+from bast_agent.modules.doc_analysis.pass1 import PASS1_WORKERS
+from bast_agent.modules.doc_analysis.s02_extract import ExtractStage
 from bast_agent.modules.stage import RunCancelled, StageContext
 from bast_agent.ports.llm_provider import (
+    LlmFailureLimitError,
     LlmOutputInvalidError,
     LlmRequest,
     LlmResponse,
@@ -85,6 +88,16 @@ class _FakeLlmProvider:
 
     def generate_structured(self, request: LlmRequest[T]) -> LlmResponse[T]:
         self.calls.append(request)
+        if request.response_schema.__name__ == "ConsolidationPatch":
+            # Pass 2 asks for a patch; the scripted answers are section outputs only.
+            parsed = request.response_schema()
+            return LlmResponse(
+                parsed=parsed,
+                raw_text="{}",
+                model="fake-model-a",
+                model_version="2026-11",
+                duration_ms=0,
+            )
         nxt = self._responses.pop(0)
         if isinstance(nxt, Exception):
             raise nxt
@@ -399,7 +412,8 @@ def test_extract_stage_runs_two_passes_and_writes_artifacts() -> None:
 
     assert result.stage == "s02_extract"
     assert set(result.artifact_paths()) == {"model.raw.json", "model.json", "model_report.md"}
-    assert len(llm.calls) == 4
+    # Two passes, one patch, three vocabulary calls (entity, field, role), one card-link call.
+    assert len(llm.calls) == 8
     model_raw = store.read_text("r17", "model.json")
     assert "SECRET_TOKEN_123" not in model_raw
     parsed = BusinessModel.model_validate_json(model_raw)
@@ -447,7 +461,9 @@ def test_extract_stage_marks_failed_section_as_unresolved_not_pass() -> None:
             LlmOutputInvalidError("consolidation failed retry"),
         ]
     )
-    stage = ExtractStage(llm=llm, limits=ExtractLimits(max_retries=1), redact=_redact_secret)
+    stage = ExtractStage(
+        llm=llm, limits=ExtractLimits(max_retries=1, max_failed_attempts=100), redact=_redact_secret
+    )
     ctx = StageContext(run_id="r17", store=store)
 
     stage.run(request=_UNUSED_REQUEST, ctx=ctx)
@@ -460,6 +476,19 @@ def test_extract_stage_marks_failed_section_as_unresolved_not_pass() -> None:
 
 
 @pytest.mark.integration
+def test_stage_two_stops_after_three_failed_attempts_of_any_kind() -> None:
+    """Three failed model calls stop the run; retries do not get a larger budget."""
+    store = _MemoryRunStore()
+    store.write_json("r17", "blocks.json", _sample_blocks())
+    llm = _AlwaysFails(LlmUnavailableError("gateway answered HTTP 503"))
+    limits = ExtractLimits(max_retries=5, unavailable_retries=5)
+    stage = ExtractStage(llm=llm, limits=limits, redact=_redact_secret)
+
+    with pytest.raises(LlmFailureLimitError, match="3"):
+        stage.run(request=_UNUSED_REQUEST, ctx=StageContext(run_id="r17", store=store))
+    assert 3 <= llm.calls <= 3 + PASS1_WORKERS
+
+
 def test_extract_stage_raises_when_llm_completely_unavailable() -> None:
     """If every Pass 1 batch fails because the LLM is unavailable, the stage fails explicitly."""
     store = _MemoryRunStore()
@@ -476,7 +505,7 @@ def test_extract_stage_raises_when_llm_completely_unavailable() -> None:
     stage = ExtractStage(llm=llm, limits=limits, redact=_redact_secret)
     ctx = StageContext(run_id="r17", store=store)
 
-    with pytest.raises(LlmUnavailableError):
+    with pytest.raises(LlmFailureLimitError):
         stage.run(request=_UNUSED_REQUEST, ctx=ctx)
 
 
@@ -500,14 +529,13 @@ def test_invalid_answers_keep_the_raw_text_and_are_retried_three_times() -> None
     llm = _AlwaysFails(LlmOutputInvalidError("not json", raw_text="NOT JSON AT ALL"))
     stage = ExtractStage(llm=llm, limits=ExtractLimits(max_retries=2), redact=_redact_secret)
 
-    stage.run(request=_UNUSED_REQUEST, ctx=StageContext(run_id="r17", store=store))
+    with pytest.raises(LlmFailureLimitError):
+        stage.run(request=_UNUSED_REQUEST, ctx=StageContext(run_id="r17", store=store))
 
-    raw = json.loads(store.read_text("r17", "model.raw.json"))
-    first = raw["calls"][0]
-    assert first["outcome"] == "invalid_output"
-    assert first["attempts"] == 3
-    assert first["raw_output"] == "NOT JSON AT ALL"
-    assert llm.calls == 3 * len(raw["calls"])
+    progress = json.loads(store.read_text("r17", "llm_progress.json"))["calls"]
+    assert 3 <= llm.calls <= 3 + PASS1_WORKERS
+    assert [c["state"] for c in progress] == ["invalid", "invalid", "invalid"]
+    assert progress[0]["raw_output"] == "NOT JSON AT ALL"
 
 
 @pytest.mark.integration
@@ -519,15 +547,13 @@ def test_timeouts_are_retried_then_the_stage_fails_with_live_progress_kept() -> 
         llm=llm, limits=ExtractLimits(unavailable_retries=2), redact=_redact_secret
     )
 
-    with pytest.raises(LlmUnavailableError):
+    with pytest.raises(LlmFailureLimitError):
         stage.run(request=_UNUSED_REQUEST, ctx=StageContext(run_id="r17", store=store))
 
-    assert llm.calls >= 3
-    assert llm.calls % 3 == 0
+    assert 3 <= llm.calls <= 3 + PASS1_WORKERS
     progress = json.loads(store.read_text("r17", "llm_progress.json"))["calls"]
-    assert len(progress) == llm.calls
     assert {c["state"] for c in progress} == {"unavailable"}
-    assert [c["attempt"] for c in progress[:3]] == [1, 2, 3]
+    assert [c["attempt"] for c in progress] == [1, 2, 3]
 
 
 @pytest.mark.integration
@@ -541,3 +567,31 @@ def test_stage_two_stops_before_the_next_model_call_when_cancelled() -> None:
     with pytest.raises(RunCancelled):
         stage.run(request=_UNUSED_REQUEST, ctx=ctx)
     assert llm.calls == 0
+
+
+@pytest.mark.integration
+def test_failed_calls_record_the_configured_model_name() -> None:
+    store = _MemoryRunStore()
+    store.write_json("r17", "blocks.json", _sample_blocks())
+    llm = _AlwaysFails(LlmOutputInvalidError("bad", raw_text="x"))
+    limits = ExtractLimits(max_retries=0, max_failed_attempts=10**6)
+    stage = ExtractStage(llm=llm, limits=limits, redact=_redact_secret, model_name="gemini-test")
+
+    stage.run(request=_UNUSED_REQUEST, ctx=StageContext(run_id="r17", store=store))
+
+    raw = json.loads(store.read_text("r17", "model.raw.json"))
+    assert raw["calls"][0]["model"] == "gemini-test"
+
+
+@pytest.mark.integration
+def test_a_stopped_stage_keeps_a_partial_raw_log() -> None:
+    store = _MemoryRunStore()
+    store.write_json("r17", "blocks.json", _sample_blocks())
+    llm = _AlwaysFails(LlmUnavailableError("gateway answered HTTP 503"))
+    stage = ExtractStage(llm=llm, limits=ExtractLimits(), redact=_redact_secret)
+
+    with pytest.raises(LlmFailureLimitError):
+        stage.run(request=_UNUSED_REQUEST, ctx=StageContext(run_id="r17", store=store))
+
+    partial = json.loads(store.read_text("r17", "model.raw.partial.json"))
+    assert "calls" in partial

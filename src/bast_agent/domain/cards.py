@@ -4,40 +4,25 @@ All references inside cards use temporary ``local_id`` identifiers (``role_XX``,
 ``field_XX``, ``rule_XX``) rather than raw text names or API identifiers.
 """
 
+# ruff: noqa: TC001 - pydantic resolves these field annotations at runtime, so they stay imported
 from __future__ import annotations
 
-from typing import Annotated, Literal
+from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-CardRepresentation = Literal["structured", "text_only"]
-SourceRelation = Literal["primary", "condition", "exception", "definition", "supporting"]
-RestrictionAxis = Literal[
-    "actor_allowlist",
-    "actor_capability_allowlist",
-    "resource_scope",
-    "condition_scope",
-]
-RuleEffect = Literal["allow", "deny"]
-DataScopeKind = Literal[
-    "owned_by_actor",
-    "assigned_to_actor",
-    "organization_scope",
-    "all",
-    "explicit_condition",
-    "unknown",
-]
-FieldMode = Literal["all", "allowlist", "denylist", "unknown"]
-NumericTargetKind = Literal["resource_field", "execution_count"]
-NumericOperator = Literal["eq", "neq", "lt", "lte", "gt", "gte"]
-NumericAggregation = Literal[
-    "per_request",
-    "per_resource",
-    "per_actor",
-    "per_period",
-    "aggregate",
-    "unknown",
-]
+from bast_agent.domain.card_hoist import hoist_role_conditions
+from bast_agent.domain.card_literals import (
+    CardRepresentation,
+    DataScopeKind,
+    FieldMode,
+    NumericAggregation,
+    NumericOperator,
+    NumericTargetKind,
+    RestrictionAxis,
+    RuleEffect,
+    SourceRelation,
+)
 
 
 class _StrictModel(BaseModel):
@@ -117,6 +102,13 @@ class FieldScope(_StrictModel):
     mode: FieldMode
     field_refs: list[str] = Field(default_factory=list)
 
+    @model_validator(mode="after")
+    def _validate_field_refs(self) -> FieldScope:
+        if self.mode in {"allowlist", "denylist"} and not self.field_refs:
+            msg = f"FieldScope mode={self.mode} requires at least one field_ref"
+            raise ValueError(msg)
+        return self
+
 
 class OwnerRelation(_StrictModel):
     """Ownership link between an entity and its owner."""
@@ -135,6 +127,9 @@ class NumericTarget(_StrictModel):
 
     @model_validator(mode="after")
     def _validate_target_invariants(self) -> NumericTarget:
+        if self.kind == "resource_field" and not self.field_ref:
+            msg = "resource_field numeric limits require a non-null field_ref"
+            raise ValueError(msg)
         if self.kind == "execution_count":
             if self.field_ref is not None:
                 msg = "execution_count numeric limits must have field_ref=None"
@@ -186,6 +181,23 @@ class RolePermissionCard(_BaseCard):
     restrictions: list[Restriction] = Field(default_factory=list)
     conditions: ConditionGroup = Field(default_factory=ConditionGroup)
 
+    @model_validator(mode="before")
+    @classmethod
+    def _hoist_role_conditions(cls, data: Any) -> Any:  # noqa: ANN401 - raw JSON before validation
+        """Move roles stated as a condition into ``actor_roles`` before validation."""
+        return hoist_role_conditions(data)
+
+    @model_validator(mode="after")
+    def _validate_structured_fields(self) -> RolePermissionCard:
+        if self.representation == "structured":
+            if not self.actor_roles:
+                msg = "structured role_permission requires non-empty actor_roles"
+                raise ValueError(msg)
+            if not self.business_actions:
+                msg = "structured role_permission requires non-empty business_actions"
+                raise ValueError(msg)
+        return self
+
 
 class DataScopePermissionCard(_BaseCard):
     """Data-scope access control card."""
@@ -197,6 +209,13 @@ class DataScopePermissionCard(_BaseCard):
     effect: RuleEffect
     scope: DataScope
     fields: FieldScope = Field(default_factory=lambda: FieldScope(mode="all"))
+
+    @model_validator(mode="after")
+    def _validate_structured_fields(self) -> DataScopePermissionCard:
+        if self.representation == "structured" and (not self.actor_roles or not self.actions):
+            msg = "structured data_scope_permission requires non-empty actor_roles and actions"
+            raise ValueError(msg)
+        return self
 
 
 class OwnershipCard(_BaseCard):
@@ -227,6 +246,17 @@ class OperationConstraintCard(_BaseCard):
     business_action: BusinessAction | None = None
     conditions: ConditionGroup = Field(default_factory=ConditionGroup)
     applies_to_rule_refs: list[str] = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def _validate_structured_fields(self) -> OperationConstraintCard:
+        if self.representation == "structured":
+            if not self.conditions.items:
+                msg = "structured operation_constraint requires at least one condition item"
+                raise ValueError(msg)
+            if self.business_action is None and not self.applies_to_rule_refs:
+                msg = "operation_constraint needs business_action or applies_to_rule_refs"
+                raise ValueError(msg)
+        return self
 
 
 class NumericLimitCard(_BaseCard):

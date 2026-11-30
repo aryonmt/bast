@@ -2,12 +2,16 @@
 
 from __future__ import annotations
 
+from datetime import date
+
 import pytest
 from pydantic import BaseModel
 
+from bast_agent.adapters.llm import throttled
 from bast_agent.adapters.llm.throttled import (
     MIN_INTERVAL_SECONDS,
-    RotatingProvider,
+    MIN_KEY_INTERVAL_SECONDS,
+    KeyPool,
     ThrottledProvider,
     failure_wait_seconds,
 )
@@ -74,12 +78,58 @@ def test_keys_are_used_alternately() -> None:
     clock = _Clock()
     first = _Scripted("key-1", [True] * 4, clock)
     second = _Scripted("key-2", [True] * 4, clock)
-    provider = RotatingProvider([first, second])
+    pool = KeyPool([first, second], clock=clock.monotonic, sleep=clock.sleep, utc_day=_day)
 
     for _ in range(4):
-        provider.generate_structured(_request())
+        pool.generate_structured(_request())
 
     assert (first.calls, second.calls) == (2, 2)
+
+
+def _day() -> date:
+    return date(2026, 11, 30)
+
+
+def test_one_key_waits_four_seconds_between_its_requests() -> None:
+    clock = _Clock()
+    only = _Scripted("key-1", [True, True], clock)
+    pool = KeyPool([only], clock=clock.monotonic, sleep=clock.sleep, utc_day=_day)
+
+    pool.generate_structured(_request())
+    pool.generate_structured(_request())
+
+    assert clock.sleeps == [MIN_KEY_INTERVAL_SECONDS]
+
+
+def test_daily_limit_per_key_is_enforced(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(throttled, "DAILY_REQUEST_LIMIT", 2)
+    clock = _Clock()
+    pool = KeyPool(
+        [_Scripted("key-1", [True] * 3, clock)],
+        clock=clock.monotonic,
+        sleep=clock.sleep,
+        utc_day=_day,
+    )
+    pool.generate_structured(_request())
+    pool.generate_structured(_request())
+    with pytest.raises(LlmUnavailableError, match="daily request limit"):
+        pool.generate_structured(_request())
+
+
+def test_token_window_makes_a_key_wait_for_a_free_minute(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(throttled, "TOKENS_PER_MINUTE_LIMIT", 5_000)
+    clock = _Clock()
+    pool = KeyPool(
+        [_Scripted("key-1", [True] * 3, clock)],
+        clock=clock.monotonic,
+        sleep=clock.sleep,
+        utc_day=_day,
+    )
+    for _ in range(3):
+        pool.generate_structured(_request())
+
+    # Two requests fit in one minute's token budget; the third must wait for the first to expire.
+    assert clock.now >= 60.0
 
 
 def test_requests_are_at_least_two_seconds_apart() -> None:
@@ -115,7 +165,7 @@ def test_failures_wait_two_then_three_then_four_and_a_half_seconds() -> None:
             provider.generate_structured(_request())
     provider.generate_structured(_request())
 
-    assert clock.sleeps == [2.0, 3.0, 4.5]
+    assert clock.sleeps == [max(2.0, MIN_INTERVAL_SECONDS), 3.0, 4.5]
 
 
 def test_a_success_resets_the_failure_backoff() -> None:
@@ -129,7 +179,7 @@ def test_a_success_resets_the_failure_backoff() -> None:
         provider.generate_structured(_request())
     provider.generate_structured(_request())
 
-    assert clock.sleeps == [2.0, 2.0, 2.0]
+    assert clock.sleeps == [MIN_INTERVAL_SECONDS] * 3
 
 
 def test_failure_wait_is_capped() -> None:

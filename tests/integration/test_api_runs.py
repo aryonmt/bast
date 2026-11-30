@@ -59,7 +59,10 @@ class _FakeLlm:
                 )
             ]
         )
-        parsed = request.response_schema.model_validate(payload.model_dump())
+        if request.response_schema.__name__ == "ConsolidationPatch":
+            parsed = request.response_schema()
+        else:
+            parsed = request.response_schema.model_validate(payload.model_dump())
         return LlmResponse(
             parsed=parsed,
             raw_text=parsed.model_dump_json(),
