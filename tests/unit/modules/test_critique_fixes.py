@@ -4,7 +4,7 @@ import pytest
 
 from bast_agent.domain.business_model import SectionExtractionPayload
 from bast_agent.modules.doc_analysis.consolidation import CardLink, ConsolidationPatch
-from bast_agent.modules.doc_analysis.finalize import prune_colliding_aliases
+from bast_agent.modules.doc_analysis.finalize import prune_colliding_aliases, strip_unknown_blocks
 from bast_agent.modules.doc_analysis.patch_apply import sanitize_patch
 
 pytestmark = pytest.mark.unit
@@ -97,8 +97,6 @@ def test_a_rule_without_an_entity_is_not_linked_to_a_limit() -> None:
 
 
 def test_an_unknown_block_id_is_dropped_and_the_role_is_kept() -> None:
-    from bast_agent.modules.doc_analysis.finalize import strip_unknown_blocks
-
     payload = SectionExtractionPayload.model_validate(
         {
             "business_roles": [
