@@ -76,6 +76,16 @@ def _check_data_scope(card: dict[str, Any], idx: ValidRefIndex) -> list[Structur
     scope = card.get("scope")
     if not isinstance(scope, dict) or scope.get("kind") not in VALID_DATA_SCOPE_KINDS:
         errs.append(make_error("INVALID_SCOPE", f"Invalid scope: {scope}", "scope"))
+    elif scope.get("kind") == "explicit_condition":
+        conditions = card.get("conditions")
+        if not isinstance(conditions, dict) or not conditions.get("items"):
+            errs.append(
+                make_error(
+                    "MISSING_CONDITIONS",
+                    "explicit_condition scope needs at least one condition",
+                    "conditions",
+                )
+            )
     errs.extend(_check_fields_scope(card.get("fields", {"mode": "all"}), res, idx))
     return errs
 

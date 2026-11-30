@@ -204,7 +204,8 @@ def assign_card_stable_ids(cards: list[dict[str, Any]], lookup: NameLookup) -> N
     """Assign deterministic ``rule_key`` and ``rule_version`` to non-rejected cards in place."""
     base_keys: list[str | None] = []
     for card in cards:
-        if card.get("validation_status") in {"valid", "valid_text_only", "disabled_by_override"}:
+        # A disabled rule keeps no key or version: it must not claim an active rule's identity.
+        if card.get("validation_status") in {"valid", "valid_text_only"}:
             base_keys.append(compute_rule_key_base(card, lookup))
             card["rule_version"] = compute_rule_version(card, lookup)
         else:

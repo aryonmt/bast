@@ -46,14 +46,17 @@ def extract_override_entries(
 
 
 def _find_target_index(cards: list[dict[str, Any]], entry: dict[str, Any]) -> int | None:
+    """Return the one card the entry names; ``None`` if zero or several match, or they clash."""
     target_key = entry.get("target_rule_key")
     target_local = entry.get("target_local_id")
-    for idx, card in enumerate(cards):
-        if target_key and card.get("rule_key") == target_key:
-            return idx
-        if target_local and card.get("local_id") == target_local:
-            return idx
-    return None
+    by_key = {i for i, c in enumerate(cards) if target_key and c.get("rule_key") == target_key}
+    by_local = {
+        i for i, c in enumerate(cards) if target_local and c.get("local_id") == target_local
+    }
+    if target_key and target_local and by_key != by_local:
+        return None
+    matches = by_key if target_key else by_local
+    return next(iter(matches)) if len(matches) == 1 else None
 
 
 def _apply_replace(

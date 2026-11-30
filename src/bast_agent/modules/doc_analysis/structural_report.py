@@ -30,9 +30,11 @@ def _render_rejected_section(model: ValidatedBusinessModel) -> list[str]:
         for item in items:
             if item.get("validation_status") != "rejected":
                 continue
-            lid = item.get("local_id", "نامشخص")
-            blocks = ", ".join(str(b) for b in item.get("source_blocks", [])) or "ندارد"
-            err_codes = ", ".join(str(e.get("code", "")) for e in item.get("validation_errors", []))
+            lid = escape_md(str(item.get("local_id", "نامشخص")))
+            blocks = escape_md(", ".join(str(b) for b in item.get("source_blocks", []))) or "ندارد"
+            err_codes = escape_md(
+                ", ".join(str(e.get("code", "")) for e in item.get("validation_errors", []))
+            )
             rejected_items.append(f"- {label} `{lid}` (بندها: `{blocks}`): خطاها `{err_codes}`")
     if rejected_items:
         lines.extend(rejected_items)
@@ -48,9 +50,10 @@ def _render_overrides_section(model: ValidatedBusinessModel) -> list[str]:
         return lines
     for outcome in model.override_results:
         state = "اعمال شد" if outcome.applied else "رد شد"
-        target = f" روی `{outcome.target}`" if outcome.target else ""
-        key = f" -> `{outcome.result_rule_key}`" if outcome.result_rule_key else ""
-        errs = f" (خطا: `{', '.join(e.code for e in outcome.errors)}`)" if outcome.errors else ""
+        target = f" روی `{escape_md(outcome.target)}`" if outcome.target else ""
+        key = f" -> `{escape_md(outcome.result_rule_key)}`" if outcome.result_rule_key else ""
+        codes = escape_md(", ".join(e.code for e in outcome.errors))
+        errs = f" (خطا: `{codes}`)" if outcome.errors else ""
         lines.append(f"- ردیف {outcome.index + 1} (`{outcome.action}`{target}): {state}{key}{errs}")
     return lines
 
@@ -77,7 +80,7 @@ def _count_card_types(cards: list[dict[str, Any]]) -> list[str]:
     counts = Counter(str(c.get("type", "unknown")) for c in cards)
     if not counts:
         return ["- هیچ کارت قاعده‌ای ثبت نشده است."]
-    return [f"- نوع `{ctype}`: {cnt} کارت" for ctype, cnt in sorted(counts.items())]
+    return [f"- نوع `{escape_md(ctype)}`: {cnt} کارت" for ctype, cnt in sorted(counts.items())]
 
 
 def render_structural_report_fa(model: ValidatedBusinessModel) -> str:
