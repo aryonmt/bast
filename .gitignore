@@ -19,12 +19,14 @@ dist/
 .coverage
 .coverage.*
 htmlcov/
-# Coverage reports stay ignored; selected stage reports are kept.
+# Generated coverage is ignored; the two stage report sets stay in Git.
 reports/*
 !reports/README.md
 !reports/stage1-stage2-overview.html
 !reports/stage1/
+!reports/stage1/**
 !reports/stage2/
+!reports/stage2/**
 reports/.local/
 reports/repository-cleanup-report.md
 coverage.xml
