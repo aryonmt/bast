@@ -2,6 +2,7 @@
 
 Commands::
 
+    bast                                             start the local debug console
     bast run-demo [--document FILE] [--runs-root DIR]   run the pipeline on a document
     bast console [--host HOST] [--port PORT]            serve the debug console on localhost
 
@@ -21,6 +22,7 @@ from bast_agent.domain.request import DocumentInput, RunRequest
 from bast_agent.domain.run import RunState
 from bast_agent.entrypoints.bootstrap import Runtime, build_runner, build_runtime
 from bast_agent.entrypoints.debug.app import create_debug_app
+from bast_agent.entrypoints.debug.test_systems import TargetSystemManager
 from bast_agent.entrypoints.demo_document import DEMO_DOCUMENT
 from bast_agent.entrypoints.settings import Settings, environment_snapshot
 from bast_agent.kernel.errors import BastError, DocumentInvalidEncodingError
@@ -85,7 +87,10 @@ def main(
         The process exit code.
     """
     _use_utf8_streams()
-    args = build_parser().parse_args(argv)
+    raw_args = list(sys.argv[1:] if argv is None else argv)
+    if not raw_args:
+        raw_args.append("console")
+    args = build_parser().parse_args(raw_args)
     settings = Settings(runs_root=args.runs_root) if args.runs_root else Settings()
     if args.command == "console":
         return _serve_console(settings, args.host, args.port)
@@ -96,13 +101,19 @@ def main(
 def _serve_console(settings: Settings, host: str, port: int) -> int:
     """Serve the debug console until interrupted; the page carries its own console token."""
     print(f"debug console: http://{host}:{port}/ (Ctrl+C to stop)")
-    app = create_debug_app(
-        settings.runs_root,
-        target_allowlist=settings.target_allowlist,
-        env=environment_snapshot(),
-        token_env_prefix=settings.target_token_env_prefix,
-    )
-    uvicorn.run(app, host=host, port=port)
+    env = environment_snapshot()
+    systems = TargetSystemManager(env)
+    try:
+        app = create_debug_app(
+            settings.runs_root,
+            target_allowlist=settings.target_allowlist,
+            env=env,
+            token_env_prefix=settings.target_token_env_prefix,
+            target_systems=systems,
+        )
+        uvicorn.run(app, host=host, port=port)
+    finally:
+        systems.stop_all()
     return EXIT_OK
 
 

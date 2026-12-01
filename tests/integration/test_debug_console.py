@@ -16,6 +16,8 @@ import pytest
 from bast_agent.domain.request import RunRequest
 from bast_agent.domain.run import RunState, RunStatus
 from bast_agent.entrypoints.debug.app import create_debug_app
+from bast_agent.entrypoints.debug.runs import _RunStarter
+from bast_agent.entrypoints.debug.test_systems import TargetSystemNotFoundError
 from bast_agent.ports.target_probe import ProbeResponse
 
 pytestmark = pytest.mark.integration
@@ -44,7 +46,10 @@ def _token_header(token: str = TEST_TOKEN) -> tuple[bytes, bytes]:
 
 
 def get(
-    runs_root: Path, path: str, headers: list[tuple[bytes, bytes]] | None = None
+    runs_root: Path,
+    path: str,
+    headers: list[tuple[bytes, bytes]] | None = None,
+    **app_kwargs: Any,
 ) -> tuple[int, str, bytes]:
     """Send one GET request and return ``(status, content_type, body)``."""
     scope: dict[str, Any] = {
@@ -68,7 +73,7 @@ def get(
     async def send(message: MutableMapping[str, Any]) -> None:
         messages.append(dict(message))
 
-    _drive(create_debug_app(runs_root, token=TEST_TOKEN)(scope, receive, send))
+    _drive(create_debug_app(runs_root, token=TEST_TOKEN, **app_kwargs)(scope, receive, send))
     start = messages[0]
     content_type = next(
         (v.decode() for k, v in start.get("headers", []) if k == b"content-type"), ""
@@ -126,6 +131,99 @@ def test_root_serves_the_html_console(runs_root: Path) -> None:
     assert status == 200
     assert content_type.startswith("text/html")
     assert b"<html" in body.lower()
+
+
+class _FakeTargetSystems:
+    def __init__(self) -> None:
+        self.started: list[str] = []
+        self.stopped: list[str] = []
+
+    def list(self) -> list[dict[str, str]]:
+        return [{"id": "bank-loans", "name": "تسهیلات بانکی", "state": "stopped"}]
+
+    def start(self, system_id: str) -> dict[str, str]:
+        if system_id != "bank-loans":
+            raise TargetSystemNotFoundError
+        self.started.append(system_id)
+        return {"id": system_id, "state": "running"}
+
+    def stop(self, system_id: str) -> dict[str, str]:
+        if system_id != "bank-loans":
+            raise TargetSystemNotFoundError
+        self.stopped.append(system_id)
+        return {"id": system_id, "state": "stopped"}
+
+
+def test_target_system_list_hides_the_base_url_and_shows_controls(runs_root: Path) -> None:
+    systems = _FakeTargetSystems()
+
+    status, _, body = get(runs_root, "/api/targets", target_systems=systems)
+    _, _, page = get(runs_root, "/")
+
+    assert status == 200
+    assert json.loads(body) == [{"id": "bank-loans", "name": "تسهیلات بانکی", "state": "stopped"}]
+    assert b"baseUrl" not in page
+    assert b"targetSystem" in page
+
+
+def test_target_system_start_and_stop_are_routed_by_known_id(runs_root: Path) -> None:
+    systems = _FakeTargetSystems()
+
+    started = post(runs_root, "/api/targets/bank-loans/start", target_systems=systems)
+    stopped = post(runs_root, "/api/targets/bank-loans/stop", target_systems=systems)
+    unknown = post(runs_root, "/api/targets/not-configured/start", target_systems=systems)
+
+    assert started == (200, b'{"id": "bank-loans", "state": "running"}')
+    assert stopped == (200, b'{"id": "bank-loans", "state": "stopped"}')
+    assert unknown[0] == 404
+    assert systems.started == ["bank-loans"]
+    assert systems.stopped == ["bank-loans"]
+
+
+@pytest.mark.parametrize(
+    ("target_id", "expected_url"),
+    [
+        ("bank-loans", "http://127.0.0.1:8081"),
+        ("procurement", "http://127.0.0.1:8082"),
+        ("real-estate", "http://127.0.0.1:8083"),
+        ("land-survey", "http://127.0.0.1:8084"),
+    ],
+)
+def test_selected_system_id_resolves_its_address_server_side(
+    runs_root: Path, target_id: str, expected_url: str
+) -> None:
+    factory = _RecordingFactory()
+    probed: list[str] = []
+
+    def make_probe(base_url: str, token: str | None) -> _NoProbe:
+        del token
+        probed.append(base_url)
+        return _NoProbe()
+
+    status, _ = post(
+        runs_root,
+        "/api/runs",
+        json.dumps({"stage": "s01_ingest", "markdown": "# A", "target_id": target_id}).encode(),
+        runner_factory=factory,
+        probe_factory=make_probe,
+    )
+    deadline = time.monotonic() + 5
+    while not factory.targets and time.monotonic() < deadline:
+        time.sleep(0.01)
+
+    assert status == 202
+    assert probed == [expected_url]
+
+
+def test_unknown_selected_system_is_refused(runs_root: Path) -> None:
+    status, body = post(
+        runs_root,
+        "/api/runs",
+        b'{"stage":"s01_ingest","markdown":"# A","target_id":"outside"}',
+    )
+
+    assert status == 422
+    assert json.loads(body)["error"] == "UNKNOWN_TARGET_SYSTEM"
 
 
 def _post_headers(token: str | None = TEST_TOKEN) -> list[tuple[bytes, bytes]]:
@@ -260,6 +358,72 @@ class _NoopRunner:
             stage=None,
             started_at=datetime.now(UTC),
         )
+
+
+def test_queued_run_has_a_folder_while_target_setup_is_pending(runs_root: Path) -> None:
+    setup_started = threading.Event()
+    release_setup = threading.Event()
+    run_finished = threading.Event()
+
+    def build_target() -> None:
+        setup_started.set()
+        assert release_setup.wait(timeout=5)
+
+    class _TrackingRunner(_NoopRunner):
+        def run(
+            self,
+            request: RunRequest,
+            *,
+            run_id: str | None = None,
+            only_stage: str | None = None,
+            is_cancelled: Callable[[], bool] | None = None,
+        ) -> RunStatus:
+            result = super().run(
+                request,
+                run_id=run_id,
+                only_stage=only_stage,
+                is_cancelled=is_cancelled,
+            )
+            run_finished.set()
+            return result
+
+    starter = _RunStarter(runs_root, lambda target: _TrackingRunner())
+    run_id = starter.start("all", "# A", build_target)
+    try:
+        assert setup_started.wait(timeout=2)
+        queued = json.loads((runs_root / run_id / "status.json").read_text(encoding="utf-8"))
+        listed_status, _, listed_body = get(runs_root, "/api/runs")
+        timeline_status, _, _ = get(runs_root, f"/api/runs/{run_id}/timeline")
+
+        assert queued["state"] == "QUEUED"
+        assert listed_status == 200
+        assert {item["run_id"]: item["state"] for item in json.loads(listed_body)}[
+            run_id
+        ] == "QUEUED"
+        assert timeline_status == 200
+    finally:
+        release_setup.set()
+    assert run_finished.wait(timeout=2)
+
+
+def test_target_setup_failure_replaces_queued_status_with_error(runs_root: Path) -> None:
+    def fail_setup() -> None:
+        msg = "target setup failed"
+        raise ValueError(msg)
+
+    starter = _RunStarter(runs_root, _scripted_runner)
+    run_id = starter.start("all", "# A", fail_setup)
+    status_path = runs_root / run_id / "status.json"
+    deadline = time.monotonic() + 2
+    while time.monotonic() < deadline:
+        if status_path.is_file():
+            data = json.loads(status_path.read_text(encoding="utf-8"))
+            if data.get("state") == "ERROR":
+                break
+        time.sleep(0.01)
+
+    assert data["state"] == "ERROR"
+    assert data["error_code"] == "ValueError"
 
 
 def test_stage_run_with_the_console_token_starts(runs_root: Path) -> None:

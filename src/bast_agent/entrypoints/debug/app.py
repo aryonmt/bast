@@ -23,6 +23,11 @@ from bast_agent.entrypoints.debug.runs import (
     _RunStarter,
 )
 from bast_agent.entrypoints.debug.targets import TargetPlanner
+from bast_agent.entrypoints.debug.test_systems import (
+    TargetSystemController,
+    TargetSystemManager,
+    target_system_response,
+)
 from bast_agent.entrypoints.settings import environment_snapshot
 from bast_agent.entrypoints.target_inputs import ProbeFactory, target_inputs_factory
 from bast_agent.kernel.errors import BastError
@@ -53,6 +58,7 @@ def create_debug_app(  # noqa: PLR0913 - keyword-only options of one console
     env: Mapping[str, str] | None = None,
     token_env_prefix: str = "BAST_TARGET_TOKEN_",  # noqa: S107 - env var name prefix, not a token
     probe_factory: ProbeFactory | None = None,
+    target_systems: TargetSystemController | None = None,
 ) -> Callable[[Scope, Receive, Send], Awaitable[None]]:
     """Build the ASGI console over ``runs_root``.
 
@@ -70,6 +76,7 @@ def create_debug_app(  # noqa: PLR0913 - keyword-only options of one console
         env: Environment that holds probe tokens (default: the process environment).
         token_env_prefix: Required prefix of the variables that hold a probe token.
         probe_factory: Builds the probe of a target (tests inject a fake one).
+        target_systems: Lifecycle controls for the fixed local benchmark catalog.
 
     Returns:
         An ASGI application.
@@ -77,6 +84,7 @@ def create_debug_app(  # noqa: PLR0913 - keyword-only options of one console
     starter = _RunStarter(runs_root, runner_factory or _default_runner_factory)
     console_token = token or secrets.token_urlsafe(CONSOLE_TOKEN_BYTES)
     env_map: Mapping[str, str] = environment_snapshot() if env is None else env
+    system_controller = target_systems or TargetSystemManager(env_map)
     planner = TargetPlanner(
         allowlist=parse_allowlist(target_allowlist),
         env=env_map,
@@ -84,7 +92,7 @@ def create_debug_app(  # noqa: PLR0913 - keyword-only options of one console
         build=target_inputs_factory(probe_factory, env_map),
     )
 
-    async def app(scope: Scope, receive: Receive, send: Send) -> None:
+    async def app(scope: Scope, receive: Receive, send: Send) -> None:  # noqa: PLR0911 - each route responds and exits
         if scope["type"] != "http":
             await _respond(send, 404, "application/json", {"error": "not_found"})
             return
@@ -94,6 +102,11 @@ def create_debug_app(  # noqa: PLR0913 - keyword-only options of one console
             await _respond(send, 403, "application/json", {"error": error})
             return
         path: str = scope["path"]
+        target_response = target_system_response(system_controller, scope["method"], path)
+        if target_response is not None:
+            response_status, response_body = target_response
+            await _respond(send, response_status, "application/json", response_body)
+            return
         if scope["method"] == "POST":
             if path == "/api/runs":
                 await _start(send, starter, planner, await _read_body(receive))

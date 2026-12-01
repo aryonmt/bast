@@ -558,10 +558,32 @@
   .target-fields {
     padding: 12px;
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 1fr);
     gap: 10px;
     border-top: 1px solid var(--border);
   }
+
+  .target-system-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+    gap: 8px;
+  }
+
+  .target-system {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    background: var(--surface-subtle);
+  }
+
+  .target-system-name { font-weight: 700; }
+  .target-system-state { color: var(--text-muted); font-size: 12px; }
+  .target-system-state.is-failed { color: var(--err-fg); }
+  .target-system-controls { display: flex; align-items: center; gap: 6px; }
 
   .form-actions {
     display: flex;
@@ -1322,20 +1344,15 @@
           </div>
 
           <details id="targetSection" class="collapsible">
-            <summary>سامانه‌ی آزمایشی (اختیاری — بدون آن فقط مراحل تحلیل سند اجرا می‌شوند)</summary>
+            <summary>سامانه‌های آزمایشی (اختیاری — بدون انتخاب، فقط تحلیل سند اجرا می‌شود)</summary>
             <div class="target-fields">
               <div class="field">
-                <label for="baseUrl">آدرس پایه</label>
-                <input type="url" id="baseUrl" class="ltr-input" value="http://127.0.0.1:8081" placeholder="http://127.0.0.1:8081" autocomplete="off">
+                <label for="targetSystem">سامانه‌ی هدف</label>
+                <select id="targetSystem"><option value="">بدون سامانه‌ی هدف</option></select>
+                <span class="hint-text">آدرس هر سامانه به‌صورت خودکار تنظیم می‌شود.</span>
               </div>
-              <div class="field">
-                <label for="tokenEnv">نام متغیر توکن</label>
-                <input type="text" id="tokenEnv" class="ltr-input" placeholder="BAST_TARGET_TOKEN_QA" autocomplete="off">
-              </div>
-              <div class="field">
-                <label for="openapiUrl">آدرس OpenAPI</label>
-                <input type="url" id="openapiUrl" class="ltr-input" value="http://127.0.0.1:8081/openapi.json" placeholder="http://127.0.0.1:8081/openapi.json" autocomplete="off">
-              </div>
+              <div id="targetSystemsError" class="runs-error" hidden></div>
+              <div id="targetSystems" class="target-system-list" role="list" aria-live="polite"></div>
             </div>
           </details>
 
@@ -1555,15 +1572,89 @@ function consoleHeaders() {
 }
 
 function buildRunBody(stage, markdown) {
-  const baseUrl = document.getElementById("baseUrl").value.trim();
-  if (!baseUrl) return { stage, markdown };
-  const tokenEnv = document.getElementById("tokenEnv").value.trim();
-  const openapiUrl = document.getElementById("openapiUrl").value.trim();
-  const target = { base_url: baseUrl };
-  if (tokenEnv) target.token_env = tokenEnv;
-  const body = { stage, markdown, target };
-  if (openapiUrl) body.api_docs = { openapi_url: openapiUrl };
-  return body;
+  const targetId = document.getElementById("targetSystem").value;
+  return targetId ? { stage, markdown, target_id: targetId } : { stage, markdown };
+}
+
+let targetSystemsCache = [];
+
+function renderTargetSystems(systems) {
+  const select = document.getElementById("targetSystem");
+  const selected = select.value;
+  const activeSelection = systems.some((system) => system.id === selected && system.state === "running")
+    ? selected : "";
+  const stateLabels = {
+    running: "آماده",
+    starting: "در حال روشن شدن",
+    stopped: "خاموش",
+    failed: "راه‌اندازی ناموفق",
+  };
+  select.innerHTML = `<option value="">بدون سامانه‌ی هدف</option>` + systems.map((system) =>
+    `<option value="${esc(system.id)}"${system.state === "running" ? "" : " disabled"}>${esc(system.name)} (${esc(stateLabels[system.state] || "نامشخص")})</option>`
+  ).join("");
+  select.value = activeSelection;
+  document.getElementById("targetSystems").innerHTML = systems.map((system) => {
+    const active = system.state === "running" || system.state === "starting";
+    const failed = system.state === "failed";
+    const action = active ? "stop" : "start";
+    const buttonLabel = system.state === "running" ? "خاموش کردن" :
+      system.state === "starting" ? "لغو روشن‌کردن" :
+      failed ? "تلاش دوباره" : "روشن کردن";
+    return `
+      <div class="target-system" role="listitem">
+        <div><div class="target-system-name">${esc(system.name)}</div>
+          <div class="target-system-state${failed ? " is-failed" : ""}">وضعیت: ${esc(stateLabels[system.state] || "نامشخص")}</div>
+          ${failed ? `<div class="target-system-state is-failed">درگاه سامانه را بررسی کنید و دوباره تلاش کنید.</div>` : ""}</div>
+        <div class="target-system-controls">
+          <button type="button" class="btn btn-sm" data-target-action="${action}"
+            data-target-id="${esc(system.id)}">${buttonLabel}</button>
+        </div>
+      </div>`;
+  }).join("");
+}
+
+async function loadTargetSystems() {
+  const errorBox = document.getElementById("targetSystemsError");
+  try {
+    const res = await fetch("/api/targets", { headers: consoleHeaders() });
+    if (!res.ok) {
+      const body = await res.json().catch(() => ({}));
+      errorBox.textContent = httpErrorMessage(res.status, body.error);
+      errorBox.hidden = false;
+      return;
+    }
+    const systems = await res.json();
+    targetSystemsCache = Array.isArray(systems) ? systems : [];
+    errorBox.hidden = true;
+    renderTargetSystems(targetSystemsCache);
+  } catch (_) {
+    errorBox.textContent = "وضعیت سامانه‌های آزمایشی دریافت نشد.";
+    errorBox.hidden = false;
+  }
+}
+
+async function toggleTargetSystem(systemId, action, button) {
+  button.disabled = true;
+  try {
+    const res = await fetch(`/api/targets/${encodeURIComponent(systemId)}/${action}`, {
+      method: "POST",
+      headers: consoleHeaders(),
+    });
+    const body = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      const errorBox = document.getElementById("targetSystemsError");
+      errorBox.textContent = httpErrorMessage(res.status, body.error);
+      errorBox.hidden = false;
+      return;
+    }
+    await loadTargetSystems();
+  } catch (_) {
+    const errorBox = document.getElementById("targetSystemsError");
+    errorBox.textContent = "تغییر وضعیت سامانه ناموفق بود. اتصال محلی را بررسی کنید.";
+    errorBox.hidden = false;
+  } finally {
+    button.disabled = false;
+  }
 }
 
 function fileLink(path, name) {
@@ -1589,6 +1680,9 @@ function httpErrorMessage(status, errorCode) {
     invalid_run_id: "شناسه‌ی اجرا نامعتبر است.",
     run_not_found: "پوشه‌ی این اجرا پیدا نشد.",
     TARGET_NOT_ALLOWED: "آدرس سامانه‌ی آزمایشی در فهرست مجاز (BAST_TARGET_ALLOWLIST) نیست.",
+    UNKNOWN_TARGET_SYSTEM: "سامانه‌ی انتخاب‌شده شناخته‌شده نیست.",
+    unknown_target_system: "سامانه‌ی انتخاب‌شده در فهرست موجود نیست.",
+    target_system_start_failed: "سامانه روشن نشد. نصب وابستگی‌ها و آزاد بودن پورت آن را بررسی کنید.",
     VALIDATION_ERROR: "تنظیمات سامانه‌ی آزمایشی یا نام متغیر توکن نامعتبر است.",
     invalid_console_token: "توکن کنسول نامعتبر است. صفحه را یک‌بار تازه (Refresh) کنید.",
     forbidden_host: "دسترسی فقط از آدرس محلی (localhost / 127.0.0.1) مجاز است.",
@@ -2286,6 +2380,12 @@ document.getElementById("runs").addEventListener("click", (e) => {
   if (el) selectRun(el.dataset.id);
 });
 
+document.getElementById("targetSystems").addEventListener("click", (e) => {
+  const button = e.target.closest("[data-target-action][data-target-id]");
+  if (!button) return;
+  toggleTargetSystem(button.dataset.targetId, button.dataset.targetAction, button);
+});
+
 document.getElementById("runs").addEventListener("keydown", (e) => {
   if (e.key === "Enter" || e.key === " ") {
     const el = e.target.closest(".run[data-id]");
@@ -2409,10 +2509,13 @@ setInterval(() => {
   loadRuns();
 }, 5000);
 
+setInterval(loadTargetSystems, 5000);
+
 fillStageSelect();
 updateRunButtonState();
 updateLiveIndicator();
 loadRuns();
+loadTargetSystems();
 </script>
 </body>
 </html>
