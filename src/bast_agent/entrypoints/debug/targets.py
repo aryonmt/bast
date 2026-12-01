@@ -8,10 +8,12 @@ from typing import TYPE_CHECKING, Any
 from bast_agent.entrypoints.api.errors import ApiError
 from bast_agent.entrypoints.api.validation import (
     AllowlistEntry,
+    parse_allowlist,
     validate_openapi_url,
     validate_target_token,
     validate_target_url,
 )
+from bast_agent.entrypoints.debug.test_systems import TARGET_SYSTEMS
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping, Sequence
@@ -39,6 +41,19 @@ class TargetPlanner:
 
     def plan(self, payload: dict[str, Any]) -> Callable[[], TargetInputs | None] | None:
         """Return a builder of the target inputs, or ``None``; raise ApiError if invalid."""
+        target_id = payload.get("target_id")
+        if target_id is not None:
+            if not isinstance(target_id, str):
+                raise ApiError(422, "VALIDATION_ERROR", "target_id must be a string.")
+            system = next((item for item in TARGET_SYSTEMS if item.id == target_id), None)
+            if system is None:
+                raise ApiError(422, "UNKNOWN_TARGET_SYSTEM", "The selected target is unknown.")
+            target = validate_target_url(
+                system.base_url,
+                (*self._allowlist, *parse_allowlist([system.base_url])),
+            )
+            validate_openapi_url(system.openapi_url, target)
+            return lambda: self._build(target, None, threading.Event())
         raw = payload.get("target")
         if raw is None:
             return None

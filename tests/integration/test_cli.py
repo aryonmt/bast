@@ -95,3 +95,18 @@ def test_console_serves_the_debug_app_on_loopback_with_the_runs_root(tmp_path, m
 
     assert served["kwargs"] == {"host": "127.0.0.1", "port": 8123}
     assert callable(served["app"])
+
+
+def test_bast_without_arguments_starts_the_debug_console(monkeypatch):
+    served = {}
+
+    def fake_run(app, **kwargs):
+        served["app"] = app
+        served["kwargs"] = kwargs
+
+    monkeypatch.setattr("bast_agent.entrypoints.cli.uvicorn.run", fake_run)
+
+    assert main([], clock=FakeClock(), ids=FakeIdSource(), llm=ScriptedLlm()) == 0
+
+    assert callable(served["app"])
+    assert served["kwargs"] == {"host": "127.0.0.1", "port": 8001}

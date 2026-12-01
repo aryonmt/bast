@@ -73,6 +73,7 @@ class _RunStarter:
         with self._lock:
             if self._active_id is not None:
                 raise RunInProgressError
+            self._write_queued_status(run_id)
             self._active_id = run_id
             self._cancel = cancel
         request = RunRequest(document=DocumentInput(doc_id="debug", version="1", markdown=markdown))
@@ -109,7 +110,7 @@ class _RunStarter:
         """Write an ERROR status and trace entry when setup fails before the pipeline starts."""
         run_dir = self._runs_root / run_id
         status_path = run_dir / _STATUS_FILE
-        if status_path.exists():
+        if status_path.exists() and _read_status(status_path).get("state") != "QUEUED":
             return
         run_dir.mkdir(parents=True, exist_ok=True)
         now = datetime.now(UTC).isoformat()
@@ -133,6 +134,23 @@ class _RunStarter:
         }
         (run_dir / _TRACE_FILE).write_text(
             json.dumps(event, ensure_ascii=False) + "\n", encoding="utf-8"
+        )
+
+    def _write_queued_status(self, run_id: str) -> None:
+        """Create the run folder before its background setup begins, for immediate console reads."""
+        run_dir = self._runs_root / run_id
+        run_dir.mkdir(parents=True, exist_ok=True)
+        status: dict[str, Any] = {
+            "run_id": run_id,
+            "state": "QUEUED",
+            "stage": None,
+            "started_at": datetime.now(UTC).isoformat(),
+            "finished_at": None,
+            "stage_outcomes": {},
+            "error_code": None,
+        }
+        (run_dir / _STATUS_FILE).write_text(
+            json.dumps(status, ensure_ascii=False, indent=2), encoding="utf-8"
         )
 
     def _work(  # noqa: PLR0917 - one thread's inputs, all needed
