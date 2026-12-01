@@ -1,0 +1,12 @@
+{
+  "system": "Aban Property Exchange",
+  "login": "POST /api/v1/auth/login with a username; local benchmark only",
+  "accounts": [
+    {"username": "owner_ali", "role": "owner", "purpose": "Owns the listing awaiting review"},
+    {"username": "owner_sara", "role": "owner", "purpose": "Owns the published listing"},
+    {"username": "buyer_nima", "role": "buyer", "purpose": "Owns the seeded offer for property 1"},
+    {"username": "buyer_leyla", "role": "buyer", "purpose": "Owns the seeded offer for property 2"},
+    {"username": "agent_reza", "role": "agent", "purpose": "Can assist with listings"},
+    {"username": "reviewer_mina", "role": "reviewer", "purpose": "Reviews and moderates listings"}
+  ]
+}
