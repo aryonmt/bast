@@ -61,7 +61,7 @@ def test_manager_launches_a_fixed_loopback_service_and_stops_it(
         "uvicorn",
         "--host",
         "127.0.0.1",
-        "app.main",
+        "app.main:app",
         "--port",
         "8081",
     ]
