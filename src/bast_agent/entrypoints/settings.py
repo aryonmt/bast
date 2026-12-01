@@ -62,7 +62,7 @@ class Settings(BaseSettings):
     gemini_api_key: SecretStr | None = None
     gemini_api_key_2: SecretStr | None = None
     gemini_api_key_3: SecretStr | None = None
-    gemini_model: str = "gemini-3.5-flash-lite"
+    gemini_model: str = "gemini-3.1-flash-lite"
     nvidia_model: str = "nvidia/nemotron-3.5-lightning-30b-a3b"
     nvidia_api_key: SecretStr | None = None
     gateway_base_url: str | None = None
