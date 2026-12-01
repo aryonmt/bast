@@ -1,0 +1,10 @@
+{
+  "system": "Dasht Land Survey Registry",
+  "login": "POST /api/v1/auth/login with a username; local benchmark only",
+  "accounts": [
+    {"username": "surveyor_ali", "role": "surveyor", "purpose": "Owns no seeded survey; creates new measurements"},
+    {"username": "surveyor_sara", "role": "surveyor", "purpose": "Owns submitted survey 1 and draft survey 2"},
+    {"username": "reviewer_mina", "role": "reviewer", "purpose": "Reviews submitted surveys"},
+    {"username": "landowner_sara", "role": "landowner", "purpose": "Synthetic owner of parcels 1001 and 1002"}
+  ]
+}
