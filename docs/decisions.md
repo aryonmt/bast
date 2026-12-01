@@ -24,7 +24,7 @@
 
 ## ۶. مخزن git و شاخه‌ها
 
-شاخه‌ی اصلی توسعه `develop` است و `main` نیز نگه‌داری می‌شود. تغییرها طبق `git-workflow.md` روی شاخه‌ی کاری مجزا می‌روند و با درخواست ادغام وارد `develop` می‌شوند؛ وضعیت جاری شاخه‌ها را از `git branch` بگیرید، نه از این سند.
+شاخه‌ی اصلی توسعه `develop` است و `main` نیز نگه‌داری می‌شود. تغییرها طبق `git-workflow.md` روی شاخه‌ی کاری مجزا commit می‌شوند و پس از دروازه‌ی کیفیت به `develop` می‌رسند. چون این مخزن را یک توسعه‌دهنده نگه می‌دارد، Pull Request برای ادغام‌های عادی لازم نیست؛ شاخه‌ی کاری پس از ادغام حذف می‌شود. وضعیت جاری شاخه‌ها را از `git branch` بگیرید، نه از این سند.
 
 ## ۷. قاعده‌ی تیم
 
@@ -40,7 +40,7 @@
 
 ## ۱۰. جای فایل‌ها در ریپو
 
-ریشه‌ی ریپو فقط فایل‌های پیکربندی و پوشه‌های `src`، `tests`، `tools` و `docs` دارد. شرح پروژه و تسک‌ها در `docs/project/`، معماری (`architecture.md`، `architecture.html`، `tech_stack.md`) در `docs/architecture/`، سندهای GitFlow شرکت در `docs/git-flow/`، و نمونه‌های سند Markdown در `tests/fixtures/md-samples/` هستند. `sonar-project.properties`، `Dockerfile`، `compose.yaml` و `azure-pipelines.yml` در ریشه می‌مانند، چون ابزارهای مربوط آن‌ها را همان‌جا پیدا می‌کنند.
+ریشه‌ی ریپو فایل‌های تنظیمات پروژه و پوشه‌های `src`، `tests`، `tools`، `docs`، `reports` و `test-systems` را دارد. پوشه‌ی محلی `runs/` خروجی اجراست و در Git ثبت نمی‌شود. شرح پروژه و تسک‌ها در `docs/project/`، معماری در `docs/architecture/`، سندهای GitFlow شرکت در `docs/git-flow/`، گزارش‌های قابل‌اشتراک در `reports/` و نمونه‌های سند Markdown در `tests/fixtures/md-samples/` هستند. فایل‌های پیکربندی ابزارها در ریشه می‌مانند تا ابزارهای مربوط آن‌ها را پیدا کنند.
 
 ## ۱۱. پارسر Markdown پشت پورت است
 

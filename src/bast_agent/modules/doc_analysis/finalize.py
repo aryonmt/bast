@@ -153,6 +153,7 @@ def strip_unknown_blocks(
     messages: list[str] = []
 
     def clean(kind: str, item: Any) -> Any:  # noqa: ANN401 - any entity or role model
+        """Keep valid source citations and report each citation that was removed."""
         kept = [b for b in item.source_blocks if b in block_ids]
         removed = [b for b in item.source_blocks if b not in block_ids]
         if not removed:

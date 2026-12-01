@@ -63,6 +63,7 @@ class _SectionAccumulator:
     batches: list[ExtractionBatch] = field(default_factory=list)
 
     def flush(self) -> None:
+        """Save the current bounded group and reset its counters."""
         if not self.current:
             return
         self.batches.append(
@@ -73,6 +74,7 @@ class _SectionAccumulator:
         self.current_bytes = 0
 
     def add_unit(self, unit: list[Block]) -> None:
+        """Add a table-safe unit, starting a new group when limits require it."""
         unit_bytes = sum(_utf8_len(b.text) for b in unit)
         cfg = self.config
         fits_alone = len(unit) <= cfg.max_blocks_per_batch and unit_bytes <= cfg.max_batch_bytes

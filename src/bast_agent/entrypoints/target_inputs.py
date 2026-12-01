@@ -39,6 +39,7 @@ def target_inputs_factory(
         token_env: str | None,
         cancel_event: threading.Event,
     ) -> TargetInputs | None:
+        """Build the probe and fetch the target's OpenAPI document."""
         token = (env or {}).get(token_env) if token_env else None
         probe = make_probe(target.base_url, token)
         openapi = fetch_openapi(

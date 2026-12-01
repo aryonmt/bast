@@ -37,6 +37,7 @@ def render_inline(
     line = line_start
 
     def emit_text(s: str) -> None:
+        """Append text unless it is inside HTML that must be suppressed."""
         if not suppress_stack:
             out.append(s)
 
