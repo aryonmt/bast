@@ -22,7 +22,9 @@ htmlcov/
 # Coverage reports stay ignored; hand-written task reports are kept.
 reports/*
 !reports/README.md
+!reports/stage1-stage2-overview.html
 !reports/t03-stage1-ingest/
+!reports/t04-stage2-extract/
 coverage.xml
 .scannerwork/
 .sonarqube/

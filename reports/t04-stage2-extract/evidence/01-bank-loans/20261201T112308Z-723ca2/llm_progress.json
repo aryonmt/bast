@@ -1,0 +1,265 @@
+{
+  "calls": [
+    {
+      "batch_id": "s01_p01",
+      "pass": "pass1_section",
+      "attempt": 1,
+      "state": "ok",
+      "started_at": "2026-12-01T11:23:08.409+00:00",
+      "ended_at": "2026-12-01T11:23:37.348+00:00",
+      "error": null
+    },
+    {
+      "batch_id": "s01_p02",
+      "pass": "pass1_section",
+      "attempt": 1,
+      "state": "ok",
+      "started_at": "2026-12-01T11:23:08.418+00:00",
+      "ended_at": "2026-12-01T11:23:18.223+00:00",
+      "error": null
+    },
+    {
+      "batch_id": "s02_p01",
+      "pass": "pass1_section",
+      "attempt": 1,
+      "state": "ok",
+      "started_at": "2026-12-01T11:23:08.428+00:00",
+      "ended_at": "2026-12-01T11:23:53.412+00:00",
+      "error": null
+    },
+    {
+      "batch_id": "s02_p02",
+      "pass": "pass1_section",
+      "attempt": 1,
+      "state": "ok",
+      "started_at": "2026-12-01T11:23:18.226+00:00",
+      "ended_at": "2026-12-01T11:23:29.108+00:00",
+      "error": null
+    },
+    {
+      "batch_id": "s02_p02",
+      "pass": "pass1_section",
+      "attempt": 1,
+      "state": "ok",
+      "started_at": "2026-12-01T11:23:29.112+00:00",
+      "ended_at": "2026-12-01T11:23:54.216+00:00",
+      "error": null
+    },
+    {
+      "batch_id": "s01_p01",
+      "pass": "pass1_section",
+      "attempt": 1,
+      "state": "ok",
+      "started_at": "2026-12-01T11:23:37.352+00:00",
+      "ended_at": "2026-12-01T11:24:10.138+00:00",
+      "error": null
+    },
+    {
+      "batch_id": "s03_p01",
+      "pass": "pass1_section",
+      "attempt": 1,
+      "state": "ok",
+      "started_at": "2026-12-01T11:23:53.418+00:00",
+      "ended_at": "2026-12-01T11:24:11.162+00:00",
+      "error": null
+    },
+    {
+      "batch_id": "s03_p02",
+      "pass": "pass1_section",
+      "attempt": 1,
+      "state": "ok",
+      "started_at": "2026-12-01T11:23:54.229+00:00",
+      "ended_at": "2026-12-01T11:24:04.727+00:00",
+      "error": null
+    },
+    {
+      "batch_id": "s04_p01",
+      "pass": "pass1_section",
+      "attempt": 1,
+      "state": "ok",
+      "started_at": "2026-12-01T11:24:04.737+00:00",
+      "ended_at": "2026-12-01T11:24:36.105+00:00",
+      "error": null
+    },
+    {
+      "batch_id": "s05_p01",
+      "pass": "pass1_section",
+      "attempt": 1,
+      "state": "ok",
+      "started_at": "2026-12-01T11:24:10.158+00:00",
+      "ended_at": "2026-12-01T11:24:21.949+00:00",
+      "error": null
+    },
+    {
+      "batch_id": "s03_p01",
+      "pass": "pass1_section",
+      "attempt": 1,
+      "state": "ok",
+      "started_at": "2026-12-01T11:24:11.167+00:00",
+      "ended_at": "2026-12-01T11:25:01.089+00:00",
+      "error": null
+    },
+    {
+      "batch_id": "s06_p01",
+      "pass": "pass1_section",
+      "attempt": 1,
+      "state": "ok",
+      "started_at": "2026-12-01T11:24:21.952+00:00",
+      "ended_at": "2026-12-01T11:24:36.485+00:00",
+      "error": null
+    },
+    {
+      "batch_id": "s07_p01",
+      "pass": "pass1_section",
+      "attempt": 1,
+      "state": "ok",
+      "started_at": "2026-12-01T11:24:36.110+00:00",
+      "ended_at": "2026-12-01T11:24:54.651+00:00",
+      "error": null
+    },
+    {
+      "batch_id": "s08_p01",
+      "pass": "pass1_section",
+      "attempt": 1,
+      "state": "ok",
+      "started_at": "2026-12-01T11:24:36.489+00:00",
+      "ended_at": "2026-12-01T11:25:01.852+00:00",
+      "error": null
+    },
+    {
+      "batch_id": "s07_p01",
+      "pass": "pass1_section",
+      "attempt": 1,
+      "state": "unavailable",
+      "started_at": "2026-12-01T11:24:54.656+00:00",
+      "ended_at": "2026-12-01T11:25:34.905+00:00",
+      "error": "gemini answered HTTP 503"
+    },
+    {
+      "batch_id": "s09_p01",
+      "pass": "pass1_section",
+      "attempt": 1,
+      "state": "ok",
+      "started_at": "2026-12-01T11:25:01.101+00:00",
+      "ended_at": "2026-12-01T11:25:40.095+00:00",
+      "error": null
+    },
+    {
+      "batch_id": "s10_p01",
+      "pass": "pass1_section",
+      "attempt": 1,
+      "state": "ok",
+      "started_at": "2026-12-01T11:25:01.864+00:00",
+      "ended_at": "2026-12-01T11:25:19.954+00:00",
+      "error": null
+    },
+    {
+      "batch_id": "s11_p01",
+      "pass": "pass1_section",
+      "attempt": 1,
+      "state": "ok",
+      "started_at": "2026-12-01T11:25:19.965+00:00",
+      "ended_at": "2026-12-01T11:25:39.149+00:00",
+      "error": null
+    },
+    {
+      "batch_id": "s07_p01",
+      "pass": "pass1_section",
+      "attempt": 2,
+      "state": "ok",
+      "started_at": "2026-12-01T11:25:34.914+00:00",
+      "ended_at": "2026-12-01T11:25:57.111+00:00",
+      "error": null
+    },
+    {
+      "batch_id": "s11_p01",
+      "pass": "pass1_section",
+      "attempt": 1,
+      "state": "ok",
+      "started_at": "2026-12-01T11:25:39.153+00:00",
+      "ended_at": "2026-12-01T11:26:01.458+00:00",
+      "error": null
+    },
+    {
+      "batch_id": "s12_p01",
+      "pass": "pass1_section",
+      "attempt": 1,
+      "state": "ok",
+      "started_at": "2026-12-01T11:25:40.099+00:00",
+      "ended_at": "2026-12-01T11:25:54.147+00:00",
+      "error": null
+    },
+    {
+      "batch_id": "s12_p01",
+      "pass": "pass1_section",
+      "attempt": 1,
+      "state": "ok",
+      "started_at": "2026-12-01T11:25:54.150+00:00",
+      "ended_at": "2026-12-01T11:26:03.632+00:00",
+      "error": null
+    },
+    {
+      "batch_id": "s12_p02",
+      "pass": "pass1_section",
+      "attempt": 1,
+      "state": "ok",
+      "started_at": "2026-12-01T11:25:57.118+00:00",
+      "ended_at": "2026-12-01T11:26:13.527+00:00",
+      "error": null
+    },
+    {
+      "batch_id": "s12_p02",
+      "pass": "pass1_section",
+      "attempt": 1,
+      "state": "ok",
+      "started_at": "2026-12-01T11:26:13.530+00:00",
+      "ended_at": "2026-12-01T11:26:32.413+00:00",
+      "error": null
+    },
+    {
+      "batch_id": "consolidation",
+      "pass": "pass2_consolidation",
+      "attempt": 1,
+      "state": "ok",
+      "started_at": "2026-12-01T11:26:32.429+00:00",
+      "ended_at": "2026-12-01T11:26:38.859+00:00",
+      "error": null
+    },
+    {
+      "batch_id": "vocabulary_entity",
+      "pass": "pass2_consolidation",
+      "attempt": 1,
+      "state": "ok",
+      "started_at": "2026-12-01T11:26:38.898+00:00",
+      "ended_at": "2026-12-01T11:26:40.284+00:00",
+      "error": null
+    },
+    {
+      "batch_id": "vocabulary_field",
+      "pass": "pass2_consolidation",
+      "attempt": 1,
+      "state": "ok",
+      "started_at": "2026-12-01T11:26:40.300+00:00",
+      "ended_at": "2026-12-01T11:26:43.505+00:00",
+      "error": null
+    },
+    {
+      "batch_id": "vocabulary_role",
+      "pass": "pass2_consolidation",
+      "attempt": 1,
+      "state": "ok",
+      "started_at": "2026-12-01T11:26:43.526+00:00",
+      "ended_at": "2026-12-01T11:26:46.480+00:00",
+      "error": null
+    },
+    {
+      "batch_id": "card_links",
+      "pass": "pass2_consolidation",
+      "attempt": 1,
+      "state": "ok",
+      "started_at": "2026-12-01T11:26:46.497+00:00",
+      "ended_at": "2026-12-01T11:26:49.670+00:00",
+      "error": null
+    }
+  ]
+}

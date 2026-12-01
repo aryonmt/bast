@@ -1,0 +1,67 @@
+{
+  "calls": [
+    {
+      "batch_id": "s01_p01",
+      "pass": "pass1_section",
+      "attempt": 1,
+      "state": "ok",
+      "started_at": "2026-12-01T11:32:00.460+00:00",
+      "ended_at": "2026-12-01T11:32:09.430+00:00",
+      "error": null
+    },
+    {
+      "batch_id": "s02_p01",
+      "pass": "pass1_section",
+      "attempt": 1,
+      "state": "ok",
+      "started_at": "2026-12-01T11:32:00.475+00:00",
+      "ended_at": "2026-12-01T11:32:10.651+00:00",
+      "error": null
+    },
+    {
+      "batch_id": "s01_p01",
+      "pass": "pass1_section",
+      "attempt": 1,
+      "state": "ok",
+      "started_at": "2026-12-01T11:32:09.434+00:00",
+      "ended_at": "2026-12-01T11:32:17.932+00:00",
+      "error": null
+    },
+    {
+      "batch_id": "consolidation",
+      "pass": "pass2_consolidation",
+      "attempt": 1,
+      "state": "ok",
+      "started_at": "2026-12-01T11:32:17.937+00:00",
+      "ended_at": "2026-12-01T11:32:19.922+00:00",
+      "error": null
+    },
+    {
+      "batch_id": "vocabulary_entity",
+      "pass": "pass2_consolidation",
+      "attempt": 1,
+      "state": "ok",
+      "started_at": "2026-12-01T11:32:19.936+00:00",
+      "ended_at": "2026-12-01T11:32:22.386+00:00",
+      "error": null
+    },
+    {
+      "batch_id": "vocabulary_field",
+      "pass": "pass2_consolidation",
+      "attempt": 1,
+      "state": "ok",
+      "started_at": "2026-12-01T11:32:22.396+00:00",
+      "ended_at": "2026-12-01T11:32:25.466+00:00",
+      "error": null
+    },
+    {
+      "batch_id": "vocabulary_role",
+      "pass": "pass2_consolidation",
+      "attempt": 1,
+      "state": "ok",
+      "started_at": "2026-12-01T11:32:25.478+00:00",
+      "ended_at": "2026-12-01T11:32:28.367+00:00",
+      "error": null
+    }
+  ]
+}

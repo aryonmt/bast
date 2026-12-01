@@ -1,0 +1,713 @@
+{
+  "schema_version": "1.1",
+  "run_id": "20261201T113200Z-903c19",
+  "document_hash": "sha256:6a4cadce01bf5c7fe6db7f5439ba6ecdc0a618e775e69ec29f49afc9cd2c1b05",
+  "document_bytes": 2155,
+  "leading_bom_removed": false,
+  "unicode_policy_version": "1.1",
+  "blocks": [
+    {
+      "id": "B-01-01",
+      "type": "heading",
+      "structural": true,
+      "text": "قطعات زمین و نقش‌ها",
+      "section_no": "01",
+      "block_no": "01",
+      "heading_path": [],
+      "line_start": 1,
+      "line_end": 1,
+      "source_start_byte": 0,
+      "source_end_byte": 38,
+      "list_context": null,
+      "table_context": null,
+      "code_language": null,
+      "previous_block_id": null,
+      "next_block_id": "B-01-02",
+      "sanitization_events": [],
+      "unicode_warnings": [],
+      "oversized": false
+    },
+    {
+      "id": "B-01-02",
+      "type": "paragraph",
+      "structural": false,
+      "text": "دفتر نقشه‌برداری دشت برای نمایش مرزهای ساختگی قطعه و ثبت اندازه‌گیری‌های میدانی استفاده می‌شود. نقشهٔ عمومی فقط شناسه، مساحت و هندسهٔ تقریبی را نمایش می‌دهد؛ اطلاعات هویتی مالک عمومی نیست.",
+      "section_no": "01",
+      "block_no": "02",
+      "heading_path": [
+        {
+          "level": 1,
+          "text": "قطعات زمین و نقش‌ها",
+          "block_id": "B-01-01"
+        }
+      ],
+      "line_start": 3,
+      "line_end": 3,
+      "source_start_byte": 40,
+      "source_end_byte": 390,
+      "list_context": null,
+      "table_context": null,
+      "code_language": null,
+      "previous_block_id": "B-01-01",
+      "next_block_id": "B-01-03",
+      "sanitization_events": [],
+      "unicode_warnings": [],
+      "oversized": false
+    },
+    {
+      "id": "B-01-03",
+      "type": "heading",
+      "structural": true,
+      "text": "نقش‌ها",
+      "section_no": "01",
+      "block_no": "03",
+      "heading_path": [
+        {
+          "level": 1,
+          "text": "قطعات زمین و نقش‌ها",
+          "block_id": "B-01-01"
+        }
+      ],
+      "line_start": 5,
+      "line_end": 5,
+      "source_start_byte": 392,
+      "source_end_byte": 408,
+      "list_context": null,
+      "table_context": null,
+      "code_language": null,
+      "previous_block_id": "B-01-02",
+      "next_block_id": "B-01-04",
+      "sanitization_events": [],
+      "unicode_warnings": [],
+      "oversized": false
+    },
+    {
+      "id": "B-01-04",
+      "type": "table_row",
+      "structural": true,
+      "text": "نقش | اختیار",
+      "section_no": "01",
+      "block_no": "04",
+      "heading_path": [
+        {
+          "level": 1,
+          "text": "قطعات زمین و نقش‌ها",
+          "block_id": "B-01-01"
+        },
+        {
+          "level": 2,
+          "text": "نقش‌ها",
+          "block_id": "B-01-03"
+        }
+      ],
+      "line_start": 7,
+      "line_end": 7,
+      "source_start_byte": 410,
+      "source_end_byte": 435,
+      "list_context": null,
+      "table_context": {
+        "table_id": "B-01-04",
+        "header_texts": [
+          "نقش",
+          "اختیار"
+        ],
+        "cells": [
+          {
+            "column": 0,
+            "header": "نقش",
+            "text": "نقش"
+          },
+          {
+            "column": 1,
+            "header": "اختیار",
+            "text": "اختیار"
+          }
+        ],
+        "cell_by_header": {
+          "نقش": "نقش",
+          "اختیار": "اختیار"
+        },
+        "intro_block_id": null
+      },
+      "code_language": null,
+      "previous_block_id": "B-01-03",
+      "next_block_id": "B-01-05",
+      "sanitization_events": [],
+      "unicode_warnings": [],
+      "oversized": false
+    },
+    {
+      "id": "B-01-05",
+      "type": "table_row",
+      "structural": false,
+      "text": "نقشه‌بردار | ثبت و ارسال برداشت‌های خودش",
+      "section_no": "01",
+      "block_no": "05",
+      "heading_path": [
+        {
+          "level": 1,
+          "text": "قطعات زمین و نقش‌ها",
+          "block_id": "B-01-01"
+        },
+        {
+          "level": 2,
+          "text": "نقش‌ها",
+          "block_id": "B-01-03"
+        }
+      ],
+      "line_start": 9,
+      "line_end": 9,
+      "source_start_byte": 446,
+      "source_end_byte": 525,
+      "list_context": null,
+      "table_context": {
+        "table_id": "B-01-04",
+        "header_texts": [
+          "نقش",
+          "اختیار"
+        ],
+        "cells": [
+          {
+            "column": 0,
+            "header": "نقش",
+            "text": "نقشه‌بردار"
+          },
+          {
+            "column": 1,
+            "header": "اختیار",
+            "text": "ثبت و ارسال برداشت‌های خودش"
+          }
+        ],
+        "cell_by_header": {
+          "نقش": "نقشه‌بردار",
+          "اختیار": "ثبت و ارسال برداشت‌های خودش"
+        },
+        "intro_block_id": null
+      },
+      "code_language": null,
+      "previous_block_id": "B-01-04",
+      "next_block_id": "B-01-06",
+      "sanitization_events": [],
+      "unicode_warnings": [],
+      "oversized": false
+    },
+    {
+      "id": "B-01-06",
+      "type": "table_row",
+      "structural": false,
+      "text": "بازبین شهرداری | دیدن پرونده‌ها و تأیید برداشت ارسال‌شده",
+      "section_no": "01",
+      "block_no": "06",
+      "heading_path": [
+        {
+          "level": 1,
+          "text": "قطعات زمین و نقش‌ها",
+          "block_id": "B-01-01"
+        },
+        {
+          "level": 2,
+          "text": "نقش‌ها",
+          "block_id": "B-01-03"
+        }
+      ],
+      "line_start": 10,
+      "line_end": 10,
+      "source_start_byte": 526,
+      "source_end_byte": 635,
+      "list_context": null,
+      "table_context": {
+        "table_id": "B-01-04",
+        "header_texts": [
+          "نقش",
+          "اختیار"
+        ],
+        "cells": [
+          {
+            "column": 0,
+            "header": "نقش",
+            "text": "بازبین شهرداری"
+          },
+          {
+            "column": 1,
+            "header": "اختیار",
+            "text": "دیدن پرونده‌ها و تأیید برداشت ارسال‌شده"
+          }
+        ],
+        "cell_by_header": {
+          "نقش": "بازبین شهرداری",
+          "اختیار": "دیدن پرونده‌ها و تأیید برداشت ارسال‌شده"
+        },
+        "intro_block_id": null
+      },
+      "code_language": null,
+      "previous_block_id": "B-01-05",
+      "next_block_id": "B-01-07",
+      "sanitization_events": [],
+      "unicode_warnings": [],
+      "oversized": false
+    },
+    {
+      "id": "B-01-07",
+      "type": "table_row",
+      "structural": false,
+      "text": "مالک زمین | دریافت وضعیت عمومی قطعهٔ خودش",
+      "section_no": "01",
+      "block_no": "07",
+      "heading_path": [
+        {
+          "level": 1,
+          "text": "قطعات زمین و نقش‌ها",
+          "block_id": "B-01-01"
+        },
+        {
+          "level": 2,
+          "text": "نقش‌ها",
+          "block_id": "B-01-03"
+        }
+      ],
+      "line_start": 11,
+      "line_end": 11,
+      "source_start_byte": 636,
+      "source_end_byte": 714,
+      "list_context": null,
+      "table_context": {
+        "table_id": "B-01-04",
+        "header_texts": [
+          "نقش",
+          "اختیار"
+        ],
+        "cells": [
+          {
+            "column": 0,
+            "header": "نقش",
+            "text": "مالک زمین"
+          },
+          {
+            "column": 1,
+            "header": "اختیار",
+            "text": "دریافت وضعیت عمومی قطعهٔ خودش"
+          }
+        ],
+        "cell_by_header": {
+          "نقش": "مالک زمین",
+          "اختیار": "دریافت وضعیت عمومی قطعهٔ خودش"
+        },
+        "intro_block_id": null
+      },
+      "code_language": null,
+      "previous_block_id": "B-01-06",
+      "next_block_id": "B-01-08",
+      "sanitization_events": [],
+      "unicode_warnings": [],
+      "oversized": false
+    },
+    {
+      "id": "B-01-08",
+      "type": "heading",
+      "structural": true,
+      "text": "قواعد کسب‌وکار",
+      "section_no": "01",
+      "block_no": "08",
+      "heading_path": [
+        {
+          "level": 1,
+          "text": "قطعات زمین و نقش‌ها",
+          "block_id": "B-01-01"
+        }
+      ],
+      "line_start": 13,
+      "line_end": 13,
+      "source_start_byte": 716,
+      "source_end_byte": 747,
+      "list_context": null,
+      "table_context": null,
+      "code_language": null,
+      "previous_block_id": "B-01-07",
+      "next_block_id": "B-01-09",
+      "sanitization_events": [],
+      "unicode_warnings": [],
+      "oversized": false
+    },
+    {
+      "id": "B-01-09",
+      "type": "list_item",
+      "structural": false,
+      "text": "قاعدهٔ BR-LS-01: نقشهٔ عمومی اطلاعات تماس یا شناسهٔ مالک را نشان نمی‌دهد.",
+      "section_no": "01",
+      "block_no": "09",
+      "heading_path": [
+        {
+          "level": 1,
+          "text": "قطعات زمین و نقش‌ها",
+          "block_id": "B-01-01"
+        },
+        {
+          "level": 2,
+          "text": "قواعد کسب‌وکار",
+          "block_id": "B-01-08"
+        }
+      ],
+      "line_start": 15,
+      "line_end": 15,
+      "source_start_byte": 749,
+      "source_end_byte": 877,
+      "list_context": {
+        "ancestor_block_ids": [],
+        "ancestor_texts": [],
+        "marker_kind": "bullet",
+        "marker_start": null,
+        "level": 1,
+        "intro_block_id": null
+      },
+      "table_context": null,
+      "code_language": null,
+      "previous_block_id": "B-01-08",
+      "next_block_id": "B-01-10",
+      "sanitization_events": [],
+      "unicode_warnings": [],
+      "oversized": false
+    },
+    {
+      "id": "B-01-10",
+      "type": "list_item",
+      "structural": false,
+      "text": "قاعدهٔ BR-LS-02: نقشه‌بردار فقط پیش‌نویس‌های خودش را تغییر یا ارسال می‌کند.",
+      "section_no": "01",
+      "block_no": "10",
+      "heading_path": [
+        {
+          "level": 1,
+          "text": "قطعات زمین و نقش‌ها",
+          "block_id": "B-01-01"
+        },
+        {
+          "level": 2,
+          "text": "قواعد کسب‌وکار",
+          "block_id": "B-01-08"
+        }
+      ],
+      "line_start": 16,
+      "line_end": 16,
+      "source_start_byte": 878,
+      "source_end_byte": 1014,
+      "list_context": {
+        "ancestor_block_ids": [],
+        "ancestor_texts": [],
+        "marker_kind": "bullet",
+        "marker_start": null,
+        "level": 1,
+        "intro_block_id": null
+      },
+      "table_context": null,
+      "code_language": null,
+      "previous_block_id": "B-01-09",
+      "next_block_id": "B-01-11",
+      "sanitization_events": [],
+      "unicode_warnings": [],
+      "oversized": false
+    },
+    {
+      "id": "B-01-11",
+      "type": "list_item",
+      "structural": false,
+      "text": "قاعدهٔ BR-LS-03: شناسهٔ قطعه در پاسخ عمومی، مالک را مشخص نمی‌کند.",
+      "section_no": "01",
+      "block_no": "11",
+      "heading_path": [
+        {
+          "level": 1,
+          "text": "قطعات زمین و نقش‌ها",
+          "block_id": "B-01-01"
+        },
+        {
+          "level": 2,
+          "text": "قواعد کسب‌وکار",
+          "block_id": "B-01-08"
+        }
+      ],
+      "line_start": 17,
+      "line_end": 17,
+      "source_start_byte": 1015,
+      "source_end_byte": 1128,
+      "list_context": {
+        "ancestor_block_ids": [],
+        "ancestor_texts": [],
+        "marker_kind": "bullet",
+        "marker_start": null,
+        "level": 1,
+        "intro_block_id": null
+      },
+      "table_context": null,
+      "code_language": null,
+      "previous_block_id": "B-01-10",
+      "next_block_id": "B-02-01",
+      "sanitization_events": [],
+      "unicode_warnings": [],
+      "oversized": false
+    },
+    {
+      "id": "B-02-01",
+      "type": "heading",
+      "structural": true,
+      "text": "برداشت، بازبینی و حریم خصوصی",
+      "section_no": "02",
+      "block_no": "01",
+      "heading_path": [],
+      "line_start": 21,
+      "line_end": 21,
+      "source_start_byte": 1135,
+      "source_end_byte": 1189,
+      "list_context": null,
+      "table_context": null,
+      "code_language": null,
+      "previous_block_id": "B-01-11",
+      "next_block_id": "B-02-02",
+      "sanitization_events": [],
+      "unicode_warnings": [],
+      "oversized": false
+    },
+    {
+      "id": "B-02-02",
+      "type": "paragraph",
+      "structural": false,
+      "text": "برداشت میدانی ابتدا به شکل پیش‌نویس ثبت می‌شود. نقشه‌بردار آن را ارسال می‌کند و بازبین شهرداری، به‌عنوان نقش مستقل، تصمیم نهایی را می‌گیرد.",
+      "section_no": "02",
+      "block_no": "02",
+      "heading_path": [
+        {
+          "level": 1,
+          "text": "برداشت، بازبینی و حریم خصوصی",
+          "block_id": "B-02-01"
+        }
+      ],
+      "line_start": 23,
+      "line_end": 23,
+      "source_start_byte": 1191,
+      "source_end_byte": 1451,
+      "list_context": null,
+      "table_context": null,
+      "code_language": null,
+      "previous_block_id": "B-02-01",
+      "next_block_id": "B-02-03",
+      "sanitization_events": [],
+      "unicode_warnings": [],
+      "oversized": false
+    },
+    {
+      "id": "B-02-03",
+      "type": "heading",
+      "structural": true,
+      "text": "قواعد کسب‌وکار",
+      "section_no": "02",
+      "block_no": "03",
+      "heading_path": [
+        {
+          "level": 1,
+          "text": "برداشت، بازبینی و حریم خصوصی",
+          "block_id": "B-02-01"
+        }
+      ],
+      "line_start": 25,
+      "line_end": 25,
+      "source_start_byte": 1453,
+      "source_end_byte": 1484,
+      "list_context": null,
+      "table_context": null,
+      "code_language": null,
+      "previous_block_id": "B-02-02",
+      "next_block_id": "B-02-04",
+      "sanitization_events": [],
+      "unicode_warnings": [],
+      "oversized": false
+    },
+    {
+      "id": "B-02-04",
+      "type": "list_item",
+      "structural": false,
+      "text": "قاعدهٔ BR-LS-04: نقشه‌بردار گزارش خودش را تأیید نمی‌کند.",
+      "section_no": "02",
+      "block_no": "04",
+      "heading_path": [
+        {
+          "level": 1,
+          "text": "برداشت، بازبینی و حریم خصوصی",
+          "block_id": "B-02-01"
+        },
+        {
+          "level": 2,
+          "text": "قواعد کسب‌وکار",
+          "block_id": "B-02-03"
+        }
+      ],
+      "line_start": 27,
+      "line_end": 27,
+      "source_start_byte": 1486,
+      "source_end_byte": 1585,
+      "list_context": {
+        "ancestor_block_ids": [],
+        "ancestor_texts": [],
+        "marker_kind": "bullet",
+        "marker_start": null,
+        "level": 1,
+        "intro_block_id": null
+      },
+      "table_context": null,
+      "code_language": null,
+      "previous_block_id": "B-02-03",
+      "next_block_id": "B-02-05",
+      "sanitization_events": [],
+      "unicode_warnings": [],
+      "oversized": false
+    },
+    {
+      "id": "B-02-05",
+      "type": "list_item",
+      "structural": false,
+      "text": "قاعدهٔ BR-LS-05: فقط گزارش‌های ارسال‌شده قابل تأیید هستند.",
+      "section_no": "02",
+      "block_no": "05",
+      "heading_path": [
+        {
+          "level": 1,
+          "text": "برداشت، بازبینی و حریم خصوصی",
+          "block_id": "B-02-01"
+        },
+        {
+          "level": 2,
+          "text": "قواعد کسب‌وکار",
+          "block_id": "B-02-03"
+        }
+      ],
+      "line_start": 28,
+      "line_end": 28,
+      "source_start_byte": 1586,
+      "source_end_byte": 1689,
+      "list_context": {
+        "ancestor_block_ids": [],
+        "ancestor_texts": [],
+        "marker_kind": "bullet",
+        "marker_start": null,
+        "level": 1,
+        "intro_block_id": null
+      },
+      "table_context": null,
+      "code_language": null,
+      "previous_block_id": "B-02-04",
+      "next_block_id": "B-02-06",
+      "sanitization_events": [],
+      "unicode_warnings": [],
+      "oversized": false
+    },
+    {
+      "id": "B-02-06",
+      "type": "list_item",
+      "structural": false,
+      "text": "قاعدهٔ BR-LS-06: نقشه‌بردار به پیش‌نویس همکار دسترسی ندارد.",
+      "section_no": "02",
+      "block_no": "06",
+      "heading_path": [
+        {
+          "level": 1,
+          "text": "برداشت، بازبینی و حریم خصوصی",
+          "block_id": "B-02-01"
+        },
+        {
+          "level": 2,
+          "text": "قواعد کسب‌وکار",
+          "block_id": "B-02-03"
+        }
+      ],
+      "line_start": 29,
+      "line_end": 29,
+      "source_start_byte": 1690,
+      "source_end_byte": 1795,
+      "list_context": {
+        "ancestor_block_ids": [],
+        "ancestor_texts": [],
+        "marker_kind": "bullet",
+        "marker_start": null,
+        "level": 1,
+        "intro_block_id": null
+      },
+      "table_context": null,
+      "code_language": null,
+      "previous_block_id": "B-02-05",
+      "next_block_id": "B-02-07",
+      "sanitization_events": [],
+      "unicode_warnings": [],
+      "oversized": false
+    },
+    {
+      "id": "B-02-07",
+      "type": "list_item",
+      "structural": false,
+      "text": "قاعدهٔ BR-LS-07: اطلاعات تماس و شناسهٔ ملی مالک فقط برای خود مالک و بازبین مجاز است.",
+      "section_no": "02",
+      "block_no": "07",
+      "heading_path": [
+        {
+          "level": 1,
+          "text": "برداشت، بازبینی و حریم خصوصی",
+          "block_id": "B-02-01"
+        },
+        {
+          "level": 2,
+          "text": "قواعد کسب‌وکار",
+          "block_id": "B-02-03"
+        }
+      ],
+      "line_start": 30,
+      "line_end": 30,
+      "source_start_byte": 1796,
+      "source_end_byte": 1941,
+      "list_context": {
+        "ancestor_block_ids": [],
+        "ancestor_texts": [],
+        "marker_kind": "bullet",
+        "marker_start": null,
+        "level": 1,
+        "intro_block_id": null
+      },
+      "table_context": null,
+      "code_language": null,
+      "previous_block_id": "B-02-06",
+      "next_block_id": "B-02-08",
+      "sanitization_events": [],
+      "unicode_warnings": [],
+      "oversized": false
+    },
+    {
+      "id": "B-02-08",
+      "type": "paragraph",
+      "structural": false,
+      "text": "شناسه‌ها و هندسه‌ها در تمام داده‌های نمونه ساختگی‌اند. مالکیت قطعه فقط برای آزمون محدودهٔ دسترسی استفاده می‌شود.",
+      "section_no": "02",
+      "block_no": "08",
+      "heading_path": [
+        {
+          "level": 1,
+          "text": "برداشت، بازبینی و حریم خصوصی",
+          "block_id": "B-02-01"
+        },
+        {
+          "level": 2,
+          "text": "قواعد کسب‌وکار",
+          "block_id": "B-02-03"
+        }
+      ],
+      "line_start": 32,
+      "line_end": 32,
+      "source_start_byte": 1943,
+      "source_end_byte": 2154,
+      "list_context": null,
+      "table_context": null,
+      "code_language": null,
+      "previous_block_id": "B-02-07",
+      "next_block_id": null,
+      "sanitization_events": [],
+      "unicode_warnings": [],
+      "oversized": false
+    }
+  ],
+  "document_sanitization_events": []
+}

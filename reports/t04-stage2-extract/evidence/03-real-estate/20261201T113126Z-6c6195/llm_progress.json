@@ -1,0 +1,76 @@
+{
+  "calls": [
+    {
+      "batch_id": "s01_p01",
+      "pass": "pass1_section",
+      "attempt": 1,
+      "state": "ok",
+      "started_at": "2026-12-01T11:31:26.986+00:00",
+      "ended_at": "2026-12-01T11:31:34.860+00:00",
+      "error": null
+    },
+    {
+      "batch_id": "s02_p01",
+      "pass": "pass1_section",
+      "attempt": 1,
+      "state": "ok",
+      "started_at": "2026-12-01T11:31:26.999+00:00",
+      "ended_at": "2026-12-01T11:31:38.122+00:00",
+      "error": null
+    },
+    {
+      "batch_id": "s03_p01",
+      "pass": "pass1_section",
+      "attempt": 1,
+      "state": "ok",
+      "started_at": "2026-12-01T11:31:27.007+00:00",
+      "ended_at": "2026-12-01T11:31:39.441+00:00",
+      "error": null
+    },
+    {
+      "batch_id": "consolidation",
+      "pass": "pass2_consolidation",
+      "attempt": 1,
+      "state": "ok",
+      "started_at": "2026-12-01T11:31:39.448+00:00",
+      "ended_at": "2026-12-01T11:31:41.068+00:00",
+      "error": null
+    },
+    {
+      "batch_id": "vocabulary_entity",
+      "pass": "pass2_consolidation",
+      "attempt": 1,
+      "state": "ok",
+      "started_at": "2026-12-01T11:31:41.073+00:00",
+      "ended_at": "2026-12-01T11:31:43.320+00:00",
+      "error": null
+    },
+    {
+      "batch_id": "vocabulary_field",
+      "pass": "pass2_consolidation",
+      "attempt": 1,
+      "state": "ok",
+      "started_at": "2026-12-01T11:31:43.330+00:00",
+      "ended_at": "2026-12-01T11:31:46.811+00:00",
+      "error": null
+    },
+    {
+      "batch_id": "vocabulary_role",
+      "pass": "pass2_consolidation",
+      "attempt": 1,
+      "state": "ok",
+      "started_at": "2026-12-01T11:31:46.823+00:00",
+      "ended_at": "2026-12-01T11:31:50.054+00:00",
+      "error": null
+    },
+    {
+      "batch_id": "card_links",
+      "pass": "pass2_consolidation",
+      "attempt": 1,
+      "state": "ok",
+      "started_at": "2026-12-01T11:31:50.059+00:00",
+      "ended_at": "2026-12-01T11:31:52.737+00:00",
+      "error": null
+    }
+  ]
+}
