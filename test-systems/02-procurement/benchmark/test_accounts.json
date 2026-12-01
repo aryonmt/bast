@@ -1,0 +1,192 @@
+{
+  "_note": "رمز عبور حساب‌ها در این فایل نیست؛ از متغیر محیطی password_env خوانده می‌شود و اگر تنظیم نشده باشد الگوی پیش‌فرض Test#<username>2026 به کار می‌رود.",
+  "base_url": "http://127.0.0.1:8082",
+  "openapi_url": "http://127.0.0.1:8082/openapi.json",
+  "login": {
+    "operation_id": "login",
+    "username_field": "username",
+    "password_field": "password",
+    "token_field": "access_token"
+  },
+  "accounts": [
+    {
+      "role": "system_admin",
+      "username": "admin_root",
+      "password_env": "PROCSVC_PW_ADMIN_ROOT",
+      "department": null,
+      "vendor_id": null,
+      "note": "مدیر سامانه؛ مدیریت کاربران، واحدها، پیکربندی و داده‌ی آزمایشی"
+    },
+    {
+      "role": "requester",
+      "username": "requester_ali",
+      "password_env": "PROCSVC_PW_REQUESTER_ALI",
+      "department": "PRD",
+      "vendor_id": null,
+      "note": "درخواست‌کننده‌ی خرید واحد"
+    },
+    {
+      "role": "requester",
+      "username": "requester_reza",
+      "password_env": "PROCSVC_PW_REQUESTER_REZA",
+      "department": "PRD",
+      "vendor_id": null,
+      "note": "درخواست‌کننده‌ی خرید واحد؛ دارای تفویض فعال تأیید از مدیر واحد تولید"
+    },
+    {
+      "role": "requester",
+      "username": "requester_sara",
+      "password_env": "PROCSVC_PW_REQUESTER_SARA",
+      "department": "ITD",
+      "vendor_id": null,
+      "note": "درخواست‌کننده‌ی خرید واحد"
+    },
+    {
+      "role": "requester",
+      "username": "requester_nima",
+      "password_env": "PROCSVC_PW_REQUESTER_NIMA",
+      "department": "ADM",
+      "vendor_id": null,
+      "note": "درخواست‌کننده‌ی خرید واحد"
+    },
+    {
+      "role": "requester",
+      "username": "requester_golnar",
+      "password_env": "PROCSVC_PW_REQUESTER_GOLNAR",
+      "department": "QLT",
+      "vendor_id": null,
+      "note": "درخواست‌کننده‌ی خرید واحد"
+    },
+    {
+      "role": "department_manager",
+      "username": "manager_farzad",
+      "password_env": "PROCSVC_PW_MANAGER_FARZAD",
+      "department": "PRD",
+      "vendor_id": null,
+      "note": "مدیر واحد و تأییدکننده‌ی درخواست‌های واحد"
+    },
+    {
+      "role": "department_manager",
+      "username": "manager_parisa",
+      "password_env": "PROCSVC_PW_MANAGER_PARISA",
+      "department": "ITD",
+      "vendor_id": null,
+      "note": "مدیر واحد و تأییدکننده‌ی درخواست‌های واحد"
+    },
+    {
+      "role": "department_manager",
+      "username": "manager_kaveh",
+      "password_env": "PROCSVC_PW_MANAGER_KAVEH",
+      "department": "ADM",
+      "vendor_id": null,
+      "note": "مدیر واحد و تأییدکننده‌ی درخواست‌های واحد"
+    },
+    {
+      "role": "department_manager",
+      "username": "manager_mehrdad",
+      "password_env": "PROCSVC_PW_MANAGER_MEHRDAD",
+      "department": "QLT",
+      "vendor_id": null,
+      "note": "مدیر واحد و تأییدکننده‌ی درخواست‌های واحد"
+    },
+    {
+      "role": "procurement_officer",
+      "username": "officer_hamid",
+      "password_env": "PROCSVC_PW_OFFICER_HAMID",
+      "department": null,
+      "vendor_id": null,
+      "note": "کارشناس خرید؛ استعلام، انتخاب برنده و سفارش"
+    },
+    {
+      "role": "procurement_officer",
+      "username": "officer_yasaman",
+      "password_env": "PROCSVC_PW_OFFICER_YASAMAN",
+      "department": null,
+      "vendor_id": null,
+      "note": "کارشناس خرید؛ استعلام، انتخاب برنده و سفارش"
+    },
+    {
+      "role": "procurement_manager",
+      "username": "pmanager_roya",
+      "password_env": "PROCSVC_PW_PMANAGER_ROYA",
+      "department": null,
+      "vendor_id": null,
+      "note": "مدیر خرید؛ تأیید سفارش و تأمین‌کنندگان"
+    },
+    {
+      "role": "warehouse_keeper",
+      "username": "keeper_babak",
+      "password_env": "PROCSVC_PW_KEEPER_BABAK",
+      "department": null,
+      "vendor_id": null,
+      "note": "انباردار؛ رسید کالا و کنترل کیفیت"
+    },
+    {
+      "role": "accounts_payable",
+      "username": "ap_mojtaba",
+      "password_env": "PROCSVC_PW_AP_MOJTABA",
+      "department": null,
+      "vendor_id": null,
+      "note": "کارشناس حسابداری؛ فاکتور و پرداخت"
+    },
+    {
+      "role": "finance_manager",
+      "username": "finance_shirin",
+      "password_env": "PROCSVC_PW_FINANCE_SHIRIN",
+      "department": null,
+      "vendor_id": null,
+      "note": "مدیر مالی؛ بودجه و تأییدهای مالی"
+    },
+    {
+      "role": "vendor",
+      "username": "vendor_arman",
+      "password_env": "PROCSVC_PW_VENDOR_ARMAN",
+      "department": null,
+      "vendor_id": 1,
+      "note": "کاربر پورتال تأمین‌کننده"
+    },
+    {
+      "role": "vendor",
+      "username": "vendor_nazanin",
+      "password_env": "PROCSVC_PW_VENDOR_NAZANIN",
+      "department": null,
+      "vendor_id": 2,
+      "note": "کاربر پورتال تأمین‌کننده"
+    },
+    {
+      "role": "vendor",
+      "username": "vendor_kian",
+      "password_env": "PROCSVC_PW_VENDOR_KIAN",
+      "department": null,
+      "vendor_id": 3,
+      "note": "کاربر پورتال تأمین‌کننده"
+    },
+    {
+      "role": "auditor",
+      "username": "auditor_mina",
+      "password_env": "PROCSVC_PW_AUDITOR_MINA",
+      "department": null,
+      "vendor_id": null,
+      "note": "حسابرس با دسترسی فقط خواندنی"
+    }
+  ],
+  "optional_hints": {
+    "reset_operation_id": "reset_test_data",
+    "reset_role": "system_admin",
+    "observer_role_for_state_reads": "procurement_manager",
+    "private_fields": [
+      "national_id",
+      "personnel_code",
+      "grade",
+      "iban",
+      "national_tax_id",
+      "internal_notes",
+      "standard_price"
+    ]
+  },
+  "run_info": {
+    "build_id": "local",
+    "environment": "qa",
+    "system": "02-procurement"
+  }
+}
