@@ -59,7 +59,10 @@ class _FakeLlm:
                 )
             ]
         )
-        parsed = request.response_schema.model_validate(payload.model_dump())
+        if request.response_schema.__name__ == "ConsolidationPatch":
+            parsed = request.response_schema()
+        else:
+            parsed = request.response_schema.model_validate(payload.model_dump())
         return LlmResponse(
             parsed=parsed,
             raw_text=parsed.model_dump_json(),
@@ -848,3 +851,24 @@ def test_target_token_env_must_use_the_token_prefix_and_be_set(tmp_path: Path) -
         "/v1/runs", json=body_with_token("BAST_TARGET_TOKEN_QA"), headers=_auth_headers()
     )
     assert ok.status_code == 202
+
+
+@pytest.mark.integration
+def test_target_url_with_a_path_or_bad_port_is_422_not_500(tmp_path: Path) -> None:
+    """Only a canonical origin reaches the probe; malformed URLs are refused, never crash."""
+    app = create_app(
+        settings=_make_settings(tmp_path),
+        llm=_FakeLlm(),
+        probe_factory=_OfflineProbeFactory(),
+        clock=FakeClock(),
+        ids=_SeqIds(),
+        env={"BAST_PW_ALICE": "pw1", "BAST_PW_MINA": "pw2"},
+    )
+    client = _Client(app)
+
+    for base_url in ("https://orders-qa.internal:8443/admin", "https://orders-qa.internal:99999"):
+        body = _valid_body()
+        body["target"] = {"base_url": base_url}
+        resp = client.post("/v1/runs", json=body, headers=_auth_headers())
+        assert resp.status_code == 422, base_url
+        assert resp.json()["code"] == "VALIDATION_ERROR"

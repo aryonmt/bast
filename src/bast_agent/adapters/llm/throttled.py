@@ -1,0 +1,189 @@
+"""Model A access control: several API keys in turn, and spacing of requests against rate limits.
+
+``RotatingProvider`` sends each call to the next key in turn. ``ThrottledProvider`` keeps at
+least ``MIN_INTERVAL_SECONDS`` between two requests, and after a failed request waits longer
+each time the failures repeat: 2 s, then 3 s, then 4.5 s (each wait is 1.5 times the last).
+A success resets that backoff.
+"""
+
+from __future__ import annotations
+
+import threading
+import time
+from collections import deque
+from dataclasses import dataclass, field
+from datetime import UTC, date, datetime
+from typing import TYPE_CHECKING, Any
+
+from bast_agent.ports.llm_provider import LlmError, LlmUnavailableError
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+
+    from pydantic import BaseModel
+
+    from bast_agent.ports.llm_provider import LlmProvider, LlmRequest, LlmResponse
+
+MIN_INTERVAL_SECONDS = 3.0
+FAILURE_BASE_SECONDS = 2.0
+FAILURE_FACTOR = 1.5
+MAX_FAILURE_WAIT_SECONDS = 60.0
+
+
+def failure_wait_seconds(consecutive_failures: int) -> float:
+    """Wait after the n-th failure in a row: 2 s, 3 s, 4.5 s, ..., capped at 60 s."""
+    wait = FAILURE_BASE_SECONDS * FAILURE_FACTOR ** (consecutive_failures - 1)
+    return min(wait, MAX_FAILURE_WAIT_SECONDS)
+
+
+MIN_KEY_INTERVAL_SECONDS = 6.0  # 10 requests per minute per key
+DAILY_REQUEST_LIMIT = 500  # requests per key per UTC day
+TOKENS_PER_MINUTE_LIMIT = 250_000  # per key
+TOKEN_BUDGET_FRACTION = 0.9  # keep a margin under the per-minute token limit
+OUTPUT_TOKEN_ALLOWANCE = 2_048
+CHARS_PER_TOKEN = 2.0  # conservative for Persian text
+_MINUTE = 60.0
+
+
+def estimate_tokens(request: LlmRequest[Any]) -> int:
+    """Upper estimate of the tokens one request uses: its prompts plus the answer allowance."""
+    chars = len(request.system_prompt) + len(request.user_prompt)
+    return int(chars / CHARS_PER_TOKEN) + OUTPUT_TOKEN_ALLOWANCE
+
+
+@dataclass
+class _KeyState:
+    provider: LlmProvider
+    next_start: float = 0.0
+    day: date | None = None
+    day_count: int = 0
+    token_log: deque[tuple[float, int]] = field(default_factory=deque)
+
+
+class KeyPool:
+    """Sends each call to one of several API keys, honouring each key's own limits.
+
+    Per key: at least ``MIN_KEY_INTERVAL_SECONDS`` between requests (15 per minute), at most
+    ``DAILY_REQUEST_LIMIT`` requests per UTC day, and at most ``TOKENS_PER_MINUTE_LIMIT`` (with a
+    margin) estimated tokens in any minute. Among keys that can go now, the pool takes the one that
+    is free soonest, with ties going to the key after the one used last, so keys still alternate.
+    """
+
+    def __init__(
+        self,
+        providers: list[LlmProvider],
+        *,
+        clock: Callable[[], float] = time.monotonic,
+        sleep: Callable[[float], None] = time.sleep,
+        utc_day: Callable[[], date] = lambda: datetime.now(UTC).date(),
+    ) -> None:
+        """Keep one state per key; at least one key is required."""
+        if not providers:
+            msg = "KeyPool needs at least one key"
+            raise ValueError(msg)
+        self._keys = [_KeyState(provider=provider) for provider in providers]
+        self._clock = clock
+        self._sleep = sleep
+        self._utc_day = utc_day
+        self._last = len(self._keys) - 1
+        self._lock = threading.Lock()
+
+    def generate_structured[T: BaseModel](self, request: LlmRequest[T]) -> LlmResponse[T]:
+        """Reserve a start on the best key, wait for it, then call that key."""
+        tokens = estimate_tokens(request)
+        with self._lock:
+            key, start = self._reserve(tokens)
+        wait = start - self._clock()
+        if wait > 0:
+            self._sleep(wait)
+        return key.provider.generate_structured(request)
+
+    def _reserve(self, tokens: int) -> tuple[_KeyState, float]:
+        today = self._utc_day()
+        now = self._clock()
+        best: tuple[float, int, _KeyState] | None = None
+        for offset in range(1, len(self._keys) + 1):
+            index = (self._last + offset) % len(self._keys)
+            key = self._keys[index]
+            if key.day != today:
+                key.day, key.day_count = today, 0
+            if key.day_count >= DAILY_REQUEST_LIMIT:
+                continue
+            start = self._earliest_start(key, now, tokens)
+            if best is None or start < best[0]:
+                best = (start, index, key)
+        if best is None:
+            msg = "every Gemini key has reached its daily request limit"
+            raise LlmUnavailableError(msg)
+        start, index, key = best
+        self._last = index
+        key.next_start = start + MIN_KEY_INTERVAL_SECONDS
+        key.day_count += 1
+        key.token_log.append((start, tokens))
+        return key, start
+
+    def _earliest_start(self, key: _KeyState, now: float, tokens: int) -> float:
+        start = max(now, key.next_start)
+        budget = TOKENS_PER_MINUTE_LIMIT * TOKEN_BUDGET_FRACTION
+        while key.token_log and key.token_log[0][0] <= start - _MINUTE:
+            key.token_log.popleft()
+        used = sum(amount for when, amount in key.token_log if when > start - _MINUTE)
+        if used + tokens <= budget:
+            return start
+        # Wait until enough of the minute's tokens have left the window.
+        remaining = used
+        for when, amount in key.token_log:
+            if when <= start - _MINUTE:
+                continue
+            remaining -= amount
+            start = max(start, when + _MINUTE)
+            if remaining + tokens <= budget:
+                break
+        return start
+
+
+class ThrottledProvider:
+    """Spaces the requests of one provider and backs off after failures; safe across threads.
+
+    Each request reserves its start time under a lock. The next reservation is at least
+    ``MIN_INTERVAL_SECONDS`` after this start; after a failure it is at least the failure wait
+    after the failure. Requests sent from several threads therefore start one after another, with
+    the spacing kept, and the waiting happens outside the lock.
+    """
+
+    def __init__(
+        self,
+        inner: LlmProvider,
+        *,
+        clock: Callable[[], float] = time.monotonic,
+        sleep: Callable[[float], None] = time.sleep,
+    ) -> None:
+        """Wrap ``inner``; ``clock`` and ``sleep`` are injectable for tests."""
+        self._inner = inner
+        self._clock = clock
+        self._sleep = sleep
+        self._lock = threading.Lock()
+        self._next_start = 0.0
+        self._failures = 0
+
+    def generate_structured[T: BaseModel](self, request: LlmRequest[T]) -> LlmResponse[T]:
+        """Reserve the next start, wait for it, then call the inner provider."""
+        with self._lock:
+            start = max(self._clock(), self._next_start)
+            self._next_start = start + MIN_INTERVAL_SECONDS
+        wait = start - self._clock()
+        if wait > 0:
+            self._sleep(wait)
+        try:
+            response = self._inner.generate_structured(request)
+        except LlmError:
+            with self._lock:
+                self._failures += 1
+                failures = self._failures
+                self._next_start = max(
+                    self._next_start, self._clock() + failure_wait_seconds(failures)
+                )
+            raise
+        with self._lock:
+            self._failures = 0
+        return response

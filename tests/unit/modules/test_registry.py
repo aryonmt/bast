@@ -14,9 +14,15 @@ def test_stage_names_are_unique_and_numbered_in_order():
 
 def test_probing_and_report_are_implemented_with_the_agent_loop_task():
     implemented = [spec.name for spec in ALL_STAGES if spec.implemented]
-    assert implemented == ["s01_ingest", "s02_extract", "s08_agent_loop", "s10_report"]
+    assert implemented == [
+        "s01_ingest",
+        "s02_extract",
+        "s03_structural_check",
+        "s08_agent_loop",
+        "s10_report",
+    ]
 
 
 def test_skip_reason_names_the_pending_tasks():
-    structural = next(spec for spec in ALL_STAGES if spec.name == "s03_structural_check")
-    assert structural.skip_reason == "not_implemented: tasks T05,T06 pending"
+    semantic = next(spec for spec in ALL_STAGES if spec.name == "s04_semantic_judge")
+    assert semantic.skip_reason == "not_implemented: tasks T05 pending"

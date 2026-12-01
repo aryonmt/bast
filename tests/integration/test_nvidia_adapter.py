@@ -107,12 +107,14 @@ def test_network_failure_raises_unavailable() -> None:
         provider(handler).generate_structured(request())
 
 
-def test_answer_that_breaks_the_schema_raises_invalid_output() -> None:
+def test_an_item_that_breaks_the_schema_is_dropped_and_reported() -> None:
     def handler(_req: httpx.Request) -> httpx.Response:
         return httpx.Response(200, json=ok_body('{"items": [{"name": "apple"}]}'))
 
-    with pytest.raises(LlmOutputInvalidError):
-        provider(handler).generate_structured(request())
+    result = provider(handler).generate_structured(request())
+    assert result.parsed.items == []
+    assert result.dropped
+    assert "dropped" in result.dropped[0]
 
 
 def test_answer_without_message_content_raises_invalid_output() -> None:

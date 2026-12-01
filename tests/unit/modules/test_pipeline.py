@@ -25,7 +25,6 @@ pytestmark = pytest.mark.unit
 
 RUN_ID = "20261125T101500Z-000001"
 PENDING_STAGES = (
-    "s03_structural_check",
     "s04_semantic_judge",
     "s05_matrix",
     "s06_system_map",
@@ -54,6 +53,7 @@ def test_successful_run_writes_its_files_and_one_event_per_stage(
     assert status.state is RunState.COMPLETED
     assert status.stage_outcomes["s01_ingest"] is StageOutcome.OK
     assert status.stage_outcomes["s02_extract"] is StageOutcome.OK
+    assert status.stage_outcomes["s03_structural_check"] is StageOutcome.OK
     assert all(status.stage_outcomes[n] is StageOutcome.SKIPPED for n in PENDING_STAGES)
     written = {name for (run, name) in store.files if run == RUN_ID}
     assert written == {
@@ -62,8 +62,11 @@ def test_successful_run_writes_its_files_and_one_event_per_stage(
         "document.md",
         "blocks.json",
         "model.raw.json",
+        "llm_progress.json",
         "model.json",
         "model_report.md",
+        "structural_model.json",
+        "structural_report.md",
         "probes.json",
         "summary.json",
         "status.json",
@@ -72,7 +75,7 @@ def test_successful_run_writes_its_files_and_one_event_per_stage(
     names = [e.event for e in sink.events]
     assert names[0] is EventName.RUN_STARTED
     assert names[-1] is EventName.RUN_COMPLETED
-    assert names.count(EventName.STAGE_SKIPPED) == len(STAGE_NAMES) - 4
+    assert names.count(EventName.STAGE_SKIPPED) == len(STAGE_NAMES) - 5
     completed = next(e for e in sink.events if e.event is EventName.STAGE_COMPLETED)
     assert completed.stage == "s01_ingest"
     assert completed.data["artifacts"] == ["blocks.json"]
@@ -81,7 +84,7 @@ def test_successful_run_writes_its_files_and_one_event_per_stage(
 def test_skipped_stages_say_why_they_were_not_run(make_runner, sink, run_request):
     make_runner().run(run_request, run_id=RUN_ID)
     skipped = [e for e in sink.events if e.event is EventName.STAGE_SKIPPED]
-    assert skipped[0].stage == "s03_structural_check"
+    assert skipped[0].stage == "s04_semantic_judge"
     assert str(skipped[0].data["reason"]).startswith("not_implemented:")
 
 
@@ -191,6 +194,7 @@ def test_run_stage_executes_only_the_specified_stage_and_skips_others(
     assert status.state is RunState.COMPLETED
     assert status.stage_outcomes["s01_ingest"] is StageOutcome.OK
     assert status.stage_outcomes["s02_extract"] is StageOutcome.SKIPPED
+    assert status.stage_outcomes["s03_structural_check"] is StageOutcome.SKIPPED
     assert all(status.stage_outcomes[n] is StageOutcome.SKIPPED for n in PENDING_STAGES)
 
     # Only s01 artifacts should exist

@@ -44,7 +44,12 @@ ALL_STAGES: tuple[StageSpec, ...] = (
         implemented=True,
     ),
     StageSpec(
-        3, "s03_structural_check", "doc_analysis", "Structural check and coverage", ("T05", "T06")
+        3,
+        "s03_structural_check",
+        "doc_analysis",
+        "Structural check and coverage",
+        ("T05", "T06"),
+        implemented=True,
     ),
     StageSpec(4, "s04_semantic_judge", "doc_analysis", "Semantic judge", ("T05",)),
     StageSpec(5, "s05_matrix", "doc_analysis", "Authorization matrix", ("T04", "T10")),

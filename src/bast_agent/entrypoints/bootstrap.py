@@ -10,6 +10,7 @@ from dataclasses import dataclass
 
 from bast_agent.adapters.llm.gemini import GeminiProvider
 from bast_agent.adapters.llm.openai_compatible import OpenAICompatibleProvider
+from bast_agent.adapters.llm.throttled import KeyPool, ThrottledProvider
 from bast_agent.adapters.markdown.parser import MarkdownDocumentParser
 from bast_agent.adapters.observability.jsonl_sink import JsonlSink
 from bast_agent.adapters.storage.fs_run_store import FsRunStore
@@ -105,28 +106,54 @@ def build_runner(
         redact=_redactor(runtime.settings),
         llm=llm or _model_a_provider(runtime.settings),
         target=target,
+        model_name=_model_a_name(runtime.settings),
     )
     return PipelineRunner(stages, deps)
 
 
 def _model_a_provider(settings: Settings) -> LlmProvider:
-    """Model A: the OpenAI-compatible gateway when it is configured, else Gemini."""
+    """Model A: the OpenAI-compatible gateway when it is configured, else Gemini.
+
+    Either way the calls are spaced out and backed off (see ``adapters/llm/throttled.py``).
+    Gemini alternates between every configured key in turn.
+    """
     if settings.gateway_base_url and settings.gateway_api_key is not None:
-        return OpenAICompatibleProvider(
-            base_url=settings.gateway_base_url,
-            api_key=settings.gateway_api_key.get_secret_value(),
-            model=settings.model_a,
+        return ThrottledProvider(
+            OpenAICompatibleProvider(
+                base_url=settings.gateway_base_url,
+                api_key=settings.gateway_api_key.get_secret_value(),
+                model=settings.model_a,
+            )
         )
-    return _gemini_provider(settings)
+    keys = _gemini_keys(settings)
+    return ThrottledProvider(KeyPool([_gemini_provider(settings, key) for key in keys]))
 
 
-def _gemini_provider(settings: Settings) -> GeminiProvider:
-    if settings.gemini_api_key is None or not settings.gemini_api_key.get_secret_value():
+def _model_a_name(settings: Settings) -> str:
+    """Name of the model Model A calls, as recorded when a call produces no answer."""
+    if settings.gateway_base_url and settings.gateway_api_key is not None:
+        return settings.model_a
+    return settings.gemini_model
+
+
+def _gemini_keys(settings: Settings) -> list[str]:
+    keys = [
+        secret.get_secret_value()
+        for secret in (
+            settings.gemini_api_key,
+            settings.gemini_api_key_2,
+            settings.gemini_api_key_3,
+        )
+        if secret is not None and secret.get_secret_value()
+    ]
+    if not keys:
         msg = "BAST_GEMINI_API_KEY is not set in .env: stage s02_extract needs Model A"
         raise PipelineConfigurationError(msg)
-    return GeminiProvider(
-        api_key=settings.gemini_api_key.get_secret_value(), model=settings.gemini_model
-    )
+    return keys
+
+
+def _gemini_provider(settings: Settings, api_key: str) -> GeminiProvider:
+    return GeminiProvider(api_key=api_key, model=settings.gemini_model)
 
 
 def _redactor(settings: Settings) -> Callable[[object], object]:

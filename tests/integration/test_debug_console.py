@@ -4,7 +4,9 @@ Driven through the raw ASGI interface like ``test_api.py``; no sockets, no LLM.
 """
 
 import json
-from collections.abc import Awaitable, Coroutine, MutableMapping
+import threading
+import time
+from collections.abc import Awaitable, Callable, Coroutine, MutableMapping
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -14,6 +16,7 @@ import pytest
 from bast_agent.domain.request import RunRequest
 from bast_agent.domain.run import RunState, RunStatus
 from bast_agent.entrypoints.debug.app import create_debug_app
+from bast_agent.ports.target_probe import ProbeResponse
 
 pytestmark = pytest.mark.integration
 
@@ -36,6 +39,10 @@ TEST_TOKEN = "test-console-token"
 LOCAL_HOST = (b"host", b"localhost:8000")
 
 
+def _token_header(token: str = TEST_TOKEN) -> tuple[bytes, bytes]:
+    return (b"x-console-token", token.encode())
+
+
 def get(
     runs_root: Path, path: str, headers: list[tuple[bytes, bytes]] | None = None
 ) -> tuple[int, str, bytes]:
@@ -49,7 +56,7 @@ def get(
         "path": path,
         "raw_path": path.encode(),
         "query_string": b"",
-        "headers": headers if headers is not None else [LOCAL_HOST],
+        "headers": headers if headers is not None else [LOCAL_HOST, _token_header()],
         "server": ("testserver", 80),
         "client": ("testclient", 50000),
     }
@@ -133,6 +140,7 @@ def post(
     path: str,
     body: bytes = b"",
     headers: list[tuple[bytes, bytes]] | None = None,
+    **app_kwargs: Any,
 ) -> tuple[int, bytes]:
     """Send one POST request and return ``(status, body)``."""
     scope: dict[str, Any] = {
@@ -160,16 +168,15 @@ def post(
     async def send(message: MutableMapping[str, Any]) -> None:
         messages.append(dict(message))
 
-    _drive(
-        create_debug_app(runs_root, runner_factory=_scripted_runner, token=TEST_TOKEN)(
-            scope, receive, send
-        )
-    )
+    factory = app_kwargs.pop("runner_factory", _scripted_runner)
+    app = create_debug_app(runs_root, runner_factory=factory, token=TEST_TOKEN, **app_kwargs)
+    _drive(app(scope, receive, send))
     return messages[0]["status"], b"".join(m.get("body", b"") for m in messages[1:])
 
 
-def _scripted_runner() -> "_NoopRunner":
+def _scripted_runner(target: Any = None) -> "_NoopRunner":
     """A runner that never touches the disk or a model: these tests only check HTTP."""
+    del target
     return _NoopRunner()
 
 
@@ -213,7 +220,11 @@ def test_requests_with_a_foreign_origin_are_refused(runs_root: Path) -> None:
 
 
 def test_local_origin_and_bracketed_ipv6_host_are_accepted(runs_root: Path) -> None:
-    headers = [(b"host", b"[::1]:8000"), (b"origin", b"http://localhost:8000")]
+    headers = [
+        (b"host", b"[::1]:8000"),
+        (b"origin", b"http://localhost:8000"),
+        _token_header(),
+    ]
     status, _, _ = get(runs_root, "/api/runs", headers)
 
     assert status == 200
@@ -235,8 +246,14 @@ class _NoopRunner:
     """Returns at once without running a pipeline, so no background work outlives the test."""
 
     def run(
-        self, request: RunRequest, *, run_id: str | None = None, only_stage: str | None = None
+        self,
+        request: RunRequest,
+        *,
+        run_id: str | None = None,
+        only_stage: str | None = None,
+        is_cancelled: Callable[[], bool] | None = None,
     ) -> RunStatus:
+        del request, is_cancelled, only_stage
         return RunStatus(
             run_id=run_id or "noop",
             state=RunState.COMPLETED,
@@ -273,7 +290,213 @@ def test_stage_run_with_the_console_token_starts(runs_root: Path) -> None:
         "server": ("testserver", 80),
         "client": ("testclient", 50000),
     }
-    app = create_debug_app(runs_root, runner_factory=_NoopRunner, token=TEST_TOKEN)
+    app = create_debug_app(runs_root, runner_factory=_scripted_runner, token=TEST_TOKEN)
     _drive(app(scope, receive, send))
 
     assert messages[0]["status"] == 202
+
+
+def test_read_routes_need_the_console_token(runs_root: Path) -> None:
+    """Run listings and timelines are refused to a local client that lacks the token."""
+    status, _, body = get(runs_root, "/api/runs", [LOCAL_HOST])
+    assert status == 403
+    assert json.loads(body)["error"] == "invalid_console_token"
+
+    status, _, _ = get(runs_root, f"/api/runs/{RUN_ID}/timeline", [LOCAL_HOST])
+    assert status == 403
+
+    status, _, _ = get(runs_root, "/api/runs", [LOCAL_HOST, _token_header("guess")])
+    assert status == 403
+
+
+class _RecordingFactory:
+    """Runner factory that records the target inputs of every run it is asked to build."""
+
+    def __init__(self) -> None:
+        self.targets: list[object] = []
+
+    def __call__(self, target: object = None) -> _NoopRunner:
+        self.targets.append(target)
+        return _NoopRunner()
+
+
+class _NoProbe:
+    """A probe double: the target answers 404 and serves no OpenAPI document."""
+
+    def get(self, path: str) -> ProbeResponse:
+        del path
+        return ProbeResponse(status=404)
+
+    def get_json(self, path: str) -> dict[str, Any]:
+        del path
+        msg = "no OpenAPI in this test"
+        raise OSError(msg)
+
+
+def _target_body(base_url: str, token_env: str | None = None) -> bytes:
+    target: dict[str, Any] = {"base_url": base_url}
+    if token_env is not None:
+        target["token_env"] = token_env
+    return json.dumps({"stage": "s01_ingest", "markdown": "# A", "target": target}).encode()
+
+
+def test_target_outside_the_allowlist_is_refused(runs_root: Path) -> None:
+    status, body = post(
+        runs_root,
+        "/api/runs",
+        _target_body("http://10.0.0.5:8081"),
+        runner_factory=_RecordingFactory(),
+        target_allowlist=["http://127.0.0.1:8081"],
+        env={},
+    )
+
+    assert status == 403
+    assert json.loads(body)["error"] == "TARGET_NOT_ALLOWED"
+
+
+def test_token_env_without_the_prefix_is_refused(runs_root: Path) -> None:
+    status, body = post(
+        runs_root,
+        "/api/runs",
+        _target_body("http://127.0.0.1:8081", token_env="BAST_SERVICE_TOKEN"),
+        runner_factory=_RecordingFactory(),
+        target_allowlist=["http://127.0.0.1:8081"],
+        env={"BAST_SERVICE_TOKEN": "service-secret"},
+    )
+
+    assert status == 422
+    assert json.loads(body)["error"] == "VALIDATION_ERROR"
+    assert b"service-secret" not in body
+
+
+def test_an_allowed_target_is_probed_and_passed_to_the_runner(runs_root: Path) -> None:
+    factory = _RecordingFactory()
+    status, _ = post(
+        runs_root,
+        "/api/runs",
+        _target_body("http://127.0.0.1:8081"),
+        runner_factory=factory,
+        target_allowlist=["http://127.0.0.1:8081"],
+        env={},
+        probe_factory=lambda base_url, token: _NoProbe(),
+    )
+
+    assert status == 202
+    deadline = time.monotonic() + 5
+    while not factory.targets and time.monotonic() < deadline:
+        time.sleep(0.01)
+    assert factory.targets
+    assert factory.targets[0] is not None
+
+
+class _BlockingFactory:
+    """Runner factory whose run lasts until it is asked to stop, like a long stage."""
+
+    def __init__(self) -> None:
+        self.finished = threading.Event()
+
+    def __call__(self, target: Any = None) -> "_BlockingRunner":
+        del target
+        return _BlockingRunner(self.finished)
+
+
+class _BlockingRunner:
+    def __init__(self, finished: threading.Event) -> None:
+        self._finished = finished
+
+    def run(
+        self,
+        request: RunRequest,
+        *,
+        run_id: str | None = None,
+        only_stage: str | None = None,
+        is_cancelled: Callable[[], bool] | None = None,
+    ) -> RunStatus:
+        del request, only_stage
+        deadline = time.monotonic() + 10
+        while (is_cancelled is None or not is_cancelled()) and time.monotonic() < deadline:
+            time.sleep(0.01)
+        self._finished.set()
+        return RunStatus(
+            run_id=run_id or "blocking",
+            state=RunState.CANCELLED,
+            stage=None,
+            started_at=datetime.now(UTC),
+        )
+
+
+def _call_app(
+    app: Callable[[Any, Any, Any], Awaitable[None]], method: str, path: str, body: bytes = b""
+) -> tuple[int, dict[str, Any]]:
+    """Send one request to an existing app instance, so that its state is shared across calls."""
+    scope: dict[str, Any] = {
+        "type": "http",
+        "asgi": {"version": "3.0"},
+        "http_version": "1.1",
+        "method": method,
+        "scheme": "http",
+        "path": path,
+        "raw_path": path.encode(),
+        "query_string": b"",
+        "headers": _post_headers(),
+        "server": ("testserver", 80),
+        "client": ("testclient", 50000),
+    }
+    messages: list[dict[str, Any]] = []
+    sent = {"done": False}
+
+    async def receive() -> dict[str, Any]:
+        if sent["done"]:
+            return {"type": "http.disconnect"}
+        sent["done"] = True
+        return {"type": "http.request", "body": body, "more_body": False}
+
+    async def send(message: MutableMapping[str, Any]) -> None:
+        messages.append(dict(message))
+
+    _drive(app(scope, receive, send))
+    raw = b"".join(m.get("body", b"") for m in messages[1:])
+    return messages[0]["status"], json.loads(raw or b"{}")
+
+
+def _cancel(runs_root: Path, run_id: str, **app_kwargs: Any) -> tuple[int, dict[str, Any]]:
+    app = create_debug_app(runs_root, token=TEST_TOKEN, **app_kwargs)
+    return _call_app(app, "POST", f"/api/runs/{run_id}/cancel")
+
+
+def test_stop_ends_the_active_run_and_frees_the_console(runs_root: Path) -> None:
+    factory = _BlockingFactory()
+    app = create_debug_app(runs_root, runner_factory=factory, token=TEST_TOKEN)
+    status, body = _call_app(app, "POST", "/api/runs", b'{"stage": "all", "markdown": "# A"}')
+    assert status == 202
+    run_id = body["run_id"]
+
+    stop_status, stop_body = _call_app(app, "POST", f"/api/runs/{run_id}/cancel")
+    assert stop_status == 202
+    assert stop_body["state"] == "stopping"
+    assert factory.finished.wait(timeout=5)
+
+
+def test_stop_marks_an_orphaned_running_run_aborted(runs_root: Path) -> None:
+    """After a console restart a RUNNING folder has no thread; stopping it must not hang."""
+    (runs_root / RUN_ID / "status.json").write_text(
+        json.dumps({"run_id": RUN_ID, "state": "RUNNING", "stage": "s02_extract"}),
+        encoding="utf-8",
+    )
+    status, body = _cancel(runs_root, RUN_ID, runner_factory=_scripted_runner)
+
+    assert status == 200
+    assert body["state"] == "ABORTED"
+    stored = json.loads((runs_root / RUN_ID / "status.json").read_text(encoding="utf-8"))
+    assert stored["state"] == "ABORTED"
+    assert stored["error_code"] == "CONSOLE_RESTARTED"
+
+
+def test_stop_of_a_finished_run_is_refused(runs_root: Path) -> None:
+    (runs_root / RUN_ID / "status.json").write_text(
+        json.dumps({"run_id": RUN_ID, "state": "COMPLETED", "stage": None}), encoding="utf-8"
+    )
+    status, body = _cancel(runs_root, RUN_ID, runner_factory=_scripted_runner)
+
+    assert status == 409
+    assert body["error"] == "run_not_running"

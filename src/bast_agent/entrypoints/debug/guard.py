@@ -20,10 +20,12 @@ def request_error(scope: Scope, headers: dict[str, str], console_token: str) -> 
     origin = headers.get("origin")
     if origin is not None and not _is_local_origin(origin):
         return "forbidden_origin"
-    if scope["method"] == "POST" and scope["path"] == "/api/runs":
-        supplied = headers.get("x-console-token", "").encode()
-        if not secrets.compare_digest(supplied, console_token.encode()):
-            return "invalid_console_token"
+    if scope["path"] == "/":
+        # The page itself carries the token; other website cannot read it (same-origin policy).
+        return None
+    supplied = headers.get("x-console-token", "").encode()
+    if not secrets.compare_digest(supplied, console_token.encode()):
+        return "invalid_console_token"
     return None
 
 

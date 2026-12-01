@@ -3,6 +3,7 @@
 Commands::
 
     bast run-demo [--document FILE] [--runs-root DIR]   run the pipeline on a document
+    bast console [--host HOST] [--port PORT]            serve the debug console on localhost
 
 Exit codes: 0 run completed, 1 run failed, 2 usage error (argparse). ``print`` is the output
 channel of this module only. ``--runs-root`` may stand before or after the sub-command.
@@ -14,11 +15,14 @@ import sys
 from collections.abc import Sequence
 from pathlib import Path
 
+import uvicorn
+
 from bast_agent.domain.request import DocumentInput, RunRequest
 from bast_agent.domain.run import RunState
 from bast_agent.entrypoints.bootstrap import Runtime, build_runner, build_runtime
+from bast_agent.entrypoints.debug.app import create_debug_app
 from bast_agent.entrypoints.demo_document import DEMO_DOCUMENT
-from bast_agent.entrypoints.settings import Settings
+from bast_agent.entrypoints.settings import Settings, environment_snapshot
 from bast_agent.kernel.errors import BastError, DocumentInvalidEncodingError
 from bast_agent.ports.clock import Clock
 from bast_agent.ports.id_source import IdSource
@@ -26,6 +30,16 @@ from bast_agent.ports.llm_provider import LlmProvider
 
 EXIT_OK = 0
 EXIT_FAILED = 1
+DEFAULT_CONSOLE_PORT = 8001
+LOOPBACK_HOSTS = ("127.0.0.1", "localhost", "::1")
+
+
+def _loopback_host(value: str) -> str:
+    """Accept only a loopback host: the debug console can start runs and must stay local."""
+    if value not in LOOPBACK_HOSTS:
+        msg = f"the console serves only on a loopback host ({', '.join(LOOPBACK_HOSTS)})"
+        raise argparse.ArgumentTypeError(msg)
+    return value
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -44,6 +58,11 @@ def build_parser() -> argparse.ArgumentParser:
     sub = parser.add_subparsers(dest="command", required=True)
     demo = sub.add_parser("run-demo", parents=[common], help="run the pipeline on a document")
     demo.add_argument("--document", type=Path, help="Markdown file (default: built-in sample)")
+    console = sub.add_parser(
+        "console", parents=[common], help="serve the debug console on a loopback host"
+    )
+    console.add_argument("--host", type=_loopback_host, default="127.0.0.1")
+    console.add_argument("--port", type=int, default=DEFAULT_CONSOLE_PORT)
     return parser
 
 
@@ -68,8 +87,23 @@ def main(
     _use_utf8_streams()
     args = build_parser().parse_args(argv)
     settings = Settings(runs_root=args.runs_root) if args.runs_root else Settings()
+    if args.command == "console":
+        return _serve_console(settings, args.host, args.port)
     runtime = build_runtime(settings, clock=clock, ids=ids)
     return _run_demo(runtime, args.document, llm)
+
+
+def _serve_console(settings: Settings, host: str, port: int) -> int:
+    """Serve the debug console until interrupted; the page carries its own console token."""
+    print(f"debug console: http://{host}:{port}/ (Ctrl+C to stop)")
+    app = create_debug_app(
+        settings.runs_root,
+        target_allowlist=settings.target_allowlist,
+        env=environment_snapshot(),
+        token_env_prefix=settings.target_token_env_prefix,
+    )
+    uvicorn.run(app, host=host, port=port)
+    return EXIT_OK
 
 
 def _use_utf8_streams() -> None:

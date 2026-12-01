@@ -5,6 +5,7 @@ through its constructor; ``ctx`` carries only the run id and the run store. Stag
 what they did through their return value; the runner writes the trace events.
 """
 
+from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Protocol
 
@@ -13,12 +14,23 @@ from bast_agent.domain.run import ArtifactRef, StageResult
 from bast_agent.ports.run_store import RunStore
 
 
+class RunCancelled(BaseException):
+    """Raised inside a stage when the caller asks the run to stop; the run records CANCELLED."""
+
+
 @dataclass(frozen=True, slots=True)
 class StageContext:
-    """Run-scoped facts and helpers handed to a stage."""
+    """Run-scoped facts and helpers handed to a stage.
+
+    Attributes:
+        run_id: Identifier of the run.
+        store: Run folder store.
+        is_cancelled: Polled by long stages between model calls; ``None`` when not cancellable.
+    """
 
     run_id: str
     store: RunStore
+    is_cancelled: Callable[[], bool] | None = None
 
     def write_json(self, name: str, data: object) -> ArtifactRef:
         """Store a JSON artifact in the run folder.

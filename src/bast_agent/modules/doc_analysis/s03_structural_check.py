@@ -1,0 +1,231 @@
+"""Stage 3 (``s03_structural_check``): pure deterministic structural validation and coverage.
+
+Reads ``blocks.json``, stage 2 ``model.json``, and optional ``rules_override.json``. Validates
+base lists, rule cards, and explicit principles in isolation, assigns stable ``rule_key`` and
+``rule_version`` identifiers, applies human overrides, reconciles 1-to-1 block coverage, and
+writes ``structural_model.json`` and ``structural_report.md``.
+Stage 2 files are left as they were. No LLM is called.
+"""
+
+from __future__ import annotations
+
+import json
+from typing import TYPE_CHECKING, Any
+
+from pydantic import ValidationError
+
+from bast_agent.domain.blocks import DocumentBlocks
+from bast_agent.domain.business_model import ExtractionMetadata, UnresolvedItem
+from bast_agent.domain.run import StageResult
+from bast_agent.domain.structural_model import (
+    OverrideOutcome,
+    StructuralError,
+    ValidatedBusinessModel,
+)
+from bast_agent.kernel.errors import RunNotFoundError, Stage3DocumentMismatchError
+from bast_agent.modules.doc_analysis.coverage_check import reconcile_coverage
+from bast_agent.modules.doc_analysis.overrides import apply_rules_overrides
+from bast_agent.modules.doc_analysis.structural_card_common import (
+    detect_split_capability_allowlists,
+)
+from bast_agent.modules.doc_analysis.structural_checks import run_structural_checks
+from bast_agent.modules.doc_analysis.structural_report import render_structural_report_fa
+from bast_agent.modules.doc_analysis.validation_summary import build_validation_summary
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+
+    from bast_agent.domain.request import RunRequest
+    from bast_agent.modules.stage import StageContext
+
+
+def _parse_existing_unresolved(raw_items: object) -> list[UnresolvedItem]:
+    if not isinstance(raw_items, list):
+        return []
+    parsed: list[UnresolvedItem] = []
+    for item in raw_items:
+        if isinstance(item, dict):
+            try:
+                parsed.append(UnresolvedItem.model_validate(item))
+            except Exception:  # noqa: BLE001, S112 - ignore malformed legacy items safely
+                continue
+    return parsed
+
+
+def _parse_extraction_metadata(raw_meta: object) -> ExtractionMetadata:
+    if isinstance(raw_meta, dict):
+        try:
+            return ExtractionMetadata.model_validate(raw_meta)
+        except ValidationError:
+            return ExtractionMetadata(model="unknown", model_version="unknown", prompt_hash="")
+    return ExtractionMetadata(model="unknown", model_version="unknown", prompt_hash="")
+
+
+def _verify_document_match(doc_blocks: DocumentBlocks, raw_model: dict[str, Any]) -> None:
+    model_run_id = raw_model.get("run_id")
+    model_hash = raw_model.get("document_hash")
+    if model_run_id != doc_blocks.run_id or model_hash != doc_blocks.document_hash:
+        msg = (
+            f"blocks.json (run_id={doc_blocks.run_id}, hash={doc_blocks.document_hash}) "
+            f"does not match model.json (run_id={model_run_id}, hash={model_hash})"
+        )
+        raise Stage3DocumentMismatchError(msg)
+
+
+def _load_optional_override(ctx: StageContext) -> tuple[object | None, StructuralError | None]:
+    try:
+        raw_text = ctx.store.read_text(ctx.run_id, "rules_override.json")
+    except RunNotFoundError:
+        return None, None
+    try:
+        return json.loads(raw_text), None
+    except json.JSONDecodeError as exc:
+        return None, StructuralError(
+            code="INVALID_OVERRIDE_JSON",
+            message=f"rules_override.json is not valid JSON: {exc.msg}",
+            field="rules_override",
+        )
+
+
+def validate_business_model(
+    doc_blocks: DocumentBlocks,
+    raw_model: dict[str, Any],
+    raw_override: object | None = None,
+    override_parse_error: StructuralError | None = None,
+) -> ValidatedBusinessModel:
+    """Run stage 3 structural validation, overrides, and coverage on in-memory inputs.
+
+    Args:
+        doc_blocks: Stage 1 ``blocks.json`` model.
+        raw_model: Raw JSON dict loaded from stage 2 ``model.json``.
+        raw_override: Optional parsed JSON payload from ``rules_override.json``.
+        override_parse_error: Optional parse error if ``rules_override.json`` was invalid JSON.
+
+    Returns:
+        Validated business model ready to serialize as ``structural_model.json``.
+
+    Raises:
+        Stage3DocumentMismatchError: If ``run_id`` or ``document_hash`` differ between
+            ``blocks.json`` and ``model.json``.
+    """
+    _verify_document_match(doc_blocks, raw_model)
+    allowed_blocks = {b.id for b in doc_blocks.blocks}
+    checked = run_structural_checks(raw_model, allowed_blocks)
+
+    override_results: list[OverrideOutcome] = []
+    if override_parse_error is not None:
+        override_results.append(
+            OverrideOutcome(
+                index=0,
+                action="parse",
+                applied=False,
+                errors=[override_parse_error],
+            )
+        )
+    elif raw_override is not None:
+        override_results = apply_rules_overrides(
+            raw_override, checked.cards, checked.ref_index, checked.name_lookup
+        )
+
+    split_warnings = detect_split_capability_allowlists(checked.cards)
+    coverage = reconcile_coverage(
+        blocks=list(doc_blocks.blocks),
+        raw_coverage=list(raw_model.get("block_coverage", [])),
+        cards=checked.cards,
+        principles=checked.explicit_principles,
+        existing_unresolved=_parse_existing_unresolved(raw_model.get("unresolved_items")),
+    )
+    all_warnings = [*split_warnings, *coverage.warnings]
+    summary = build_validation_summary(
+        checked.entities,
+        checked.business_roles,
+        checked.business_fields,
+        checked.cards,
+        checked.explicit_principles,
+        all_warnings,
+    )
+    return ValidatedBusinessModel(
+        run_id=doc_blocks.run_id,
+        document_hash=doc_blocks.document_hash,
+        entities=checked.entities,
+        business_roles=checked.business_roles,
+        business_fields=checked.business_fields,
+        cards=checked.cards,
+        explicit_principles=checked.explicit_principles,
+        block_coverage=coverage.block_coverage,
+        unresolved_items=coverage.unresolved_items,
+        extraction_metadata=_parse_extraction_metadata(raw_model.get("extraction_metadata")),
+        structural_validation=summary,
+        coverage_summary=coverage.summary,
+        override_results=override_results,
+    )
+
+
+class StructuralCheckStage:
+    """Stage 3 implementation: deterministic structural validation, overrides, and coverage."""
+
+    name: str = "s03_structural_check"
+
+    def __init__(self, redact: Callable[[object], object]) -> None:
+        """Store the secret redactor applied before writing artifacts.
+
+        Args:
+            redact: Callable that redacts secrets from strings and nested containers.
+        """
+        self._redact = redact
+
+    def run(self, request: RunRequest, ctx: StageContext) -> StageResult:
+        """Validate stage 2 ``model.json`` against ``blocks.json`` and optional overrides.
+
+        Args:
+            request: Run request (unused directly; artifacts are read from ``ctx.store``).
+            ctx: Run-scoped storage context.
+
+        Returns:
+            ``StageResult`` referencing ``structural_model.json`` and ``structural_report.md``.
+
+        Raises:
+            Stage3DocumentMismatchError: If ``blocks.json`` and ``model.json`` do not match.
+        """
+        del request
+        doc_blocks = DocumentBlocks.model_validate_json(
+            ctx.store.read_text(ctx.run_id, "blocks.json")
+        )
+        raw_model = json.loads(ctx.store.read_text(ctx.run_id, "model.json"))
+        if not isinstance(raw_model, dict):
+            msg = "model.json root must be a JSON object"
+            raise Stage3DocumentMismatchError(msg)
+
+        raw_override, parse_err = _load_optional_override(ctx)
+        validated = validate_business_model(
+            doc_blocks,
+            raw_model,
+            raw_override=raw_override,
+            override_parse_error=parse_err,
+        )
+        report_md = str(self._redact(render_structural_report_fa(validated)))
+        model_ref = ctx.write_json(
+            "structural_model.json", self._redact(validated.model_dump(mode="json"))
+        )
+        report_ref = ctx.write_text("structural_report.md", report_md)
+
+        sv = validated.structural_validation
+        cs = validated.coverage_summary
+        return StageResult(
+            stage=self.name,
+            artifacts=(model_ref, report_ref),
+            summary={
+                "valid_cards": sv.valid_cards,
+                "valid_text_only_cards": sv.valid_text_only_cards,
+                "rejected_cards": sv.rejected_cards,
+                "disabled_cards": sv.disabled_cards,
+                "valid_principles": sv.valid_principles,
+                "rejected_principles": sv.rejected_principles,
+                "unresolved_blocks": cs.unresolved,
+                "non_security_pending": cs.non_security_pending,
+                "coverage_status": cs.status,
+                "overrides_applied": sum(1 for o in validated.override_results if o.applied),
+                "overrides_rejected": sum(1 for o in validated.override_results if not o.applied),
+                "warnings": len(sv.warnings),
+            },
+        )

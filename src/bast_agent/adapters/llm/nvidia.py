@@ -10,8 +10,9 @@ import time
 from typing import Any
 
 import httpx
-from pydantic import BaseModel, ValidationError
+from pydantic import BaseModel
 
+from bast_agent.adapters.llm.answers import parse_answer
 from bast_agent.ports.llm_provider import (
     LlmOutputInvalidError,
     LlmRequest,
@@ -86,17 +87,14 @@ class NvidiaProvider:
             raise LlmOutputInvalidError(msg)
 
         text, model_version = _extract_text(response.json())
-        try:
-            parsed = request.response_schema.model_validate_json(text)
-        except ValidationError as exc:
-            msg = f"answer does not match the schema: {exc.error_count()} error(s)"
-            raise LlmOutputInvalidError(msg) from exc
+        parsed, dropped = parse_answer(request.response_schema, text)
         return LlmResponse(
             parsed=parsed,
             raw_text=text,
             model=self._model,
             model_version=model_version or self._model,
             duration_ms=int((time.monotonic() - started) * 1000),
+            dropped=tuple(dropped),
         )
 
     def close(self) -> None:

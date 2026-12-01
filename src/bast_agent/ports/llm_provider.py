@@ -16,8 +16,21 @@ class LlmUnavailableError(LlmError):
     """Raised when the LLM service cannot be reached, times out, or rejects auth."""
 
 
+class LlmFailureLimitError(LlmError):
+    """Raised when a stage stops because too many model attempts failed in a row of the run."""
+
+
 class LlmOutputInvalidError(LlmError):
-    """Raised when the model returns output that fails JSON or Pydantic validation."""
+    """Raised when the model returns output that fails JSON or Pydantic validation.
+
+    Attributes:
+        raw_text: The text the model returned, when there was one, kept for diagnosis.
+    """
+
+    def __init__(self, message: str, *, raw_text: str | None = None) -> None:
+        """Keep the message and the raw answer of the failed call."""
+        super().__init__(message)
+        self.raw_text = raw_text
 
 
 @dataclass(frozen=True, slots=True)
@@ -49,6 +62,7 @@ class LlmResponse[T: BaseModel]:
     model_version: str
     duration_ms: int
     attempts: int = 1
+    dropped: tuple[str, ...] = ()
 
 
 class LlmProvider(Protocol):

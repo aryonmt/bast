@@ -2,16 +2,21 @@
 
 The API key travels in the ``x-goog-api-key`` header only. Error messages never contain the key
 or the response body, so a failed call cannot leak either into a log or a run folder.
+
+The answer comes back in one piece with its finish reason. The streaming endpoint was tried first,
+but it cut long answers off with no finish reason and no error, so streaming is not used.
 """
 
 from __future__ import annotations
 
 import time
+from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any
 
 import httpx
-from pydantic import BaseModel, ValidationError
+from pydantic import BaseModel
 
+from bast_agent.adapters.llm.answers import parse_answer
 from bast_agent.ports.llm_provider import (
     LlmOutputInvalidError,
     LlmRequest,
@@ -27,8 +32,29 @@ _UNAVAILABLE_STATUSES = frozenset({401, 403, 404, 429})
 _HTTP_OK = 200
 _HTTP_SERVER_ERROR = 500
 _RATE_LIMITED = 429
+# Overload and gateway errors are transient: they are retried with the same bounded backoff.
+_TRANSIENT_STATUSES = frozenset({429, 500, 502, 503, 504})
+_USAGE_KEYS = ("promptTokenCount", "candidatesTokenCount", "thoughtsTokenCount", "totalTokenCount")
 DEFAULT_RETRY_SECONDS = 5.0
 MAX_RETRY_SECONDS = 60.0
+
+
+@dataclass(frozen=True)
+class _Answer:
+    """One HTTP answer, with the finish reason and the token counts the API reported."""
+
+    status: int
+    text: str = ""
+    version: str | None = None
+    retry_after: float = 0.0
+    finish_reason: str | None = None
+    usage: dict[str, int] = field(default_factory=dict)
+
+    def diagnostic(self) -> str:
+        """Describe how the answer ended, for the error of a rejected answer."""
+        parts = [f"finishReason={self.finish_reason or 'none'}"]
+        parts.extend(f"{key}={self.usage[key]}" for key in _USAGE_KEYS if key in self.usage)
+        return ", ".join(parts)
 
 
 class GeminiProvider:
@@ -54,12 +80,12 @@ class GeminiProvider:
         """Store the key, the model name, the HTTP client and the retry policy."""
         self._api_key = api_key
         self._model = model
-        self._client = client or httpx.Client(base_url=GEMINI_BASE_URL, timeout=120.0)
+        self._client = client or httpx.Client(base_url=GEMINI_BASE_URL, timeout=300.0)
         self._max_rate_limit_retries = max_rate_limit_retries
         self._sleep = sleep
 
     def generate_structured[T: BaseModel](self, request: LlmRequest[T]) -> LlmResponse[T]:
-        """Call ``generateContent`` and validate the answer against ``request.response_schema``.
+        """Send one request and validate the answer against the request's schema.
 
         Args:
             request: Prompts, response schema and temperature of one call.
@@ -68,51 +94,80 @@ class GeminiProvider:
             The validated payload with the raw text and the model metadata.
 
         Raises:
-            LlmUnavailableError: Network failure, rate limit, retired model, bad key, or 5xx.
+            LlmUnavailableError: Network failure, rate limit, retired model, bad key, 5xx, or an
+                answer that ends without a finish reason (it was cut off).
             LlmOutputInvalidError: The answer is missing or does not match the schema.
         """
         started = time.monotonic()
-        response = self._post_with_rate_limit_retry(request)
-        if (
-            response.status_code in _UNAVAILABLE_STATUSES
-            or response.status_code >= _HTTP_SERVER_ERROR
-        ):
-            msg = f"gemini answered HTTP {response.status_code}"
+        result = self._call_with_rate_limit_retry(request)
+        if result.status in _UNAVAILABLE_STATUSES or result.status >= _HTTP_SERVER_ERROR:
+            msg = f"gemini answered HTTP {result.status}"
             raise LlmUnavailableError(msg)
-        if response.status_code != _HTTP_OK:
-            msg = f"gemini answered unexpected HTTP {response.status_code}"
+        if result.status != _HTTP_OK:
+            msg = f"gemini answered unexpected HTTP {result.status}"
             raise LlmOutputInvalidError(msg)
-
-        text, model_version = _extract_text(response.json())
+        if not result.text:
+            msg = f"gemini answer text is empty ({result.diagnostic()})"
+            raise LlmOutputInvalidError(msg)
+        if result.finish_reason is None:
+            # A complete answer always carries a finish reason. Without one it was cut off, so the
+            # same request is sent again instead of asking the model to repair its JSON.
+            msg = f"gemini answer ended before its finish reason ({result.diagnostic()})"
+            raise LlmUnavailableError(msg)
         try:
-            parsed = request.response_schema.model_validate_json(text)
-        except ValidationError as exc:
-            msg = f"answer does not match the schema: {exc.error_count()} error(s)"
-            raise LlmOutputInvalidError(msg) from exc
+            parsed, dropped = parse_answer(request.response_schema, result.text)
+        except LlmOutputInvalidError as exc:
+            msg = f"{exc} [{result.diagnostic()}]"
+            raise LlmOutputInvalidError(msg, raw_text=exc.raw_text) from exc
         return LlmResponse(
             parsed=parsed,
-            raw_text=text,
+            raw_text=result.text,
             model=self._model,
-            model_version=model_version or self._model,
+            model_version=result.version or self._model,
             duration_ms=int((time.monotonic() - started) * 1000),
+            dropped=tuple(dropped),
         )
 
-    def _post_with_rate_limit_retry(self, request: LlmRequest[Any]) -> httpx.Response:
+    def _call_with_rate_limit_retry(self, request: LlmRequest[Any]) -> _Answer:
         retries = 0
         while True:
-            try:
-                response = self._client.post(
-                    f"/models/{self._model}:generateContent",
-                    headers={"x-goog-api-key": self._api_key},
-                    json=self._body(request),
-                )
-            except httpx.HTTPError as exc:
-                msg = f"gemini request failed: {type(exc).__name__}"
-                raise LlmUnavailableError(msg) from exc
-            if response.status_code != _RATE_LIMITED or retries >= self._max_rate_limit_retries:
-                return response
+            result = self._call_once(request)
+            if result.status not in _TRANSIENT_STATUSES or retries >= self._max_rate_limit_retries:
+                return result
             retries += 1
-            self._sleep(_retry_after_seconds(response))
+            self._sleep(result.retry_after)
+
+    def _call_once(self, request: LlmRequest[Any]) -> _Answer:
+        try:
+            response = self._client.post(
+                f"/models/{self._model}:generateContent",
+                headers={"x-goog-api-key": self._api_key},
+                json=self._body(request),
+            )
+        except httpx.HTTPError as exc:
+            msg = f"gemini request failed: {type(exc).__name__}"
+            raise LlmUnavailableError(msg) from exc
+        if response.status_code != _HTTP_OK:
+            return _Answer(
+                status=response.status_code,
+                retry_after=_retry_after_seconds(response),
+            )
+        try:
+            data = response.json()
+        except ValueError as exc:
+            msg = "gemini answer is not JSON"
+            raise LlmOutputInvalidError(msg) from exc
+        if not isinstance(data, dict):
+            msg = "gemini answer is not a JSON object"
+            raise LlmOutputInvalidError(msg)
+        text, version = _answer_text(data)
+        return _Answer(
+            status=_HTTP_OK,
+            text=text,
+            version=version,
+            finish_reason=_answer_finish_reason(data),
+            usage=_answer_usage(data),
+        )
 
     def close(self) -> None:
         """Close the HTTP connection pool."""
@@ -140,15 +195,28 @@ def _retry_after_seconds(response: httpx.Response) -> float:
     return min(max(seconds, 0.0), MAX_RETRY_SECONDS)
 
 
-def _extract_text(payload: dict[str, Any]) -> tuple[str, str | None]:
-    try:
-        parts = payload["candidates"][0]["content"]["parts"]
-        text = "".join(part["text"] for part in parts if "text" in part)
-    except (KeyError, IndexError, TypeError) as exc:
-        msg = "gemini answer has no text candidate"
-        raise LlmOutputInvalidError(msg) from exc
-    if not text:
-        msg = "gemini answer text is empty"
-        raise LlmOutputInvalidError(msg)
-    version = payload.get("modelVersion")
+def _first_candidate(data: dict[str, Any]) -> dict[str, Any]:
+    candidates = data.get("candidates") or []
+    if candidates and isinstance(candidates[0], dict):
+        return candidates[0]
+    return {}
+
+
+def _answer_text(data: dict[str, Any]) -> tuple[str, str | None]:
+    """The text of the first candidate and the model version, when the answer carries them."""
+    parts = (_first_candidate(data).get("content") or {}).get("parts") or []
+    text = "".join(part.get("text", "") for part in parts if isinstance(part, dict))
+    version = data.get("modelVersion")
     return text, version if isinstance(version, str) else None
+
+
+def _answer_finish_reason(data: dict[str, Any]) -> str | None:
+    reason = _first_candidate(data).get("finishReason")
+    return reason if isinstance(reason, str) else None
+
+
+def _answer_usage(data: dict[str, Any]) -> dict[str, int]:
+    usage = data.get("usageMetadata")
+    if not isinstance(usage, dict):
+        return {}
+    return {key: value for key, value in usage.items() if isinstance(value, int)}

@@ -1,15 +1,15 @@
 """Stage 2 (``s02_extract``): two-pass business model extraction from ``blocks.json``.
 
 Pass 1 sends each batch of blocks to Model A and keeps its structured output, with ids prefixed
-by the batch id. Pass 2 consolidates those outputs when there is more than one batch or an
-oversized block. Every call is recorded in ``model.raw.json``; failures become unresolved items,
-never a PASS.
+by the batch id. Pass 2 consolidates those outputs when there is more than one successful batch
+or an oversized block. Every call is recorded in ``model.raw.json``; failures become unresolved
+items, never a PASS.
 """
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
-from typing import TYPE_CHECKING, Literal
+from concurrent.futures import ThreadPoolExecutor
+from typing import TYPE_CHECKING
 
 from bast_agent.domain.blocks import DocumentBlocks
 from bast_agent.domain.business_model import (
@@ -20,29 +20,33 @@ from bast_agent.domain.business_model import (
     SectionExtractionPayload,
 )
 from bast_agent.domain.run import StageResult
+from bast_agent.modules.doc_analysis.call_progress import CallProgress
+from bast_agent.modules.doc_analysis.card_links import run_card_link_patch
 from bast_agent.modules.doc_analysis.chunking import (
-    ChunkingConfig,
     ExtractionBatch,
     build_extraction_batches,
 )
-from bast_agent.modules.doc_analysis.fallbacks import failed_batch_payload, merge_prefixed_fallback
-from bast_agent.modules.doc_analysis.model_report import render_model_report_fa
-from bast_agent.modules.doc_analysis.prefixing import prefix_section_payload
-from bast_agent.modules.doc_analysis.prompts import (
-    PASS1_SYSTEM_PROMPT,
-    PASS2_SYSTEM_PROMPT,
-    PROMPT_VERSION,
-    build_pass1_user_prompt,
-    build_pass2_user_prompt,
-    compute_prompt_hash,
+from bast_agent.modules.doc_analysis.consolidation import (
+    PatchError,
+    concatenate,
+    merge_sections,
+    run_patch,
 )
-from bast_agent.modules.doc_analysis.stage_state import CallPlan, Collected
+from bast_agent.modules.doc_analysis.fallbacks import merge_prefixed_fallback
+from bast_agent.modules.doc_analysis.finalize import finalize_extraction
+from bast_agent.modules.doc_analysis.llm_calls import BatchCaller
+from bast_agent.modules.doc_analysis.model_report import render_model_report_fa
+from bast_agent.modules.doc_analysis.pass1 import PASS1_WORKERS, BatchResult, extract_batch
+from bast_agent.modules.doc_analysis.patch_apply import apply_patch
+from bast_agent.modules.doc_analysis.prompts import (
+    PROMPT_VERSION,
+)
+from bast_agent.modules.doc_analysis.stage_state import Collected
 from bast_agent.modules.doc_analysis.validation import normalize_and_validate_payload
+from bast_agent.modules.doc_analysis.vocabulary import VOCABULARY_ORDER, run_vocabulary_patch
 from bast_agent.ports.llm_provider import (
-    LlmOutputInvalidError,
+    LlmFailureLimitError,
     LlmProvider,
-    LlmRequest,
-    LlmResponse,
     LlmUnavailableError,
 )
 
@@ -50,16 +54,11 @@ if TYPE_CHECKING:
     from collections.abc import Callable
 
     from bast_agent.domain.request import RunRequest
+    from bast_agent.modules.doc_analysis.extract_limits import ExtractLimits
     from bast_agent.modules.stage import StageContext
 
 
-@dataclass(frozen=True, slots=True)
-class ExtractLimits:
-    """Execution bounds for stage 2 extraction."""
-
-    chunking: ChunkingConfig = field(default_factory=ChunkingConfig)
-    max_retries: int = 2
-    temperature: float = 0.0
+PARTIAL_RAW_ARTIFACT = "model.raw.partial.json"
 
 
 class ExtractStage:
@@ -78,8 +77,10 @@ class ExtractStage:
         llm: LlmProvider,
         limits: ExtractLimits,
         redact: Callable[[object], object],
+        model_name: str = "unknown",
     ) -> None:
-        """Store the collaborators."""
+        """Store the collaborators; ``model_name`` labels calls that produced no answer."""
+        self._model_name = model_name
         self._llm = llm
         self._limits = limits
         self._redact = redact
@@ -103,39 +104,62 @@ class ExtractStage:
         )
         batches = build_extraction_batches(list(doc_blocks.blocks), self._limits.chunking)
 
+        self._caller = BatchCaller(
+            self._llm,
+            self._limits,
+            CallProgress(ctx.store, ctx.run_id, lambda text: str(self._redact(text))),
+            ctx.is_cancelled,
+            self._model_name,
+        )
         raw_calls: list[RawCallRecord] = []
+        try:
+            return self._run_passes(ctx, doc_blocks, batches, raw_calls)
+        except (LlmFailureLimitError, LlmUnavailableError):
+            # Keep every answer received so far, so a stopped run can still be diagnosed.
+            partial = ExtractionRawLog(
+                run_id=doc_blocks.run_id,
+                document_hash=doc_blocks.document_hash,
+                calls=raw_calls,
+            )
+            ctx.write_json(PARTIAL_RAW_ARTIFACT, self._redact(partial.model_dump(mode="json")))
+            raise
+
+    def _extract_all(self, batches: list[ExtractionBatch]) -> list[BatchResult]:
+        """Run Pass 1 on every batch, ``PASS1_WORKERS`` at a time, results in batch order."""
+        with ThreadPoolExecutor(max_workers=PASS1_WORKERS) as pool:
+            futures = [pool.submit(extract_batch, self._caller, batch) for batch in batches]
+            try:
+                return [future.result() for future in futures]
+            except BaseException:
+                for future in futures:
+                    future.cancel()
+                raise
+
+    def _run_passes(
+        self,
+        ctx: StageContext,
+        doc_blocks: DocumentBlocks,
+        batches: list[ExtractionBatch],
+        raw_calls: list[RawCallRecord],
+    ) -> StageResult:
         prefixed: list[tuple[str, SectionExtractionPayload]] = []
         errors: list[str] = []
         last_meta: tuple[str, str, str] = ("unknown", "unknown", "")
         unavailable = 0
+        ok_batches = 0
 
-        for batch in batches:
-            user_prompt = build_pass1_user_prompt(batch)
-            plan = CallPlan(
-                pass_name="pass1_section",  # noqa: S106 - pass name, not a credential
-                batch_id=batch.batch_id,
-                block_ids=list(batch.block_ids),
-                oversized_counts={k: len(v) for k, v in batch.oversized_chunks.items()},
-                system_prompt=PASS1_SYSTEM_PROMPT,
-                user_prompt=user_prompt,
-                prompt_hash=compute_prompt_hash(PASS1_SYSTEM_PROMPT, user_prompt),
-            )
-            resp, record = self._call(plan)
-            raw_calls.append(record)
-            if resp is None:
-                if record.outcome == "unavailable":
-                    unavailable += 1
-                errors.extend(record.validation_errors)
-                prefixed.append((batch.batch_id, failed_batch_payload(batch)))
+        results = self._extract_all(batches)
+        for result in results:
+            raw_calls.extend(result.records)
+            errors.extend(result.errors)
+            if result.meta is not None:
+                ok_batches += 1
+                last_meta = result.meta
+            else:
+                unavailable += int(result.unavailable)
+            if result.section is None:  # every batch sets a section; kept for the type checker
                 continue
-            last_meta = (resp.model, resp.model_version, plan.prompt_hash)
-            validated = normalize_and_validate_payload(
-                resp.parsed, list(batch.blocks), section_id=batch.batch_id
-            )
-            errors.extend(validated.errors)
-            prefixed.append(
-                (batch.batch_id, prefix_section_payload(validated.payload, batch.batch_id))
-            )
+            prefixed.append(result.section)
 
         if batches and unavailable == len(batches):
             msg = "LLM provider unavailable for all extraction batches"
@@ -143,111 +167,88 @@ class ExtractStage:
 
         final_payload, last_meta = self._consolidate(
             doc_blocks=doc_blocks,
-            batches=batches,
             prefixed=prefixed,
             raw_calls=raw_calls,
             errors=errors,
             last_meta=last_meta,
+            ok_batches=ok_batches,
         )
         validated_final = normalize_and_validate_payload(final_payload, list(doc_blocks.blocks))
         errors.extend(validated_final.errors)
         collected = Collected(
-            payload=validated_final.payload,
+            payload=finalize_extraction(validated_final.payload, doc_blocks.blocks, errors),
             raw_calls=raw_calls,
             errors=errors,
             last_meta=last_meta,
             batch_count=len(batches),
         )
-        return self._store(doc_blocks, ctx, collected)
+        return self._store(doc_blocks, ctx, collected, ok_batches=ok_batches)
 
     def _consolidate(
         self,
         *,
         doc_blocks: DocumentBlocks,
-        batches: list[ExtractionBatch],
         prefixed: list[tuple[str, SectionExtractionPayload]],
         raw_calls: list[RawCallRecord],
         errors: list[str],
         last_meta: tuple[str, str, str],
+        ok_batches: int,
     ) -> tuple[SectionExtractionPayload, tuple[str, str, str]]:
-        needs_pass2 = len(batches) > 1 or any(b.oversized_chunks for b in batches)
-        if not needs_pass2 and prefixed:
-            return prefixed[0][1], last_meta
-        user_prompt = build_pass2_user_prompt(prefixed)
-        plan = CallPlan(
-            pass_name="pass2_consolidation",  # noqa: S106 - pass name, not a credential
-            batch_id="consolidation",
-            block_ids=[b.id for b in doc_blocks.blocks],
-            oversized_counts={},
-            system_prompt=PASS2_SYSTEM_PROMPT,
-            user_prompt=user_prompt,
-            prompt_hash=compute_prompt_hash(PASS2_SYSTEM_PROMPT, user_prompt),
-        )
-        resp, record = self._call(plan)
-        raw_calls.append(record)
-        if resp is not None:
-            return resp.parsed, (resp.model, resp.model_version, plan.prompt_hash)
-        errors.extend(record.validation_errors)
-        return merge_prefixed_fallback(prefixed, list(doc_blocks.blocks)), last_meta
-
-    def _call(
-        self, plan: CallPlan
-    ) -> tuple[LlmResponse[SectionExtractionPayload] | None, RawCallRecord]:
-        errors: list[str] = []
-        attempts = 0
-        for attempts in range(1, 2 + self._limits.max_retries):
-            request = LlmRequest(
-                system_prompt=plan.system_prompt,
-                user_prompt=plan.user_prompt,
-                response_schema=SectionExtractionPayload,
-                temperature=self._limits.temperature,
-                purpose=plan.pass_name,
-            )
+        blocks = list(doc_blocks.blocks)
+        needs_pass2 = ok_batches >= 1
+        if not needs_pass2:
+            if len(prefixed) == 1:
+                return prefixed[0][1], last_meta
+            return merge_prefixed_fallback(prefixed, blocks), last_meta
+        # The model returns a small patch (merges and links); code applies it. When no valid
+        # patch comes back, the sections are merged by name without the model.
+        patch, meta = run_patch(self._caller, doc_blocks, prefixed, raw_calls, errors)
+        combined = concatenate(prefixed)
+        if patch is not None:
+            # Fields and limit links have their own calls; this patch must not touch them.
+            patch = patch.model_copy(update={"field_merges": [], "card_links": []})
             try:
-                resp = self._llm.generate_structured(request)
-            except LlmOutputInvalidError as exc:
-                errors.append(f"attempt {attempts}: {exc}")
-                continue
-            except LlmUnavailableError as exc:
-                errors.append(f"attempt {attempts}: {exc}")
-                return None, self._record(
-                    plan, attempts=attempts, outcome="unavailable", errors=errors
-                )
-            return resp, self._record(
-                plan, attempts=attempts, outcome="ok", errors=errors, resp=resp
+                combined, skipped = apply_patch(combined, patch)
+                errors.extend(f"pass 2: {message}" for message in skipped)
+            except PatchError as exc:
+                errors.append(f"pass 2 patch rejected: {exc}")
+                combined = concatenate(prefixed)
+                meta = last_meta
+        else:
+            meta = last_meta
+        # Vocabulary passes: one small call per kind merges duplicates document-wide. Each call
+        # sees the result of the previous one, so a field merge follows the entity merges.
+        # Same-name entities and roles are one item by definition; merging them first lets the
+        # field pass see the merged entities.
+        combined = merge_sections([("all", combined)])
+        for kind in VOCABULARY_ORDER:
+            vocab = run_vocabulary_patch(
+                self._caller, doc_blocks, [("all", combined)], raw_calls, errors, kind
             )
-        return None, self._record(plan, attempts=attempts, outcome="invalid_output", errors=errors)
-
-    def _record(
-        self,
-        plan: CallPlan,
-        *,
-        attempts: int,
-        outcome: Literal["ok", "invalid_output", "unavailable"],
-        errors: list[str],
-        resp: LlmResponse[SectionExtractionPayload] | None = None,
-    ) -> RawCallRecord:
-        return RawCallRecord(
-            pass_name=plan.pass_name,
-            batch_id=plan.batch_id,
-            block_ids=plan.block_ids,
-            oversized_chunk_counts=plan.oversized_counts,
-            prompt_hash=plan.prompt_hash,
-            temperature=self._limits.temperature,
-            model=resp.model if resp else None,
-            model_version=resp.model_version if resp else None,
-            attempts=attempts,
-            duration_ms=resp.duration_ms if resp else 0,
-            outcome=outcome,
-            raw_output=resp.raw_text if resp else None,
-            validation_errors=errors,
-        )
+            if vocab is None:
+                continue
+            try:
+                combined, skipped = apply_patch(combined, vocab)
+                errors.extend(f"vocabulary {kind}: {message}" for message in skipped)
+            except PatchError as exc:
+                errors.append(f"vocabulary {kind} patch rejected: {exc}")
+        # Limit links get their own small call: in the big patch they were often left empty.
+        links = run_card_link_patch(self._caller, doc_blocks, combined, raw_calls, errors)
+        if links is not None:
+            try:
+                combined, skipped = apply_patch(combined, links)
+                errors.extend(f"card links: {message}" for message in skipped)
+            except PatchError as exc:
+                errors.append(f"card links patch rejected: {exc}")
+        return merge_sections([("all", combined)]), meta
 
     def _store(
         self,
         doc_blocks: DocumentBlocks,
         ctx: StageContext,
         collected: Collected,
+        *,
+        ok_batches: int,
     ) -> StageResult:
         payload, last_meta = collected.payload, collected.last_meta
         model = BusinessModel(
@@ -285,6 +286,8 @@ class ExtractStage:
             artifacts=(raw_ref, model_ref, report_ref),
             summary={
                 "batches": collected.batch_count,
+                "ok_batches": ok_batches,
+                "failed_batches": collected.batch_count - ok_batches,
                 "entities": len(model.entities),
                 "roles": len(model.business_roles),
                 "cards": len(model.cards),
