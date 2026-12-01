@@ -13,12 +13,14 @@ import hashlib
 import json
 from typing import TYPE_CHECKING, Any
 
+from bast_agent.modules.doc_analysis.vocabulary_prompt import PASS1_VOCABULARY_RULES
+
 if TYPE_CHECKING:
     from bast_agent.domain.blocks import Block
     from bast_agent.domain.business_model import SectionExtractionPayload
     from bast_agent.modules.doc_analysis.chunking import ExtractionBatch
 
-PROMPT_VERSION = "1.9"
+PROMPT_VERSION = "1.11"
 
 _COMMON_RULES = """\
 Rules that apply to both passes:
@@ -162,6 +164,7 @@ sensitive_operation), explicit principles (general statements the document makes
 invariants), block coverage, and unresolved items.
 
 """
+    + PASS1_VOCABULARY_RULES
     + _SCHEMA_RULES
     + "\n"
     + _COMMON_RULES
@@ -191,7 +194,7 @@ def _render_block_context(block: Block) -> list[str]:
     return lines
 
 
-def build_pass1_user_prompt(batch: ExtractionBatch) -> str:
+def build_pass1_user_prompt(batch: ExtractionBatch, *, document_roles: tuple[str, ...] = ()) -> str:
     """Render one extraction batch: its blocks and table/list context inside fenced data tags."""
     entries: list[tuple[str, list[str], str]] = []
     for block in batch.blocks:
@@ -215,8 +218,13 @@ def build_pass1_user_prompt(batch: ExtractionBatch) -> str:
     fence_input = "\n".join(
         f"{head}\n" + "\n".join(ctx_lines) + f"\n{text}" for head, ctx_lines, text in entries
     )
-    fence = _fence_for(fence_input)
+    role_data = json.dumps(document_roles, ensure_ascii=False) if document_roles else ""
+    fence = _fence_for(f"{role_data}\n{fence_input}" if role_data else fence_input)
     parts = [f"Section batch: {batch.batch_id}", f"Data fence: {fence}", ""]
+    if role_data:
+        parts.append(
+            f'<document_roles fence="{fence}">\n{role_data}\n</document_roles fence="{fence}">\n'
+        )
     for head, ctx_lines, text in entries:
         parts.append(f'<{head} fence="{fence}">')
         parts.extend(ctx_lines)

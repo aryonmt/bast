@@ -4,7 +4,12 @@ from typing import Literal
 
 import pytest
 
-from bast_agent.domain.business_model import BlockCoverage, SectionExtractionPayload
+from bast_agent.domain.business_model import (
+    BlockCoverage,
+    BusinessRole,
+    Entity,
+    SectionExtractionPayload,
+)
 from bast_agent.domain.cards import (
     BusinessAction,
     ConditionGroup,
@@ -94,6 +99,62 @@ def test_finalize_runs_the_clean_up_steps() -> None:
     assert isinstance(kept, RolePermissionCard)
     assert kept.actor_roles == ["role_x"]
     assert out.block_coverage[0].rule_refs == ["rule_a"]
+
+
+def test_finalize_removes_ambiguous_and_repeated_aliases() -> None:
+    payload = SectionExtractionPayload(
+        entities=[
+            Entity(
+                local_id="entity_order",
+                name="سفارش خرید",
+                description="سند خرید",
+                aliases=["سفارش", "PO", "po"],
+                source_blocks=["b1"],
+            ),
+            Entity(
+                local_id="entity_bid",
+                name="پیشنهاد",
+                description="پیشنهاد تأمین‌کننده",
+                aliases=["سفارش", "پیشنهاد قیمت"],
+                source_blocks=["b2"],
+            ),
+        ],
+        business_roles=[
+            BusinessRole(
+                local_id="role_manager",
+                name="مدیر خرید",
+                description="مدیر خرید سازمان",
+                aliases=["PO"],
+                source_blocks=["b3"],
+            ),
+        ],
+    )
+
+    result = finalize_payload(payload)
+
+    assert [entity.aliases for entity in result.entities] == [["PO"], ["پیشنهاد قیمت"]]
+    assert [role.aliases for role in result.business_roles] == [["PO"]]
+
+
+def test_finalize_flags_text_only_cards_without_a_model_review_reason() -> None:
+    text_only = _role_card("rule_text", "b1", ["role_x"]).model_copy(
+        update={"representation": "text_only", "unstructured_summary": "Needs review"}
+    )
+    annotated = text_only.model_copy(
+        update={"local_id": "rule_annotated", "uncertainties": ["Source is ambiguous"]}
+    )
+    structured = _role_card("rule_structured", "b1", ["role_x"])
+
+    missing, kept, unchanged = finalize_payload(
+        _payload([text_only, annotated, structured], [])
+    ).cards
+
+    assert missing.representation == "text_only"
+    assert missing.unstructured_summary == text_only.unstructured_summary
+    assert missing.source_links == text_only.source_links
+    assert missing.review_flags == ["MISSING_REVIEW_REASON"]
+    assert kept == annotated
+    assert unchanged == structured
 
 
 def _dumps(**kinds: list[dict[str, str]]) -> dict[str, list[dict[str, str]]]:

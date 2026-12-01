@@ -15,7 +15,7 @@ from bast_agent.modules.doc_analysis.consolidation import _normal_name
 if TYPE_CHECKING:
     from bast_agent.domain.blocks import Block
     from bast_agent.domain.business_model import BlockCoverage
-    from bast_agent.domain.cards import ConditionGroup
+    from bast_agent.domain.cards import ConditionGroup, RuleCard
 
 
 def _dedupe(values: list[str]) -> list[str]:
@@ -104,17 +104,22 @@ def dedupe_card_refs(payload: SectionExtractionPayload) -> SectionExtractionPayl
 
 
 def _prune_aliases(items: list[Any]) -> list[Any]:
-    """Drop the aliases that are the name of another live item of the same kind."""
-    names = {_normal_name(item.name): item.local_id for item in items}
-    pruned = []
+    """Keep each normalized alias once and only when it identifies one live item."""
+    names = {_normal_name(item.name) for item in items}
+    aliases_by_item = []
+    owners: dict[str, set[str]] = {}
     for item in items:
-        own = _normal_name(item.name)
-        aliases = [
-            alias
-            for alias in item.aliases
-            if _normal_name(alias) != own
-            and names.get(_normal_name(alias), item.local_id) == item.local_id
-        ]
+        normalized: dict[str, str] = {}
+        for alias in item.aliases:
+            key = _normal_name(alias)
+            if key and key not in names:
+                normalized.setdefault(key, alias)
+                owners.setdefault(key, set()).add(item.local_id)
+        aliases_by_item.append(normalized)
+
+    pruned = []
+    for item, normalized in zip(items, aliases_by_item, strict=True):
+        aliases = [alias for key, alias in normalized.items() if len(owners[key]) == 1]
         pruned.append(
             item.model_copy(update={"aliases": aliases}) if aliases != item.aliases else item
         )
@@ -122,7 +127,7 @@ def _prune_aliases(items: list[Any]) -> list[Any]:
 
 
 def prune_colliding_aliases(payload: SectionExtractionPayload) -> SectionExtractionPayload:
-    """Remove aliases that name another entity or role, left behind by merges."""
+    """Remove ambiguous or repeated aliases separately for entities and roles."""
     return payload.model_copy(
         update={
             "entities": _prune_aliases(payload.entities),
@@ -164,9 +169,20 @@ def strip_unknown_blocks(
     return SectionExtractionPayload.model_validate(cleaned.model_dump(mode="json")), messages
 
 
+def _mark_missing_review_reason(card: RuleCard) -> RuleCard:
+    """Label an unannotated summary for human review without changing its representation."""
+    if card.representation == "text_only" and not (card.review_flags or card.uncertainties):
+        return card.model_copy(update={"review_flags": ["MISSING_REVIEW_REASON"]})
+    return card
+
+
 def finalize_payload(payload: SectionExtractionPayload) -> SectionExtractionPayload:
     """Apply every deterministic clean-up in order and return the payload."""
-    return sync_block_refs(dedupe_card_refs(prune_colliding_aliases(payload)))
+    cleaned = dedupe_card_refs(prune_colliding_aliases(payload))
+    flagged = cleaned.model_copy(
+        update={"cards": [_mark_missing_review_reason(card) for card in cleaned.cards]}
+    )
+    return sync_block_refs(flagged)
 
 
 def finalize_extraction(
