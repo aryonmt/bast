@@ -64,7 +64,7 @@ class _FetchBox:
             if _is_cancelled(cancel_event) or self.abandoned.is_set():
                 return
             doc = probe.get_json(OPENAPI_PATH)
-        except (OSError, ValueError, TypeError):
+        except Exception:  # noqa: BLE001 - optional probe failures must not fail the run
             if not self.abandoned.is_set():
                 logger.warning("OpenAPI fetch failed; continuing without OpenAPI")
         else:
