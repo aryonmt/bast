@@ -12,6 +12,12 @@ pytestmark = pytest.mark.unit
 RUN_ID = "20261125T101500Z-000001"
 
 
+def test_read_bytes_preserves_exact_artifact_bytes(tmp_path):
+    store = FsRunStore(tmp_path / "runs")
+    store.write_text(RUN_ID, "source.json", "{\r\n}\r\n")
+    assert store.read_bytes(RUN_ID, "source.json") == b"{\r\n}\r\n"
+
+
 def test_artifacts_land_in_root_run_id_name(tmp_path):
     store = FsRunStore(tmp_path / "runs")
     store.write_json(RUN_ID, "a/x.json", {"a": 1})

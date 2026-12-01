@@ -55,10 +55,12 @@ class _NoopStage:
 
 
 def _with_later_stages(stages: dict[str, Stage]) -> dict[str, Stage]:
-    """Add the implemented stages 3, 8, and 10 that these tests do not exercise."""
+    """Add implemented stages that these cancellation tests do not exercise."""
     return {
         **stages,
         "s03_structural_check": _NoopStage("s03_structural_check"),
+        "s04_semantic_judge": _NoopStage("s04_semantic_judge"),
+        "s05_matrix": _NoopStage("s05_matrix"),
         "s08_agent_loop": _NoopStage("s08_agent_loop"),
         "s10_report": _NoopStage("s10_report"),
     }

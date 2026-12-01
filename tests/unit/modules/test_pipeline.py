@@ -14,6 +14,7 @@ from bast_agent.kernel.errors import (
 )
 from bast_agent.kernel.trace_events import EventName
 from bast_agent.modules.default_stages import build_default_stages
+from bast_agent.modules.doc_analysis.analysis_package import load_package
 from bast_agent.modules.doc_analysis.s01_ingest import IngestLimits
 from bast_agent.modules.pipeline import PipelineRunner, RunnerDeps
 from bast_agent.modules.registry import STAGE_NAMES
@@ -25,8 +26,6 @@ pytestmark = pytest.mark.unit
 
 RUN_ID = "20261125T101500Z-000001"
 PENDING_STAGES = (
-    "s04_semantic_judge",
-    "s05_matrix",
     "s06_system_map",
     "s07_objectives",
     "s09_adjudicator",
@@ -54,7 +53,12 @@ def test_successful_run_writes_its_files_and_one_event_per_stage(
     assert status.stage_outcomes["s01_ingest"] is StageOutcome.OK
     assert status.stage_outcomes["s02_extract"] is StageOutcome.OK
     assert status.stage_outcomes["s03_structural_check"] is StageOutcome.OK
+    assert status.stage_outcomes["s04_semantic_judge"] is StageOutcome.OK
+    assert status.stage_outcomes["s05_matrix"] is StageOutcome.OK
     assert all(status.stage_outcomes[n] is StageOutcome.SKIPPED for n in PENDING_STAGES)
+    package = load_package(StageContext(run_id=RUN_ID, store=store))
+    assert package.manifest.complete is False
+    assert package.artifacts["matrix.json"]["global_incomplete"] is True
     written = {name for (run, name) in store.files if run == RUN_ID}
     assert written == {
         "manifest.json",
@@ -67,6 +71,14 @@ def test_successful_run_writes_its_files_and_one_event_per_stage(
         "model_report.md",
         "structural_model.json",
         "structural_report.md",
+        "analysis_intake.json",
+        "source_review.json",
+        "reconciliation.json",
+        "semantic_model.json",
+        "semantic_review.json",
+        "semantic_report.md",
+        "matrix.json",
+        "analysis_manifest.json",
         "probes.json",
         "summary.json",
         "status.json",
@@ -75,7 +87,7 @@ def test_successful_run_writes_its_files_and_one_event_per_stage(
     names = [e.event for e in sink.events]
     assert names[0] is EventName.RUN_STARTED
     assert names[-1] is EventName.RUN_COMPLETED
-    assert names.count(EventName.STAGE_SKIPPED) == len(STAGE_NAMES) - 5
+    assert names.count(EventName.STAGE_SKIPPED) == len(STAGE_NAMES) - 7
     completed = next(e for e in sink.events if e.event is EventName.STAGE_COMPLETED)
     assert completed.stage == "s01_ingest"
     assert completed.data["artifacts"] == ["blocks.json"]
@@ -84,7 +96,7 @@ def test_successful_run_writes_its_files_and_one_event_per_stage(
 def test_skipped_stages_say_why_they_were_not_run(make_runner, sink, run_request):
     make_runner().run(run_request, run_id=RUN_ID)
     skipped = [e for e in sink.events if e.event is EventName.STAGE_SKIPPED]
-    assert skipped[0].stage == "s04_semantic_judge"
+    assert skipped[0].stage == "s06_system_map"
     assert str(skipped[0].data["reason"]).startswith("not_implemented:")
 
 
@@ -129,6 +141,8 @@ def test_keyboard_interrupt_cancels_the_run_and_is_re_raised(store, sink, clock,
         limits=IngestLimits(max_document_bytes=2_000_000, max_block_bytes=6_000),
         redact=lambda value: value,
         llm=ScriptedLlm(),
+        reviewer=ScriptedLlm(),
+        clock=clock,
     )
     runner = PipelineRunner({**default, "s01_ingest": CancellingStage()}, deps)
     with pytest.raises(KeyboardInterrupt):
@@ -161,6 +175,8 @@ def test_a_failing_sink_surfaces_its_error(store, clock, ids, run_request):
         limits=IngestLimits(max_document_bytes=2_000_000, max_block_bytes=6_000),
         redact=lambda value: value,
         llm=ScriptedLlm(),
+        reviewer=ScriptedLlm(),
+        clock=clock,
     )
     runner = PipelineRunner(stages, deps)
     with pytest.raises(OSError, match="sink is broken"):

@@ -59,7 +59,24 @@ class _FakeLlm:
                 )
             ]
         )
-        if request.response_schema.__name__ == "ConsolidationPatch":
+        if request.purpose == "review_business_document_source":
+            windows = json.loads(request.user_prompt)["windows"]
+            parsed = request.response_schema.model_validate(
+                {
+                    "items": [
+                        {
+                            "window_id": item["window_id"],
+                            "answer": {"disposition": "context_only", "claims": []},
+                        }
+                        for item in windows
+                    ]
+                }
+            )
+        elif request.purpose == "reconcile_candidates":
+            parsed = request.response_schema.model_validate({"assessments": []})
+        elif request.purpose == "review_global_inventory":
+            parsed = request.response_schema.model_validate({"issues": []})
+        elif request.response_schema.__name__ == "ConsolidationPatch":
             parsed = request.response_schema()
         else:
             parsed = request.response_schema.model_validate(payload.model_dump())

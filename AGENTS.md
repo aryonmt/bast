@@ -34,6 +34,10 @@ must not be edited: read only the section you need.
 
 ## Gate (run before every commit)
 
+After each evaluated real run that shows an overall improvement, commit the corresponding
+changes on the working branch after the gate passes. Record the comparison and any regressions;
+do not treat mere execution success or incomplete evidence as an improvement.
+
 ```
 uv run ruff check .
 uv run ruff format --check .

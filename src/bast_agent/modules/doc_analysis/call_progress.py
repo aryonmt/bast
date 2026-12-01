@@ -6,9 +6,12 @@ a person can see each request as it is sent, answered, retried or failed.
 
 from __future__ import annotations
 
+import json
 import threading
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Any
+
+from bast_agent.kernel.errors import RunNotFoundError
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -26,12 +29,21 @@ class CallProgress:
         store: RunStore,
         run_id: str,
         redact: Callable[[str], str] | None = None,
+        *,
+        preserve_existing: bool = False,
     ) -> None:
         """Bind the progress log to one run folder."""
         self._store = store
         self._run_id = run_id
         self._redact = redact or (lambda text: text)
         self._calls: list[dict[str, Any]] = []
+        if preserve_existing:
+            try:
+                previous = json.loads(store.read_text(run_id, PROGRESS_FILE))
+                if isinstance(previous, dict) and isinstance(previous.get("calls"), list):
+                    self._calls = [entry for entry in previous["calls"] if isinstance(entry, dict)]
+            except (RunNotFoundError, ValueError):
+                pass
         self._lock = threading.Lock()
 
     def start(self, batch_id: str, pass_name: str, attempt: int) -> int:

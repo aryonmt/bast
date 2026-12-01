@@ -16,6 +16,7 @@ from pydantic import BaseModel
 
 from bast_agent.adapters.llm.answers import parse_answer
 from bast_agent.ports.llm_provider import (
+    STAGE4_PURPOSES,
     LlmOutputInvalidError,
     LlmRequest,
     LlmResponse,
@@ -66,7 +67,10 @@ class OpenAICompatibleProvider:
         """
         started = time.monotonic()
         response = self._post(self._body(request, use_json_schema=True))
-        if response.status_code in {_HTTP_BAD_REQUEST, _HTTP_UNPROCESSABLE}:
+        if (
+            response.status_code in {_HTTP_BAD_REQUEST, _HTTP_UNPROCESSABLE}
+            and request.purpose not in STAGE4_PURPOSES
+        ):
             response = self._post(self._body(request, use_json_schema=False))
         if response.status_code in _UNAVAILABLE_STATUSES or (
             response.status_code >= _HTTP_SERVER_ERROR

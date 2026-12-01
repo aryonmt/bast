@@ -86,6 +86,20 @@ class FsRunStore:
             size_bytes=len(data),
         )
 
+    def read_bytes(self, run_id: str, name: str) -> bytes:
+        """Read exact bytes, retrying transient sharing violations."""
+        path = self.path_for(run_id, name)
+        try:
+            for attempt in range(1, REPLACE_ATTEMPTS):
+                try:
+                    return path.read_bytes()
+                except PermissionError:
+                    self._sleep(REPLACE_PAUSE_SECONDS * attempt)
+            return path.read_bytes()
+        except (FileNotFoundError, NotADirectoryError, IsADirectoryError) as exc:
+            msg = f"{name} not found in run {run_id}"
+            raise RunNotFoundError(msg) from exc
+
 
 def _read_with_retry(path: Path, sleep: Callable[[float], None]) -> str:
     """Read UTF-8 text, retrying ``PermissionError`` (a writer holds the file)."""

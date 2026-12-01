@@ -64,6 +64,7 @@ def build_runner(
     runtime: Runtime,
     llm: LlmProvider | None = None,
     target: TargetInputs | None = None,
+    reviewer: LlmProvider | None = None,
 ) -> PipelineRunner:
     """Assemble the pipeline runner for ``runtime``.
 
@@ -73,6 +74,8 @@ def build_runner(
             scripted provider here, so they run without a key and without network.
         target: Stage-8 inputs of this run (probe and OpenAPI document); ``None`` when the run
             has no test system.
+        reviewer: Independent semantic reviewer. Production defaults to Gemini; an explicit
+            Model A override is reused only when callers do not inject a reviewer.
 
     Raises:
         PipelineConfigurationError: If no ``llm`` is given and no Gemini key is configured.
@@ -98,6 +101,8 @@ def build_runner(
             ),
         ),
     )
+    model_a = llm or _model_a_provider(runtime.settings)
+    review_model = reviewer or (_reviewer_provider(runtime.settings) if llm is None else model_a)
     stages = build_default_stages(
         parser=MarkdownDocumentParser(),
         limits=IngestLimits(
@@ -105,7 +110,9 @@ def build_runner(
             max_block_bytes=runtime.settings.max_block_bytes,
         ),
         redact=_redactor(runtime.settings),
-        llm=llm or _model_a_provider(runtime.settings),
+        llm=model_a,
+        reviewer=review_model,
+        clock=runtime.clock,
         target=target,
         model_name=_model_a_name(runtime.settings),
     )
@@ -135,6 +142,12 @@ def _model_a_name(settings: Settings) -> str:
     if settings.gateway_base_url and settings.gateway_api_key is not None:
         return settings.model_a
     return settings.gemini_model
+
+
+def _reviewer_provider(settings: Settings) -> LlmProvider:
+    """Use Gemini explicitly for document review, regardless of extractor configuration."""
+    keys = _gemini_keys(settings)
+    return ThrottledProvider(KeyPool([_gemini_provider(settings, key) for key in keys]))
 
 
 def _gemini_keys(settings: Settings) -> list[str]:

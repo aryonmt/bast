@@ -78,6 +78,9 @@ class _MemoryRunStore:
     def read_text(self, run_id: str, name: str) -> str:
         return self.files[(run_id, name)]
 
+    def read_bytes(self, run_id: str, name: str) -> bytes:
+        return self.read_text(run_id, name).encode("utf-8")
+
 
 class _FakeLlmProvider:
     """Deterministic scripted LlmProvider double (zero network)."""

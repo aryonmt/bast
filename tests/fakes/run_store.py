@@ -26,6 +26,15 @@ class InMemoryRunStore:
             msg = f"{name} not found in run {run_id}"
             raise RunNotFoundError(msg) from exc
 
+    def read_bytes(self, run_id: str, name: str) -> bytes:
+        """Return the exact artifact bytes."""
+        key = (validate_run_id(run_id), validate_artifact_name(name))
+        try:
+            return self.files[key]
+        except KeyError as exc:
+            msg = f"{name} not found in run {run_id}"
+            raise RunNotFoundError(msg) from exc
+
     def _write(self, run_id: str, name: str, data: bytes) -> ArtifactRef:
         self.files[(validate_run_id(run_id), validate_artifact_name(name))] = data
         return ArtifactRef(

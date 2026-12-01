@@ -104,6 +104,7 @@ def test_stage3_reads_stage1_stage2_and_override_and_writes_validated_artifacts(
     }
     store.write_json(RUN_ID, "blocks.json", doc_blocks.model_dump(mode="json"))
     store.write_json(RUN_ID, "model.json", stage2_model)
+    store.write_text(RUN_ID, "rules_override.json", "{invalid")
 
     stage = StructuralCheckStage(redact=lambda x: x)
     req = RunRequest(document=DocumentInput(doc_id="d", version="1", markdown="# test"))
@@ -113,6 +114,7 @@ def test_stage3_reads_stage1_stage2_and_override_and_writes_validated_artifacts(
     assert [ref.name for ref in result.artifacts] == [
         "structural_model.json",
         "structural_report.md",
+        "analysis_intake.json",
     ]
     assert result.summary["valid_cards"] == 1
     assert result.summary["coverage_status"] == "complete_structurally"
@@ -125,3 +127,51 @@ def test_stage3_reads_stage1_stage2_and_override_and_writes_validated_artifacts(
     report = store.read_text(RUN_ID, "structural_report.md")
     assert "گزارش چک ساختاری و پوشش" in report
     assert RUN_ID in report
+
+    intake = json.loads(store.read_text(RUN_ID, "analysis_intake.json"))
+    assert [row["block_id"] for row in intake["blocks"]] == ["sec01_b01", "sec01_b02"]
+    assert len(intake["candidates"]) == 4
+    assert all(row["review_status"] == "pending" for row in intake["blocks"])
+    assert intake["override_digest"].startswith("sha256:")
+    assert intake["override_outcomes"][0]["action"] == "parse"
+    assert not intake["override_outcomes"][0]["applied"]
+
+
+def test_stage3_quarantines_malformed_individual_without_losing_source() -> None:
+    store = InMemoryRunStore()
+    blocks = DocumentBlocks(
+        run_id=RUN_ID,
+        document_hash="sha256:doc1",
+        document_bytes=2,
+        unicode_policy_version="1.0",
+        blocks=[
+            Block(
+                id="b1",
+                type="paragraph",
+                text="x",
+                section_no="1",
+                block_no="1",
+                line_start=1,
+                line_end=1,
+                source_start_byte=0,
+                source_end_byte=1,
+            )
+        ],
+    )
+    model = {
+        "schema_version": "1.0",
+        "run_id": RUN_ID,
+        "document_hash": "sha256:doc1",
+        "cards": [None],
+        "entities": [None],
+        "block_coverage": [None],
+    }
+    store.write_json(RUN_ID, "blocks.json", blocks.model_dump(mode="json"))
+    store.write_json(RUN_ID, "model.json", model)
+    stage = StructuralCheckStage(redact=lambda x: x)
+    request = RunRequest(document=DocumentInput(doc_id="d", version="1", markdown="x"))
+    stage.run(request, StageContext(run_id=RUN_ID, store=store))
+    intake = json.loads(store.read_text(RUN_ID, "analysis_intake.json"))
+    assert len(intake["candidates"]) == 3
+    assert all(row["quarantined"] for row in intake["candidates"])
+    assert intake["blocks"][0]["review_status"] == "pending"

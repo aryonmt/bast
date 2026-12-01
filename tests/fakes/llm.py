@@ -26,8 +26,18 @@ class ScriptedLlm:
             A default instance of the schema, so validation succeeds.
         """
         self.calls.append(request)
+        defaults: dict[str, dict[str, object]] = {
+            "review_business_document_source": {"items": []},
+            "reconcile_candidates": {"assessments": []},
+            "review_global_inventory": {"issues": []},
+        }
+        parsed = (
+            request.response_schema.model_validate(defaults[request.purpose])
+            if request.purpose in defaults
+            else request.response_schema()
+        )
         return LlmResponse(
-            parsed=request.response_schema(),
+            parsed=parsed,
             raw_text="{}",
             model="scripted",
             model_version="scripted-1",

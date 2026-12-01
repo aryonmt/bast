@@ -7,6 +7,16 @@ from typing import Protocol
 
 from pydantic import BaseModel
 
+STAGE4_PURPOSES = frozenset(
+    {
+        "review_business_document_source",
+        "reconcile_candidates",
+        "review_global_inventory",
+        "propose_semantic_repair",
+        "review_semantic_repair",
+    }
+)
+
 
 class LlmError(Exception):
     """Base error raised by an ``LlmProvider`` implementation."""

@@ -23,7 +23,10 @@ from bast_agent.domain.structural_model import (
     ValidatedBusinessModel,
 )
 from bast_agent.kernel.errors import RunNotFoundError, Stage3DocumentMismatchError
+from bast_agent.kernel.hashing import sha256_hex
+from bast_agent.modules.doc_analysis.analysis_intake import build_intake
 from bast_agent.modules.doc_analysis.coverage_check import reconcile_coverage
+from bast_agent.modules.doc_analysis.intake_overrides import build_override_directives
 from bast_agent.modules.doc_analysis.overrides import apply_rules_overrides
 from bast_agent.modules.doc_analysis.structural_card_common import (
     detect_split_capability_allowlists,
@@ -72,18 +75,25 @@ def _verify_document_match(doc_blocks: DocumentBlocks, raw_model: dict[str, Any]
         raise Stage3DocumentMismatchError(msg)
 
 
-def _load_optional_override(ctx: StageContext) -> tuple[object | None, StructuralError | None]:
+def _load_optional_override(
+    ctx: StageContext,
+) -> tuple[object | None, StructuralError | None, str | None]:
     try:
-        raw_text = ctx.store.read_text(ctx.run_id, "rules_override.json")
+        raw_bytes = ctx.store.read_bytes(ctx.run_id, "rules_override.json")
     except RunNotFoundError:
-        return None, None
+        return None, None, None
+    digest = f"sha256:{sha256_hex(raw_bytes)}"
     try:
-        return json.loads(raw_text), None
-    except json.JSONDecodeError as exc:
-        return None, StructuralError(
-            code="INVALID_OVERRIDE_JSON",
-            message=f"rules_override.json is not valid JSON: {exc.msg}",
-            field="rules_override",
+        return json.loads(raw_bytes), None, digest
+    except (json.JSONDecodeError, UnicodeDecodeError) as exc:
+        return (
+            None,
+            StructuralError(
+                code="INVALID_OVERRIDE_JSON",
+                message=f"rules_override.json is not valid UTF-8 JSON: {type(exc).__name__}",
+                field="rules_override",
+            ),
+            digest,
         )
 
 
@@ -92,6 +102,8 @@ def validate_business_model(
     raw_model: dict[str, Any],
     raw_override: object | None = None,
     override_parse_error: StructuralError | None = None,
+    *,
+    applied_slots: dict[int, int] | None = None,
 ) -> ValidatedBusinessModel:
     """Run stage 3 structural validation, overrides, and coverage on in-memory inputs.
 
@@ -100,6 +112,7 @@ def validate_business_model(
         raw_model: Raw JSON dict loaded from stage 2 ``model.json``.
         raw_override: Optional parsed JSON payload from ``rules_override.json``.
         override_parse_error: Optional parse error if ``rules_override.json`` was invalid JSON.
+        applied_slots: Optional output mapping from applied action indices to card slots.
 
     Returns:
         Validated business model ready to serialize as ``structural_model.json``.
@@ -124,7 +137,11 @@ def validate_business_model(
         )
     elif raw_override is not None:
         override_results = apply_rules_overrides(
-            raw_override, checked.cards, checked.ref_index, checked.name_lookup
+            raw_override,
+            checked.cards,
+            checked.ref_index,
+            checked.name_lookup,
+            applied_slots=applied_slots,
         )
 
     split_warnings = detect_split_capability_allowlists(checked.cards)
@@ -188,32 +205,70 @@ class StructuralCheckStage:
             Stage3DocumentMismatchError: If ``blocks.json`` and ``model.json`` do not match.
         """
         del request
-        doc_blocks = DocumentBlocks.model_validate_json(
-            ctx.store.read_text(ctx.run_id, "blocks.json")
-        )
-        raw_model = json.loads(ctx.store.read_text(ctx.run_id, "model.json"))
+        blocks_text = ctx.store.read_bytes(ctx.run_id, "blocks.json").decode("utf-8")
+        model_text = ctx.store.read_bytes(ctx.run_id, "model.json").decode("utf-8")
+        intake = build_intake(ctx.run_id, blocks_text, model_text)
+        doc_blocks = DocumentBlocks.model_validate_json(blocks_text)
+        raw_model = json.loads(model_text)
         if not isinstance(raw_model, dict):
             msg = "model.json root must be a JSON object"
             raise Stage3DocumentMismatchError(msg)
 
-        raw_override, parse_err = _load_optional_override(ctx)
+        # The legacy structural validators expect objects; the immutable ledger above
+        # retains non-object occurrences and their original positions for semantic review.
+        legacy_model = dict(raw_model)
+        for kind in (
+            "entities",
+            "business_roles",
+            "business_fields",
+            "cards",
+            "explicit_principles",
+        ):
+            legacy_model[kind] = [
+                item for item in raw_model.get(kind, []) if isinstance(item, dict)
+            ]
+
+        raw_override, parse_err, override_digest = _load_optional_override(ctx)
+        slots: dict[int, int] = {}
         validated = validate_business_model(
             doc_blocks,
-            raw_model,
+            legacy_model,
             raw_override=raw_override,
             override_parse_error=parse_err,
+            applied_slots=slots,
+        )
+        card_positions = tuple(
+            index for index, item in enumerate(raw_model.get("cards", [])) if isinstance(item, dict)
+        )
+        collection = ""
+        if isinstance(raw_override, dict):
+            if isinstance(raw_override.get("overrides"), list):
+                collection = "/overrides"
+            elif isinstance(raw_override.get("actions"), list):
+                collection = "/actions"
+        intake = intake.model_copy(
+            update={
+                "override_digest": override_digest,
+                "override_outcomes": tuple(validated.override_results),
+                "override_directives": build_override_directives(
+                    intake, validated.override_results, slots, card_positions, collection=collection
+                ),
+            }
         )
         report_md = str(self._redact(render_structural_report_fa(validated)))
         model_ref = ctx.write_json(
             "structural_model.json", self._redact(validated.model_dump(mode="json"))
         )
         report_ref = ctx.write_text("structural_report.md", report_md)
+        intake_ref = ctx.write_json(
+            "analysis_intake.json", self._redact(intake.model_dump(mode="json"))
+        )
 
         sv = validated.structural_validation
         cs = validated.coverage_summary
         return StageResult(
             stage=self.name,
-            artifacts=(model_ref, report_ref),
+            artifacts=(model_ref, report_ref, intake_ref),
             summary={
                 "valid_cards": sv.valid_cards,
                 "valid_text_only_cards": sv.valid_text_only_cards,

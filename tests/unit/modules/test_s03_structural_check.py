@@ -470,6 +470,34 @@ def test_10_rules_override_replace_add_disable_and_broken_entry() -> None:
     assert [o.applied for o in res.override_results] == [True, True, True, False]
 
 
+def test_override_audit_keeps_positions_after_malformed_entry() -> None:
+    result = validate_business_model(
+        _make_blocks(),
+        _base_model(),
+        raw_override=[None, {"action": "disable", "target_local_id": "rule_07", "reason": "x"}],
+    )
+    assert [(item.index, item.applied) for item in result.override_results] == [
+        (0, False),
+        (1, True),
+    ]
+
+
+def test_override_records_original_card_slot_for_lineage() -> None:
+    slots: dict[int, int] = {}
+    model = _base_model()
+    result = validate_business_model(
+        _make_blocks(),
+        model,
+        raw_override=[
+            {"action": "replace", "target_local_id": "rule_06", "card": model["cards"][5]},
+            {"action": "disable", "target_local_id": "rule_07", "reason": "duplicate"},
+        ],
+        applied_slots=slots,
+    )
+    assert all(item.applied for item in result.override_results)
+    assert slots == {0: 5, 1: 6}
+
+
 def test_document_mismatch_raises_stage3_error() -> None:
     model = _base_model()
     model["document_hash"] = "sha256:different"
