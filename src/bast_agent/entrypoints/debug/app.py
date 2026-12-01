@@ -2,7 +2,7 @@
 
 Routes: ``GET /`` (the page), ``GET /api/runs`` (run folders and their state),
 ``GET /api/runs/{run_id}/timeline`` (files, stages and trace of one run) and
-``POST /api/runs`` with ``{"stage": "<name>", "markdown": "<text>"}`` which runs one stage in a
+``POST /api/runs`` with ``{"stage": "<name>", "target_id": "<id>"}`` which runs one stage in a
 new run folder (or the whole pipeline when ``stage`` is ``all``). Existing run folders are never
 written. One run may be active at a time. Bind the console to localhost only.
 """
@@ -56,7 +56,6 @@ def create_debug_app(  # noqa: PLR0913 - keyword-only options of one console
     token: str | None = None,
     target_allowlist: Sequence[str] = (),
     env: Mapping[str, str] | None = None,
-    token_env_prefix: str = "BAST_TARGET_TOKEN_",  # noqa: S107 - env var name prefix, not a token
     probe_factory: ProbeFactory | None = None,
     target_systems: TargetSystemController | None = None,
 ) -> Callable[[Scope, Receive, Send], Awaitable[None]]:
@@ -72,9 +71,8 @@ def create_debug_app(  # noqa: PLR0913 - keyword-only options of one console
         runner_factory: Builds the runner for a stage run (tests inject a scripted one).
             Defaults to the configured pipeline.
         token: Console token. A random one is generated when ``None``.
-        target_allowlist: Test systems a run may probe, as in ``BAST_TARGET_ALLOWLIST``.
-        env: Environment that holds probe tokens (default: the process environment).
-        token_env_prefix: Required prefix of the variables that hold a probe token.
+        target_allowlist: Additional allowed origins; built-in local systems are always allowed.
+        env: Environment passed to the built-in target services (default: process environment).
         probe_factory: Builds the probe of a target (tests inject a fake one).
         target_systems: Lifecycle controls for the fixed local benchmark catalog.
 
@@ -87,8 +85,6 @@ def create_debug_app(  # noqa: PLR0913 - keyword-only options of one console
     system_controller = target_systems or TargetSystemManager(env_map)
     planner = TargetPlanner(
         allowlist=parse_allowlist(target_allowlist),
-        env=env_map,
-        token_env_prefix=token_env_prefix,
         build=target_inputs_factory(probe_factory, env_map),
     )
 
@@ -167,15 +163,11 @@ async def _start(send: Send, starter: _RunStarter, planner: TargetPlanner, body:
         await _respond(send, 400, "application/json", {"error": "invalid_json"})
         return
     stage = payload.get("stage")
-    markdown = payload.get("markdown")
     if stage != _ALL and stage not in STAGE_NAMES:
         await _respond(send, 400, "application/json", {"error": "unknown_stage"})
         return
-    if not isinstance(markdown, str) or not markdown.strip():
-        await _respond(send, 400, "application/json", {"error": "document_empty"})
-        return
     try:
-        build_target = planner.plan(payload)
+        markdown, build_target = planner.plan(payload)
     except ApiError as exc:
         await _respond(send, exc.status_code, "application/json", {"error": exc.code})
         return

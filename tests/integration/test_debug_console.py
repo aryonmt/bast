@@ -203,7 +203,7 @@ def test_selected_system_id_resolves_its_address_server_side(
     status, _ = post(
         runs_root,
         "/api/runs",
-        json.dumps({"stage": "s01_ingest", "markdown": "# A", "target_id": target_id}).encode(),
+        json.dumps({"stage": "s01_ingest", "target_id": target_id}).encode(),
         runner_factory=factory,
         probe_factory=make_probe,
     )
@@ -219,7 +219,7 @@ def test_unknown_selected_system_is_refused(runs_root: Path) -> None:
     status, body = post(
         runs_root,
         "/api/runs",
-        b'{"stage":"s01_ingest","markdown":"# A","target_id":"outside"}',
+        b'{"stage":"s01_ingest","target_id":"outside"}',
     )
 
     assert status == 422
@@ -279,17 +279,10 @@ def _scripted_runner(target: Any = None) -> "_NoopRunner":
 
 
 def test_stage_run_rejects_an_unknown_stage_name(runs_root: Path) -> None:
-    status, body = post(runs_root, "/api/runs", b'{"stage": "s99_nope", "markdown": "# A"}')
+    status, body = post(runs_root, "/api/runs", b'{"stage": "s99_nope", "target_id": "bank-loans"}')
 
     assert status == 400
     assert json.loads(body)["error"] == "unknown_stage"
-
-
-def test_stage_run_rejects_an_empty_document(runs_root: Path) -> None:
-    status, body = post(runs_root, "/api/runs", b'{"stage": "s01_ingest", "markdown": "  "}')
-
-    assert status == 400
-    assert json.loads(body)["error"] == "document_empty"
 
 
 def test_page_receives_the_console_token_and_no_placeholder(runs_root: Path) -> None:
@@ -329,7 +322,7 @@ def test_local_origin_and_bracketed_ipv6_host_are_accepted(runs_root: Path) -> N
 
 
 def test_stage_run_without_the_console_token_is_refused(runs_root: Path) -> None:
-    body = b'{"stage": "s01_ingest", "markdown": "# A"}'
+    body = b'{"stage": "s01_ingest", "target_id": "bank-loans"}'
 
     missing = post(runs_root, "/api/runs", body, headers=_post_headers(token=None))
     wrong = post(runs_root, "/api/runs", body, headers=_post_headers(token="guess"))
@@ -428,7 +421,7 @@ def test_target_setup_failure_replaces_queued_status_with_error(runs_root: Path)
 
 def test_stage_run_with_the_console_token_starts(runs_root: Path) -> None:
     scope_headers = _post_headers()
-    body = b'{"stage": "s01_ingest", "markdown": "# A"}'
+    body = b'{"stage": "s01_ingest", "target_id": "bank-loans"}'
     messages: list[dict[str, Any]] = []
     sent = {"done": False}
 
@@ -497,60 +490,16 @@ class _NoProbe:
         raise OSError(msg)
 
 
-def _target_body(base_url: str, token_env: str | None = None) -> bytes:
-    target: dict[str, Any] = {"base_url": base_url}
-    if token_env is not None:
-        target["token_env"] = token_env
-    return json.dumps({"stage": "s01_ingest", "markdown": "# A", "target": target}).encode()
-
-
-def test_target_outside_the_allowlist_is_refused(runs_root: Path) -> None:
+def test_run_without_a_selected_system_is_refused(runs_root: Path) -> None:
     status, body = post(
         runs_root,
         "/api/runs",
-        _target_body("http://10.0.0.5:8081"),
+        b'{"stage":"s01_ingest"}',
         runner_factory=_RecordingFactory(),
-        target_allowlist=["http://127.0.0.1:8081"],
-        env={},
-    )
-
-    assert status == 403
-    assert json.loads(body)["error"] == "TARGET_NOT_ALLOWED"
-
-
-def test_token_env_without_the_prefix_is_refused(runs_root: Path) -> None:
-    status, body = post(
-        runs_root,
-        "/api/runs",
-        _target_body("http://127.0.0.1:8081", token_env="BAST_SERVICE_TOKEN"),
-        runner_factory=_RecordingFactory(),
-        target_allowlist=["http://127.0.0.1:8081"],
-        env={"BAST_SERVICE_TOKEN": "service-secret"},
     )
 
     assert status == 422
-    assert json.loads(body)["error"] == "VALIDATION_ERROR"
-    assert b"service-secret" not in body
-
-
-def test_an_allowed_target_is_probed_and_passed_to_the_runner(runs_root: Path) -> None:
-    factory = _RecordingFactory()
-    status, _ = post(
-        runs_root,
-        "/api/runs",
-        _target_body("http://127.0.0.1:8081"),
-        runner_factory=factory,
-        target_allowlist=["http://127.0.0.1:8081"],
-        env={},
-        probe_factory=lambda base_url, token: _NoProbe(),
-    )
-
-    assert status == 202
-    deadline = time.monotonic() + 5
-    while not factory.targets and time.monotonic() < deadline:
-        time.sleep(0.01)
-    assert factory.targets
-    assert factory.targets[0] is not None
+    assert json.loads(body)["error"] == "TARGET_REQUIRED"
 
 
 class _BlockingFactory:
@@ -631,7 +580,9 @@ def _cancel(runs_root: Path, run_id: str, **app_kwargs: Any) -> tuple[int, dict[
 def test_stop_ends_the_active_run_and_frees_the_console(runs_root: Path) -> None:
     factory = _BlockingFactory()
     app = create_debug_app(runs_root, runner_factory=factory, token=TEST_TOKEN)
-    status, body = _call_app(app, "POST", "/api/runs", b'{"stage": "all", "markdown": "# A"}')
+    status, body = _call_app(
+        app, "POST", "/api/runs", b'{"stage": "all", "target_id": "bank-loans"}'
+    )
     assert status == 202
     run_id = body["run_id"]
 

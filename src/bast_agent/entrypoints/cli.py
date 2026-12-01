@@ -108,7 +108,6 @@ def _serve_console(settings: Settings, host: str, port: int) -> int:
             settings.runs_root,
             target_allowlist=settings.target_allowlist,
             env=env,
-            token_env_prefix=settings.target_token_env_prefix,
             target_systems=systems,
         )
         uvicorn.run(app, host=host, port=port)

@@ -593,34 +593,6 @@
     gap: 10px;
   }
 
-  .file-picker {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 8px;
-  }
-
-  .file-input-label {
-    position: relative;
-    overflow: hidden;
-  }
-
-  .file-input-label input[type="file"] {
-    position: absolute;
-    inset: 0;
-    opacity: 0;
-    cursor: pointer;
-  }
-
-  .file-chosen {
-    font-size: 12px;
-    color: var(--text-muted);
-    max-width: 220px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
   .run-submit-wrap {
     display: flex;
     align-items: center;
@@ -1344,32 +1316,19 @@
           </div>
 
           <details id="targetSection" class="collapsible">
-            <summary>سامانه‌های آزمایشی (اختیاری — بدون انتخاب، فقط تحلیل سند اجرا می‌شود)</summary>
+            <summary>سامانه‌ی آزمایشی را روشن کنید و برای اجرا انتخاب کنید</summary>
             <div class="target-fields">
               <div class="field">
                 <label for="targetSystem">سامانه‌ی هدف</label>
-                <select id="targetSystem"><option value="">بدون سامانه‌ی هدف</option></select>
-                <span class="hint-text">آدرس هر سامانه به‌صورت خودکار تنظیم می‌شود.</span>
+                <select id="targetSystem"><option value="">سامانه‌ی روشن را انتخاب کنید</option></select>
+                <span class="hint-text">سند کامل BA هر سامانه به‌طور خودکار برای اجرا استفاده می‌شود.</span>
               </div>
               <div id="targetSystemsError" class="runs-error" hidden></div>
               <div id="targetSystems" class="target-system-list" role="list" aria-live="polite"></div>
             </div>
           </details>
 
-          <div class="field">
-            <label for="doc">متن سند (Markdown)</label>
-            <textarea id="doc" placeholder="متن سند Markdown را اینجا وارد کنید یا از فایل بخوانید..."></textarea>
-          </div>
-
           <div class="form-actions">
-            <div class="file-picker">
-              <label class="btn btn-sm file-input-label">
-                <span>انتخاب فایل Markdown</span>
-                <input type="file" id="file" accept=".md,text/markdown">
-              </label>
-              <span id="fileNameLabel" class="file-chosen"></span>
-            </div>
-
             <div class="run-submit-wrap">
               <span id="runLockHint" class="hint-text" hidden>اجرایی در حال انجام است</span>
               <button type="button" id="stopActiveRunBtn" class="btn btn-danger-soft btn-sm" hidden>توقف اجرای فعال</button>
@@ -1571,9 +1530,9 @@ function consoleHeaders() {
   return { "x-console-token": meta ? meta.content : "" };
 }
 
-function buildRunBody(stage, markdown) {
+function buildRunBody(stage) {
   const targetId = document.getElementById("targetSystem").value;
-  return targetId ? { stage, markdown, target_id: targetId } : { stage, markdown };
+  return { stage, target_id: targetId };
 }
 
 let targetSystemsCache = [];
@@ -1589,7 +1548,7 @@ function renderTargetSystems(systems) {
     stopped: "خاموش",
     failed: "راه‌اندازی ناموفق",
   };
-  select.innerHTML = `<option value="">بدون سامانه‌ی هدف</option>` + systems.map((system) =>
+  select.innerHTML = `<option value="">سامانه‌ی روشن را انتخاب کنید</option>` + systems.map((system) =>
     `<option value="${esc(system.id)}"${system.state === "running" ? "" : " disabled"}>${esc(system.name)} (${esc(stateLabels[system.state] || "نامشخص")})</option>`
   ).join("");
   select.value = activeSelection;
@@ -1673,13 +1632,11 @@ function fileChipLink(path, name, sizeBytes) {
 function httpErrorMessage(status, errorCode) {
   const codeMessages = {
     unknown_stage: "مرحله‌ی انتخاب‌شده نامعتبر است.",
-    document_empty: "متن سند Markdown خالی است.",
     run_in_progress: "یک اجرای دیگر هم‌اکنون در حال انجام است؛ می‌توانید آن را متوقف کنید یا منتظر پایان آن بمانید.",
     run_not_running: "این اجرا در حال انجام نیست و نیازی به توقف ندارد.",
     invalid_json: "ساختار درخواست نامعتبر است.",
     invalid_run_id: "شناسه‌ی اجرا نامعتبر است.",
     run_not_found: "پوشه‌ی این اجرا پیدا نشد.",
-    TARGET_NOT_ALLOWED: "آدرس سامانه‌ی آزمایشی در فهرست مجاز (BAST_TARGET_ALLOWLIST) نیست.",
     UNKNOWN_TARGET_SYSTEM: "سامانه‌ی انتخاب‌شده شناخته‌شده نیست.",
     unknown_target_system: "سامانه‌ی انتخاب‌شده در فهرست موجود نیست.",
     target_system_start_failed: "سامانه روشن نشد. نصب وابستگی‌ها و آزاد بودن پورت آن را بررسی کنید.",
@@ -2332,8 +2289,11 @@ async function selectRun(runId, opts = {}) {
 async function startRun() {
   if (activeRunningId || isSubmitting) return;
 
-  const markdown = document.getElementById("doc").value;
   const stage = document.getElementById("stage").value;
+  if (!document.getElementById("targetSystem").value) {
+    setRunMessage("ابتدا یک سامانه‌ی آزمایشی را روشن و انتخاب کنید.", "error");
+    return;
+  }
 
   isSubmitting = true;
   updateRunButtonState();
@@ -2343,7 +2303,7 @@ async function startRun() {
     const res = await fetch("/api/runs", {
       method: "POST",
       headers: { ...consoleHeaders(), "content-type": "application/json" },
-      body: JSON.stringify(buildRunBody(stage, markdown)),
+      body: JSON.stringify(buildRunBody(stage)),
     });
     const body = await res.json().catch(() => ({}));
 
@@ -2483,17 +2443,6 @@ document.getElementById("toggleRunsBtn").addEventListener("click", () => {
   const btn = document.getElementById("toggleRunsBtn");
   const collapsed = aside.classList.toggle("is-collapsed-mobile");
   btn.setAttribute("aria-expanded", String(!collapsed));
-});
-
-document.getElementById("file").addEventListener("change", async (e) => {
-  const file = e.target.files && e.target.files[0];
-  const label = document.getElementById("fileNameLabel");
-  if (file) {
-    document.getElementById("doc").value = await file.text();
-    label.textContent = file.name;
-  } else {
-    label.textContent = "";
-  }
 });
 
 document.getElementById("run").addEventListener("click", startRun);

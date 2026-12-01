@@ -29,6 +29,7 @@ class TargetSystem:
     test_mode_variable: str | None
     database_variable: str | None
     database_filename: str
+    ba_document: str
 
 
 TARGET_SYSTEMS = (
@@ -43,6 +44,7 @@ TARGET_SYSTEMS = (
         test_mode_variable="LOANSVC_TEST_MODE",
         database_variable="LOANSVC_DB",
         database_filename="loans.db",
+        ba_document="docs/ba/loan_system_ba_full.md",
     ),
     TargetSystem(
         id="procurement",
@@ -55,6 +57,7 @@ TARGET_SYSTEMS = (
         test_mode_variable="PROCSVC_TEST_MODE",
         database_variable="PROCSVC_DB",
         database_filename="procurement.db",
+        ba_document="docs/ba/procurement_system_ba_full.md",
     ),
     TargetSystem(
         id="real-estate",
@@ -67,6 +70,7 @@ TARGET_SYSTEMS = (
         test_mode_variable=None,
         database_variable=None,
         database_filename="real_estate.db",
+        ba_document="docs/ba/real_estate_ba_full.md",
     ),
     TargetSystem(
         id="land-survey",
@@ -79,6 +83,7 @@ TARGET_SYSTEMS = (
         test_mode_variable=None,
         database_variable=None,
         database_filename="land_survey.db",
+        ba_document="docs/ba/land_survey_ba_full.md",
     ),
 )
 
