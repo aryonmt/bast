@@ -91,6 +91,7 @@ def create_debug_app(  # noqa: PLR0913 - keyword-only options of one console
     )
 
     async def app(scope: Scope, receive: Receive, send: Send) -> None:  # noqa: PLR0911 - each route responds and exits
+        """Validate and dispatch one ASGI request to the local debug console."""
         if scope["type"] != "http":
             await _respond(send, 404, "application/json", {"error": "not_found"})
             return

@@ -53,6 +53,7 @@ def flatten_blockquote(
     events: list[SanitizationEvent] = []
 
     def walk(n: SyntaxTreeNode) -> None:
+        """Visit one syntax node and collect readable text in document order."""
         ls = (map_of(n)[0]) if n.map else line_start
         if n.type in ("heading", "paragraph"):
             text, ev = render_inline(inline_tokens_of(n), ls, line_index)

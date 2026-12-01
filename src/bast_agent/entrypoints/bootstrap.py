@@ -82,6 +82,7 @@ def build_runner(
     """
 
     def sink_for(run_id: str) -> JsonlSink:
+        """Create the JSONL trace sink for one run folder."""
         return JsonlSink(runtime.store.path_for(run_id, TRACE_ARTIFACT))
 
     deps = RunnerDeps(
