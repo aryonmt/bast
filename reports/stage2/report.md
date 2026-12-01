@@ -1,8 +1,6 @@
-# گزارش تسک‌های T04 و T05 و مرحله‌ی ۲: استخراج مدل کسب‌وکار
+# گزارش مرحله‌ی ۲: استخراج مدل کسب‌وکار
 
-- **تسک‌های مرتبط:** T04 — استخراج نقش‌ها، موجودیت‌ها و دسترسی‌ها؛ T05 — استخراج قواعد و محدودیت‌های امنیتی؛ بخشی از T06 — ساخت خروجی ساخت‌یافته
 - **مرحله:** ۲ — استخراج مدل کسب‌وکار (`s02_extract`)
-- **شاخه‌ی ارزیابی:** `feature/stage2-evaluation-reports`
 - **تاریخ اجرا:** ۱ دسامبر ۲۰۲۶
 - **نتیجه‌ی اجرا:** استخراج مرحله‌ی ۲ و اعتبارسنجی ساختاری مرحله‌ی ۳ در هر چهار سامانه کامل شد. داوری معنایی و ارزیابی امنیتی انجام نشد.
 
@@ -185,7 +183,7 @@
 دستور نمونه:
 
 ```powershell
-uv run bast run-demo --document test-systems/01-bank-loans/docs/ba/loan_system_ba_full.md --runs-root reports/t04-stage2-extract/evidence/01-bank-loans
+uv run bast run-demo --document test-systems/01-bank-loans/docs/ba/loan_system_ba_full.md --runs-root reports/stage2/evidence/01-bank-loans
 ```
 
 سه ورودی دیگر و مسیر artifactهای آن‌ها در [مستند فنی](documentation.md) آمده‌اند. دستور کامل pipeline را اجرا می‌کند، اما چون آدرس سامانه‌ی هدف تنظیم نشده بود، probeهای HTTP اجرا نشدند.

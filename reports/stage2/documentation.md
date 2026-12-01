@@ -126,10 +126,10 @@
 هر دستور زیر یک سند یکپارچه را می‌گیرد و خروجی را زیر پوشه‌ی نام‌دار همان سامانه می‌سازد. برای تکرار روی سند دیگری، مسیر خروجی را به پوشه‌ی تازه تغییر دهید تا اجرای قبلی بازنویسی نشود.
 
 ```powershell
-uv run bast run-demo --document test-systems/01-bank-loans/docs/ba/loan_system_ba_full.md --runs-root reports/t04-stage2-extract/evidence/01-bank-loans
-uv run bast run-demo --document test-systems/02-procurement/docs/ba/procurement_system_ba_full.md --runs-root reports/t04-stage2-extract/evidence/02-procurement
-uv run bast run-demo --document test-systems/03-real-estate/docs/ba/real_estate_ba_full.md --runs-root reports/t04-stage2-extract/evidence/03-real-estate
-uv run bast run-demo --document test-systems/04-land-survey/docs/ba/land_survey_ba_full.md --runs-root reports/t04-stage2-extract/evidence/04-land-survey
+uv run bast run-demo --document test-systems/01-bank-loans/docs/ba/loan_system_ba_full.md --runs-root reports/stage2/evidence/01-bank-loans
+uv run bast run-demo --document test-systems/02-procurement/docs/ba/procurement_system_ba_full.md --runs-root reports/stage2/evidence/02-procurement
+uv run bast run-demo --document test-systems/03-real-estate/docs/ba/real_estate_ba_full.md --runs-root reports/stage2/evidence/03-real-estate
+uv run bast run-demo --document test-systems/04-land-survey/docs/ba/land_survey_ba_full.md --runs-root reports/stage2/evidence/04-land-survey
 ```
 
 این فرمان خط لوله‌ی کامل محلی را اجرا می‌کند. برای اجرای مدل زبانی، پیکربندی ارائه‌دهنده و دسترسی معتبر لازم است؛ مقدار رمز نباید در گزارش، history فرمان یا فایل‌های عمومی کپی شود. در ارزیابی گزارش حاضر، مدل ثبت‌شده `gemini-3.5-flash-lite` بود.
