@@ -23,6 +23,7 @@ if TYPE_CHECKING:
 _ALL = "all"
 _STATUS_FILE = "status.json"
 _TRACE_FILE = "trace.jsonl"
+_INTERRUPTED_STATES = {"RUNNING", "QUEUED"}
 
 
 class StageRunner(Protocol):
@@ -184,3 +185,20 @@ def _read_status(path: Path) -> dict[str, Any]:
     except (OSError, json.JSONDecodeError):
         return {}
     return value if isinstance(value, dict) else {}
+
+
+def recover_interrupted_runs(runs_root: Path) -> None:
+    """Mark runs left queued or running by a previous console process as aborted."""
+    if not runs_root.is_dir():
+        return
+    for run_dir in runs_root.iterdir():
+        if not run_dir.is_dir():
+            continue
+        status_path = run_dir / _STATUS_FILE
+        status = _read_status(status_path)
+        if status.get("state") not in _INTERRUPTED_STATES:
+            continue
+        status["state"] = "ABORTED"
+        status["finished_at"] = datetime.now(UTC).isoformat()
+        status["error_code"] = "CONSOLE_RESTARTED"
+        status_path.write_text(json.dumps(status, ensure_ascii=False), encoding="utf-8")

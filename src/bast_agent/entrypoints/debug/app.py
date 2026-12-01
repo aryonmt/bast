@@ -21,6 +21,7 @@ from bast_agent.entrypoints.debug.runs import (
     RunnerFactory,
     _default_runner_factory,
     _RunStarter,
+    recover_interrupted_runs,
 )
 from bast_agent.entrypoints.debug.targets import TargetPlanner
 from bast_agent.entrypoints.debug.test_systems import (
@@ -79,6 +80,7 @@ def create_debug_app(  # noqa: PLR0913 - keyword-only options of one console
     Returns:
         An ASGI application.
     """
+    recover_interrupted_runs(runs_root)
     starter = _RunStarter(runs_root, runner_factory or _default_runner_factory)
     console_token = token or secrets.token_urlsafe(CONSOLE_TOKEN_BYTES)
     env_map: Mapping[str, str] = environment_snapshot() if env is None else env

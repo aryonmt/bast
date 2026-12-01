@@ -49,6 +49,7 @@ def get(
     runs_root: Path,
     path: str,
     headers: list[tuple[bytes, bytes]] | None = None,
+    app: Any | None = None,
     **app_kwargs: Any,
 ) -> tuple[int, str, bytes]:
     """Send one GET request and return ``(status, content_type, body)``."""
@@ -73,7 +74,8 @@ def get(
     async def send(message: MutableMapping[str, Any]) -> None:
         messages.append(dict(message))
 
-    _drive(create_debug_app(runs_root, token=TEST_TOKEN, **app_kwargs)(scope, receive, send))
+    application = app or create_debug_app(runs_root, token=TEST_TOKEN, **app_kwargs)
+    _drive(application(scope, receive, send))
     start = messages[0]
     content_type = next(
         (v.decode() for k, v in start.get("headers", []) if k == b"content-type"), ""
@@ -380,13 +382,18 @@ def test_queued_run_has_a_folder_while_target_setup_is_pending(runs_root: Path) 
             run_finished.set()
             return result
 
+    app = create_debug_app(
+        runs_root,
+        runner_factory=lambda target: _TrackingRunner(),
+        token=TEST_TOKEN,
+    )
     starter = _RunStarter(runs_root, lambda target: _TrackingRunner())
     run_id = starter.start("all", "# A", build_target)
     try:
         assert setup_started.wait(timeout=2)
         queued = json.loads((runs_root / run_id / "status.json").read_text(encoding="utf-8"))
-        listed_status, _, listed_body = get(runs_root, "/api/runs")
-        timeline_status, _, _ = get(runs_root, f"/api/runs/{run_id}/timeline")
+        listed_status, _, listed_body = get(runs_root, "/api/runs", app=app)
+        timeline_status, _, _ = get(runs_root, f"/api/runs/{run_id}/timeline", app=app)
 
         assert queued["state"] == "QUEUED"
         assert listed_status == 200
@@ -579,7 +586,12 @@ def _cancel(runs_root: Path, run_id: str, **app_kwargs: Any) -> tuple[int, dict[
 
 def test_stop_ends_the_active_run_and_frees_the_console(runs_root: Path) -> None:
     factory = _BlockingFactory()
-    app = create_debug_app(runs_root, runner_factory=factory, token=TEST_TOKEN)
+    app = create_debug_app(
+        runs_root,
+        runner_factory=factory,
+        token=TEST_TOKEN,
+        probe_factory=lambda base_url, bearer_token: _NoProbe(),
+    )
     status, body = _call_app(
         app, "POST", "/api/runs", b'{"stage": "all", "target_id": "bank-loans"}'
     )
@@ -592,19 +604,25 @@ def test_stop_ends_the_active_run_and_frees_the_console(runs_root: Path) -> None
     assert factory.finished.wait(timeout=5)
 
 
-def test_stop_marks_an_orphaned_running_run_aborted(runs_root: Path) -> None:
-    """After a console restart a RUNNING folder has no thread; stopping it must not hang."""
-    (runs_root / RUN_ID / "status.json").write_text(
-        json.dumps({"run_id": RUN_ID, "state": "RUNNING", "stage": "s02_extract"}),
-        encoding="utf-8",
-    )
-    status, body = _cancel(runs_root, RUN_ID, runner_factory=_scripted_runner)
+def test_console_startup_marks_interrupted_runs_aborted(runs_root: Path) -> None:
+    """A restarted console must not list stale queued or running runs as active."""
+    stale_id = "20261125T101501Z-000002"
+    stale_dir = runs_root / stale_id
+    stale_dir.mkdir()
+    for run_id, state in ((RUN_ID, "RUNNING"), (stale_id, "QUEUED")):
+        (runs_root / run_id / "status.json").write_text(
+            json.dumps({"run_id": run_id, "state": state, "stage": "s02_extract"}),
+            encoding="utf-8",
+        )
+
+    status, _, body = get(runs_root, "/api/runs", runner_factory=_scripted_runner)
 
     assert status == 200
-    assert body["state"] == "ABORTED"
-    stored = json.loads((runs_root / RUN_ID / "status.json").read_text(encoding="utf-8"))
-    assert stored["state"] == "ABORTED"
-    assert stored["error_code"] == "CONSOLE_RESTARTED"
+    assert all(item["state"] == "ABORTED" for item in json.loads(body))
+    for run_id in (RUN_ID, stale_id):
+        stored = json.loads((runs_root / run_id / "status.json").read_text(encoding="utf-8"))
+        assert stored["state"] == "ABORTED"
+        assert stored["error_code"] == "CONSOLE_RESTARTED"
 
 
 def test_stop_of_a_finished_run_is_refused(runs_root: Path) -> None:
