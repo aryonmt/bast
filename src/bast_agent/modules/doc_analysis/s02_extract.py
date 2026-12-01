@@ -8,7 +8,6 @@ items, never a PASS.
 
 from __future__ import annotations
 
-from concurrent.futures import ThreadPoolExecutor
 from typing import TYPE_CHECKING
 
 from bast_agent.domain.blocks import DocumentBlocks
@@ -36,11 +35,12 @@ from bast_agent.modules.doc_analysis.fallbacks import merge_prefixed_fallback
 from bast_agent.modules.doc_analysis.finalize import finalize_extraction
 from bast_agent.modules.doc_analysis.llm_calls import BatchCaller
 from bast_agent.modules.doc_analysis.model_report import render_model_report_fa
-from bast_agent.modules.doc_analysis.pass1 import PASS1_WORKERS, BatchResult, extract_batch
+from bast_agent.modules.doc_analysis.pass1 import extract_batches
 from bast_agent.modules.doc_analysis.patch_apply import apply_patch
 from bast_agent.modules.doc_analysis.prompts import (
     PROMPT_VERSION,
 )
+from bast_agent.modules.doc_analysis.role_hints import declared_role_names
 from bast_agent.modules.doc_analysis.stage_state import Collected
 from bast_agent.modules.doc_analysis.validation import normalize_and_validate_payload
 from bast_agent.modules.doc_analysis.vocabulary import VOCABULARY_ORDER, run_vocabulary_patch
@@ -124,17 +124,6 @@ class ExtractStage:
             ctx.write_json(PARTIAL_RAW_ARTIFACT, self._redact(partial.model_dump(mode="json")))
             raise
 
-    def _extract_all(self, batches: list[ExtractionBatch]) -> list[BatchResult]:
-        """Run Pass 1 on every batch, ``PASS1_WORKERS`` at a time, results in batch order."""
-        with ThreadPoolExecutor(max_workers=PASS1_WORKERS) as pool:
-            futures = [pool.submit(extract_batch, self._caller, batch) for batch in batches]
-            try:
-                return [future.result() for future in futures]
-            except BaseException:
-                for future in futures:
-                    future.cancel()
-                raise
-
     def _run_passes(
         self,
         ctx: StageContext,
@@ -148,7 +137,7 @@ class ExtractStage:
         unavailable = 0
         ok_batches = 0
 
-        results = self._extract_all(batches)
+        results = extract_batches(self._caller, batches, declared_role_names(doc_blocks.blocks))
         for result in results:
             raw_calls.extend(result.records)
             errors.extend(result.errors)

@@ -476,3 +476,26 @@ def test_document_mismatch_raises_stage3_error() -> None:
     with pytest.raises(Stage3DocumentMismatchError) as exc_info:
         validate_business_model(_make_blocks(), model)
     assert exc_info.value.code == "STAGE3_DOCUMENT_MISMATCH"
+
+
+@pytest.mark.parametrize(
+    ("detail", "expected_status", "expected_errors"),
+    [
+        ("سفارش‌های ثبت‌شده برای واحد خود کاربر", "valid", []),
+        (None, "rejected", [("MISSING_SCOPE_DETAIL", "scope.detail")]),
+        ("   ", "rejected", [("MISSING_SCOPE_DETAIL", "scope.detail")]),
+    ],
+)
+def test_explicit_data_scope_requires_detail(
+    detail: str | None, expected_status: str, expected_errors: list[tuple[str, str]]
+) -> None:
+    raw = _base_model()
+    raw["cards"][1]["scope"] = {"kind": "explicit_condition", "detail": detail}
+
+    model = validate_business_model(_make_blocks(), raw)
+
+    card = next(item for item in model.cards if item["local_id"] == "rule_02")
+    assert card["validation_status"] == expected_status
+    assert [
+        (error["code"], error["field"]) for error in card["validation_errors"]
+    ] == expected_errors

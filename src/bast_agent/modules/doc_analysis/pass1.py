@@ -6,6 +6,7 @@ Each batch returns its own records and section output; the stage puts them toget
 
 from __future__ import annotations
 
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
@@ -136,10 +137,26 @@ def _merge_retry_payload(
     return SectionExtractionPayload.model_validate(merged)
 
 
-def extract_batch(caller: BatchCaller, batch: ExtractionBatch) -> BatchResult:
+def extract_batches(
+    caller: BatchCaller, batches: list[ExtractionBatch], document_roles: tuple[str, ...]
+) -> list[BatchResult]:
+    """Extract batches with bounded concurrency, returning results in batch order."""
+    with ThreadPoolExecutor(max_workers=PASS1_WORKERS) as pool:
+        futures = [pool.submit(extract_batch, caller, batch, document_roles) for batch in batches]
+        try:
+            return [future.result() for future in futures]
+        except BaseException:
+            for future in futures:
+                future.cancel()
+            raise
+
+
+def extract_batch(
+    caller: BatchCaller, batch: ExtractionBatch, document_roles: tuple[str, ...] = ()
+) -> BatchResult:
     """Send one batch to the model and validate its answer; retry only unresolved blocks once."""
     result = BatchResult()
-    user_prompt = build_pass1_user_prompt(batch)
+    user_prompt = build_pass1_user_prompt(batch, document_roles=document_roles)
     plan = CallPlan(
         pass_name="pass1_section",  # noqa: S106 - pass name, not a credential
         batch_id=batch.batch_id,
