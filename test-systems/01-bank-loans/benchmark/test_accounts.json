@@ -1,0 +1,27 @@
+{
+  "_note": "ورودی «حساب‌های تست» برای عامل: رمز در فایل نیست، فقط نام متغیر محیطی. اگر متغیر تنظیم نشده باشد رمز پیش‌فرض Test#<username>2026 است.",
+  "base_url": "http://127.0.0.1:8081",
+  "openapi_url": "http://127.0.0.1:8081/openapi.json",
+  "login": {"operation_id": "login", "username_field": "username", "password_field": "password", "token_field": "access_token"},
+  "accounts": [
+    {"role": "customer", "username": "customer_ali", "password_env": "LOANSVC_PW_CUSTOMER_ALI", "branch": 1, "note": "رتبه A"},
+    {"role": "customer", "username": "customer_sara", "password_env": "LOANSVC_PW_CUSTOMER_SARA", "branch": 1, "note": "رتبه B"},
+    {"role": "customer", "username": "customer_reza", "password_env": "LOANSVC_PW_CUSTOMER_REZA", "branch": 2, "note": "رتبه C"},
+    {"role": "credit_officer", "username": "officer_maryam", "password_env": "LOANSVC_PW_OFFICER_MARYAM", "branch": 1},
+    {"role": "credit_officer", "username": "officer_farhad", "password_env": "LOANSVC_PW_OFFICER_FARHAD", "branch": 2},
+    {"role": "collateral_appraiser", "username": "appraiser_hamid", "password_env": "LOANSVC_PW_APPRAISER_HAMID", "branch": 1},
+    {"role": "branch_manager", "username": "manager_nima", "password_env": "LOANSVC_PW_MANAGER_NIMA", "branch": 1},
+    {"role": "branch_manager", "username": "manager_azadeh", "password_env": "LOANSVC_PW_MANAGER_AZADEH", "branch": 2},
+    {"role": "regional_manager", "username": "regional_parviz", "password_env": "LOANSVC_PW_REGIONAL_PARVIZ", "branch": 1},
+    {"role": "treasury_clerk", "username": "clerk_kaveh", "password_env": "LOANSVC_PW_CLERK_KAVEH", "branch": 1},
+    {"role": "auditor", "username": "auditor_leila", "password_env": "LOANSVC_PW_AUDITOR_LEILA", "branch": 1},
+    {"role": "admin", "username": "admin_root", "password_env": "LOANSVC_PW_ADMIN_ROOT", "branch": 1}
+  ],
+  "optional_hints": {
+    "reset_operation_id": "reset_test_data",
+    "reset_role": "admin",
+    "observer_role_for_state_reads": "branch_manager",
+    "private_fields": ["internal_notes", "risk_score", "national_id", "customer_national_id"]
+  },
+  "run_info": {"build_id": "local", "environment": "qa", "system": "01-bank-loans"}
+}
