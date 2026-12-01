@@ -50,3 +50,10 @@ runs/
 *.orig
 Thumbs.db
 .DS_Store
+
+# --- Cloud-installed agent skills ------------------------------------------------------
+.claude/skills/evaluating-llms/
+.claude/skills/llm-evaluation/
+.claude/skills/llm-patterns/
+.claude/skills/promptfoo-evaluation/
+.claude/skills/senior-prompt-engineer/
