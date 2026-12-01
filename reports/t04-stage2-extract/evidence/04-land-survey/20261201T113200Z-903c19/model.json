@@ -1,0 +1,769 @@
+{
+  "schema_version": "1.0",
+  "run_id": "20261201T113200Z-903c19",
+  "document_hash": "sha256:6a4cadce01bf5c7fe6db7f5439ba6ecdc0a618e775e69ec29f49afc9cd2c1b05",
+  "entities": [
+    {
+      "local_id": "s01_p01_entity_01",
+      "name": "قطعه",
+      "aliases": [
+        "قطعهٔ زمین",
+        "مالکیت قطعه"
+      ],
+      "description": "A parcel of land whose boundaries, measurements, and public status are tracked in the system.",
+      "source_blocks": [
+        "B-01-02",
+        "B-01-07",
+        "B-01-11",
+        "B-02-08"
+      ]
+    },
+    {
+      "local_id": "s01_p01_entity_02",
+      "name": "اندازه‌گیری میدانی",
+      "aliases": [
+        "برداشت",
+        "برداشت میدانی",
+        "برداشت‌های خودش",
+        "پیش‌نویس‌های خودش",
+        "گزارش",
+        "گزارش‌های ارسال‌شده"
+      ],
+      "description": "Field measurements and survey submissions recorded by surveyors.",
+      "source_blocks": [
+        "B-01-02",
+        "B-01-05",
+        "B-01-06",
+        "B-01-10",
+        "B-02-02",
+        "B-02-04",
+        "B-02-05",
+        "B-02-06"
+      ]
+    },
+    {
+      "local_id": "s01_p01_entity_03",
+      "name": "پرونده",
+      "aliases": [],
+      "description": "File or record reviewed by the municipality inspector.",
+      "source_blocks": [
+        "B-01-06"
+      ]
+    },
+    {
+      "local_id": "s01_p01_r1_entity_01",
+      "name": "قطعه زمین",
+      "aliases": [],
+      "description": "عضو اصلی مربوط به اندازه‌گیری‌های میدانی و اطلاعات زمین",
+      "source_blocks": [
+        "B-01-02",
+        "B-01-07"
+      ]
+    }
+  ],
+  "business_roles": [
+    {
+      "local_id": "s01_p01_role_01",
+      "name": "نقشه‌بردار",
+      "aliases": [
+        "همکار"
+      ],
+      "description": "Surveyor role responsible for recording and submitting field measurements.",
+      "source_blocks": [
+        "B-01-05",
+        "B-01-10",
+        "B-02-02",
+        "B-02-04",
+        "B-02-06"
+      ]
+    },
+    {
+      "local_id": "s01_p01_role_02",
+      "name": "بازبین شهرداری",
+      "aliases": [
+        "بازبین"
+      ],
+      "description": "Municipality inspector role responsible for viewing records and approving submitted measurements.",
+      "source_blocks": [
+        "B-01-06",
+        "B-02-02",
+        "B-02-07"
+      ]
+    },
+    {
+      "local_id": "s01_p01_role_03",
+      "name": "مالک زمین",
+      "aliases": [
+        "مالک"
+      ],
+      "description": "Landowner role entitled to receive the public status of their own parcel.",
+      "source_blocks": [
+        "B-01-07",
+        "B-02-07"
+      ]
+    }
+  ],
+  "business_fields": [
+    {
+      "local_id": "s01_p01_field_01",
+      "entity_ref": "s01_p01_entity_01",
+      "name": "شناسه",
+      "aliases": [
+        "شناسهٔ قطعه"
+      ],
+      "description": "Identifier of the land parcel.",
+      "source_blocks": [
+        "B-01-02",
+        "B-01-11"
+      ]
+    },
+    {
+      "local_id": "s01_p01_field_02",
+      "entity_ref": "s01_p01_entity_01",
+      "name": "مساحت",
+      "aliases": [],
+      "description": "Area of the land parcel.",
+      "source_blocks": [
+        "B-01-02"
+      ]
+    },
+    {
+      "local_id": "s01_p01_field_03",
+      "entity_ref": "s01_p01_entity_01",
+      "name": "هندسهٔ تقریبی",
+      "aliases": [],
+      "description": "Approximate geometry of the land parcel.",
+      "source_blocks": [
+        "B-01-02"
+      ]
+    },
+    {
+      "local_id": "s01_p01_field_04",
+      "entity_ref": "s01_p01_entity_01",
+      "name": "اطلاعات هویتی مالک",
+      "aliases": [
+        "اطلاعات تماس",
+        "شناسهٔ مالک"
+      ],
+      "description": "Owner identity or contact information associated with the land parcel.",
+      "source_blocks": [
+        "B-01-02",
+        "B-01-09",
+        "B-01-11",
+        "B-02-07"
+      ]
+    },
+    {
+      "local_id": "s02_p01_field_02",
+      "entity_ref": "s01_p01_entity_01",
+      "name": "شناسهٔ ملی مالک",
+      "aliases": [],
+      "description": "شناسهٔ ملی مالک زمین",
+      "source_blocks": [
+        "B-02-07"
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "local_id": "s01_p01_rule_01",
+      "representation": "structured",
+      "unstructured_summary": null,
+      "source_blocks": [
+        "B-01-05"
+      ],
+      "source_links": [
+        {
+          "block_id": "B-01-05",
+          "relation": "primary"
+        }
+      ],
+      "uncertainties": [],
+      "unmapped_terms": [],
+      "review_flags": [],
+      "type": "role_permission",
+      "actor_roles": [
+        "s01_p01_role_01"
+      ],
+      "business_actions": [
+        {
+          "verb": "submit",
+          "resource_ref": "s01_p01_entity_02",
+          "label": "submit measurements"
+        }
+      ],
+      "effect": "allow",
+      "restrictions": [],
+      "conditions": {
+        "logic": "AND",
+        "items": [
+          {
+            "kind": "role_in",
+            "actor_roles": [
+              "s01_p01_role_01"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "local_id": "s01_p01_rule_02",
+      "representation": "structured",
+      "unstructured_summary": null,
+      "source_blocks": [
+        "B-01-06"
+      ],
+      "source_links": [
+        {
+          "block_id": "B-01-06",
+          "relation": "primary"
+        }
+      ],
+      "uncertainties": [],
+      "unmapped_terms": [],
+      "review_flags": [],
+      "type": "role_permission",
+      "actor_roles": [
+        "s01_p01_role_02"
+      ],
+      "business_actions": [
+        {
+          "verb": "view",
+          "resource_ref": "s01_p01_entity_03",
+          "label": "view records"
+        },
+        {
+          "verb": "approve",
+          "resource_ref": "s01_p01_entity_02",
+          "label": "approve submitted measurement"
+        }
+      ],
+      "effect": "allow",
+      "restrictions": [],
+      "conditions": {
+        "logic": "AND",
+        "items": [
+          {
+            "kind": "role_in",
+            "actor_roles": [
+              "s01_p01_role_02"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "local_id": "s01_p01_rule_03",
+      "representation": "structured",
+      "unstructured_summary": null,
+      "source_blocks": [
+        "B-01-07"
+      ],
+      "source_links": [
+        {
+          "block_id": "B-01-07",
+          "relation": "primary"
+        }
+      ],
+      "uncertainties": [],
+      "unmapped_terms": [],
+      "review_flags": [],
+      "type": "role_permission",
+      "actor_roles": [
+        "s01_p01_role_03"
+      ],
+      "business_actions": [
+        {
+          "verb": "receive",
+          "resource_ref": "s01_p01_entity_01",
+          "label": "receive public status of parcel"
+        }
+      ],
+      "effect": "allow",
+      "restrictions": [],
+      "conditions": {
+        "logic": "AND",
+        "items": [
+          {
+            "kind": "role_in",
+            "actor_roles": [
+              "s01_p01_role_03"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "local_id": "s01_p01_rule_05",
+      "representation": "text_only",
+      "unstructured_summary": "Surveyor can only modify or submit their own drafts.",
+      "source_blocks": [
+        "B-01-10"
+      ],
+      "source_links": [
+        {
+          "block_id": "B-01-10",
+          "relation": "primary"
+        }
+      ],
+      "uncertainties": [],
+      "unmapped_terms": [],
+      "review_flags": [
+        "COMPLEX_CONDITION"
+      ],
+      "type": "operation_constraint",
+      "business_action": {
+        "verb": "modify",
+        "resource_ref": "s01_p01_entity_02",
+        "label": "modify or submit drafts"
+      },
+      "conditions": {
+        "logic": "AND",
+        "items": [
+          {
+            "kind": "role_in",
+            "actor_roles": [
+              "s01_p01_role_01"
+            ]
+          },
+          {
+            "kind": "owner_relation",
+            "resource_ref": "s01_p01_entity_02",
+            "relation": "creator"
+          }
+        ]
+      },
+      "applies_to_rule_refs": []
+    },
+    {
+      "local_id": "s01_p01_r1_rule_06",
+      "representation": "text_only",
+      "unstructured_summary": "Public map only displays ID, area, and approximate geometry without exposing owner identity information.",
+      "source_blocks": [
+        "B-01-02"
+      ],
+      "source_links": [
+        {
+          "block_id": "B-01-02",
+          "relation": "primary"
+        }
+      ],
+      "uncertainties": [],
+      "unmapped_terms": [],
+      "review_flags": [
+        "COMPLEX_CONDITION"
+      ],
+      "type": "operation_constraint",
+      "business_action": {
+        "verb": "view",
+        "resource_ref": "s01_p01_r1_entity_01",
+        "label": "view public map"
+      },
+      "conditions": {
+        "logic": "AND",
+        "items": []
+      },
+      "applies_to_rule_refs": []
+    },
+    {
+      "local_id": "s01_p01_r1_rule_07",
+      "representation": "text_only",
+      "unstructured_summary": "Parcel identifier in the public response does not specify the owner.",
+      "source_blocks": [
+        "B-01-11"
+      ],
+      "source_links": [
+        {
+          "block_id": "B-01-11",
+          "relation": "primary"
+        }
+      ],
+      "uncertainties": [],
+      "unmapped_terms": [],
+      "review_flags": [
+        "COMPLEX_CONDITION"
+      ],
+      "type": "operation_constraint",
+      "business_action": {
+        "verb": "view",
+        "resource_ref": "s01_p01_r1_entity_01",
+        "label": "view public response"
+      },
+      "conditions": {
+        "logic": "AND",
+        "items": []
+      },
+      "applies_to_rule_refs": []
+    },
+    {
+      "local_id": "s02_p01_rule_01",
+      "representation": "text_only",
+      "unstructured_summary": "نقشه‌بردار گزارش خودش را تأیید نمی‌کند.",
+      "source_blocks": [
+        "B-02-04"
+      ],
+      "source_links": [
+        {
+          "block_id": "B-02-04",
+          "relation": "primary"
+        }
+      ],
+      "uncertainties": [],
+      "unmapped_terms": [],
+      "review_flags": [
+        "COMPLEX_CONDITION"
+      ],
+      "type": "operation_constraint",
+      "business_action": {
+        "verb": "تأیید",
+        "resource_ref": "s01_p01_entity_02",
+        "label": "تأیید گزارش"
+      },
+      "conditions": {
+        "logic": "AND",
+        "items": []
+      },
+      "applies_to_rule_refs": []
+    },
+    {
+      "local_id": "s02_p01_rule_02",
+      "representation": "structured",
+      "unstructured_summary": null,
+      "source_blocks": [
+        "B-02-05"
+      ],
+      "source_links": [
+        {
+          "block_id": "B-02-05",
+          "relation": "primary"
+        }
+      ],
+      "uncertainties": [],
+      "unmapped_terms": [],
+      "review_flags": [],
+      "type": "workflow_transition",
+      "resource_ref": "s01_p01_entity_02",
+      "from_state": "ارسال‌شده",
+      "to_state": "تأییدشده",
+      "business_action": {
+        "verb": "تأیید",
+        "resource_ref": "s01_p01_entity_02",
+        "label": "تأیید گزارش"
+      },
+      "actor_roles": [],
+      "transition_effect": "allow",
+      "conditions": {
+        "logic": "AND",
+        "items": [
+          {
+            "kind": "state_in",
+            "resource_ref": "s01_p01_entity_02",
+            "states": [
+              "ارسال‌شده"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "local_id": "s02_p01_rule_03",
+      "representation": "structured",
+      "unstructured_summary": null,
+      "source_blocks": [
+        "B-02-06"
+      ],
+      "source_links": [
+        {
+          "block_id": "B-02-06",
+          "relation": "primary"
+        }
+      ],
+      "uncertainties": [],
+      "unmapped_terms": [],
+      "review_flags": [],
+      "type": "role_permission",
+      "actor_roles": [
+        "s01_p01_role_01"
+      ],
+      "business_actions": [
+        {
+          "verb": "مشاهده",
+          "resource_ref": "s01_p01_entity_02",
+          "label": "مشاهده پیش‌نویس همکار"
+        }
+      ],
+      "effect": "deny",
+      "restrictions": [],
+      "conditions": {
+        "logic": "AND",
+        "items": [
+          {
+            "kind": "state_in",
+            "resource_ref": "s01_p01_entity_02",
+            "states": [
+              "پیش‌نویس"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "local_id": "s02_p01_rule_04",
+      "representation": "structured",
+      "unstructured_summary": null,
+      "source_blocks": [
+        "B-02-07"
+      ],
+      "source_links": [
+        {
+          "block_id": "B-02-07",
+          "relation": "primary"
+        }
+      ],
+      "uncertainties": [],
+      "unmapped_terms": [],
+      "review_flags": [],
+      "type": "data_scope_permission",
+      "actor_roles": [
+        "s01_p01_role_02",
+        "s01_p01_role_03"
+      ],
+      "resource_ref": "s01_p01_entity_01",
+      "actions": [
+        "مشاهده"
+      ],
+      "effect": "allow",
+      "scope": {
+        "kind": "all",
+        "detail": null
+      },
+      "fields": {
+        "mode": "allowlist",
+        "field_refs": [
+          "s01_p01_field_04",
+          "s02_p01_field_02"
+        ]
+      }
+    }
+  ],
+  "explicit_principles": [],
+  "block_coverage": [
+    {
+      "block_id": "B-01-01",
+      "disposition": "context_only",
+      "rule_refs": [],
+      "principle_refs": [],
+      "reason_code": null,
+      "reason": null,
+      "semantic_review": "not_required"
+    },
+    {
+      "block_id": "B-01-02",
+      "disposition": "has_rules",
+      "rule_refs": [
+        "s01_p01_r1_rule_06"
+      ],
+      "principle_refs": [],
+      "reason_code": null,
+      "reason": null,
+      "semantic_review": "not_required"
+    },
+    {
+      "block_id": "B-01-03",
+      "disposition": "context_only",
+      "rule_refs": [],
+      "principle_refs": [],
+      "reason_code": null,
+      "reason": null,
+      "semantic_review": "not_required"
+    },
+    {
+      "block_id": "B-01-04",
+      "disposition": "context_only",
+      "rule_refs": [],
+      "principle_refs": [],
+      "reason_code": null,
+      "reason": null,
+      "semantic_review": "not_required"
+    },
+    {
+      "block_id": "B-01-05",
+      "disposition": "has_rules",
+      "rule_refs": [
+        "s01_p01_rule_01"
+      ],
+      "principle_refs": [],
+      "reason_code": null,
+      "reason": null,
+      "semantic_review": "not_required"
+    },
+    {
+      "block_id": "B-01-06",
+      "disposition": "has_rules",
+      "rule_refs": [
+        "s01_p01_rule_02"
+      ],
+      "principle_refs": [],
+      "reason_code": null,
+      "reason": null,
+      "semantic_review": "not_required"
+    },
+    {
+      "block_id": "B-01-07",
+      "disposition": "has_rules",
+      "rule_refs": [
+        "s01_p01_rule_03"
+      ],
+      "principle_refs": [],
+      "reason_code": null,
+      "reason": null,
+      "semantic_review": "not_required"
+    },
+    {
+      "block_id": "B-01-08",
+      "disposition": "context_only",
+      "rule_refs": [],
+      "principle_refs": [],
+      "reason_code": null,
+      "reason": null,
+      "semantic_review": "not_required"
+    },
+    {
+      "block_id": "B-01-09",
+      "disposition": "context_only",
+      "rule_refs": [],
+      "principle_refs": [],
+      "reason_code": null,
+      "reason": null,
+      "semantic_review": "pending"
+    },
+    {
+      "block_id": "B-01-10",
+      "disposition": "has_rules",
+      "rule_refs": [
+        "s01_p01_rule_05"
+      ],
+      "principle_refs": [],
+      "reason_code": null,
+      "reason": null,
+      "semantic_review": "not_required"
+    },
+    {
+      "block_id": "B-01-11",
+      "disposition": "has_rules",
+      "rule_refs": [
+        "s01_p01_r1_rule_07"
+      ],
+      "principle_refs": [],
+      "reason_code": null,
+      "reason": null,
+      "semantic_review": "not_required"
+    },
+    {
+      "block_id": "B-02-01",
+      "disposition": "context_only",
+      "rule_refs": [],
+      "principle_refs": [],
+      "reason_code": null,
+      "reason": null,
+      "semantic_review": "not_required"
+    },
+    {
+      "block_id": "B-02-02",
+      "disposition": "context_only",
+      "rule_refs": [],
+      "principle_refs": [],
+      "reason_code": null,
+      "reason": null,
+      "semantic_review": "pending"
+    },
+    {
+      "block_id": "B-02-03",
+      "disposition": "context_only",
+      "rule_refs": [],
+      "principle_refs": [],
+      "reason_code": null,
+      "reason": null,
+      "semantic_review": "not_required"
+    },
+    {
+      "block_id": "B-02-04",
+      "disposition": "has_rules",
+      "rule_refs": [
+        "s02_p01_rule_01"
+      ],
+      "principle_refs": [],
+      "reason_code": null,
+      "reason": null,
+      "semantic_review": "not_required"
+    },
+    {
+      "block_id": "B-02-05",
+      "disposition": "has_rules",
+      "rule_refs": [
+        "s02_p01_rule_02"
+      ],
+      "principle_refs": [],
+      "reason_code": null,
+      "reason": null,
+      "semantic_review": "not_required"
+    },
+    {
+      "block_id": "B-02-06",
+      "disposition": "has_rules",
+      "rule_refs": [
+        "s02_p01_rule_03"
+      ],
+      "principle_refs": [],
+      "reason_code": null,
+      "reason": null,
+      "semantic_review": "not_required"
+    },
+    {
+      "block_id": "B-02-07",
+      "disposition": "has_rules",
+      "rule_refs": [
+        "s02_p01_rule_04"
+      ],
+      "principle_refs": [],
+      "reason_code": null,
+      "reason": null,
+      "semantic_review": "not_required"
+    },
+    {
+      "block_id": "B-02-08",
+      "disposition": "context_only",
+      "rule_refs": [],
+      "principle_refs": [],
+      "reason_code": null,
+      "reason": null,
+      "semantic_review": "not_required"
+    }
+  ],
+  "unresolved_items": [
+    {
+      "block_ids": [
+        "B-01-09"
+      ],
+      "section_id": null,
+      "reason_code": "INSUFFICIENT_CONTEXT",
+      "reason": "Marked supporting but cited by no rule; kept as context."
+    },
+    {
+      "block_ids": [
+        "B-02-02"
+      ],
+      "section_id": null,
+      "reason_code": "INSUFFICIENT_CONTEXT",
+      "reason": "Marked supporting but cited by no rule; kept as context."
+    }
+  ],
+  "extraction_metadata": {
+    "model": "gemini-3.5-flash-lite",
+    "model_version": "gemini-3.5-flash-lite",
+    "prompt_hash": "sha256:2e137c48ab131a5460668e47fe69c52d943595943f1f71e8f99f275a7e79764f",
+    "temperature": 0.0,
+    "prompt_version": "1.11",
+    "reason_codes_version": "1.0"
+  }
+}

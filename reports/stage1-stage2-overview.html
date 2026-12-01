@@ -1,0 +1,308 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="توضیح عمومی و گام‌به‌گام از تبدیل سند کسب‌وکار به مدل قابل‌بررسی در مرحله‌های ۱ و ۲">
+  <title>از سند کسب‌وکار تا قواعد قابل‌بررسی | مرحله‌های ۱ و ۲</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #172b3a;
+      --muted: #526777;
+      --paper: #f4f7f8;
+      --card: #fff;
+      --line: #dce6e9;
+      --teal: #087e83;
+      --teal-soft: #e2f5f2;
+      --blue: #315dc8;
+      --blue-soft: #edf1ff;
+      --gold: #a45b0a;
+      --gold-soft: #fff3dc;
+      --shadow: 0 16px 45px rgb(23 43 58 / 8%);
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      background: radial-gradient(ellipse at 92% 0%, #dff3ef 0, transparent 34rem), var(--paper);
+      color: var(--ink);
+      font-family: Tahoma, "Segoe UI", sans-serif;
+      line-height: 1.9;
+    }
+    a { color: #155e9b; text-underline-offset: 3px; }
+    a:hover { color: var(--teal); }
+    .page { width: min(1120px, calc(100% - 36px)); margin: 0 auto; padding: 48px 0 64px; }
+    .eyebrow { color: var(--teal); font-size: .9rem; font-weight: 700; }
+    h1, h2, h3, p { margin-top: 0; }
+    h1 { max-width: 820px; margin-bottom: 12px; font-size: clamp(2rem, 5vw, 3.5rem); line-height: 1.38; }
+    h2 { margin-bottom: 8px; font-size: clamp(1.35rem, 3vw, 1.9rem); line-height: 1.5; }
+    h3 { margin-bottom: 7px; font-size: 1.08rem; line-height: 1.6; }
+    p { margin-bottom: 12px; }
+    .intro { max-width: 780px; margin-bottom: 24px; color: var(--muted); font-size: 1.1rem; }
+    .hero { display: grid; grid-template-columns: 1.5fr .8fr; gap: 24px; align-items: end; margin-bottom: 24px; }
+    .hero-note { padding: 20px 22px; border: 1px solid #cce8e2; border-radius: 18px; background: rgb(255 255 255 / 84%); color: #28515a; }
+    .hero-note strong { display: block; margin-bottom: 4px; color: var(--teal); }
+    .contents { display: flex; flex-wrap: wrap; gap: 8px; margin: 22px 0 30px; }
+    .contents a { padding: 5px 12px; border: 1px solid var(--line); border-radius: 99px; background: #fff; color: #34515f; font-size: .86rem; text-decoration: none; }
+    .metrics { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin: 24px 0 42px; }
+    .metric { padding: 17px 19px; border: 1px solid var(--line); border-radius: 16px; background: var(--card); box-shadow: 0 5px 18px rgb(23 43 58 / 3%); }
+    .metric b { display: block; color: var(--teal); font-size: 1.65rem; line-height: 1.4; }
+    .metric span { color: var(--muted); font-size: .9rem; }
+    .section { margin-top: 46px; scroll-margin-top: 18px; }
+    .section-lead { max-width: 860px; margin-bottom: 20px; color: var(--muted); }
+    .pipeline { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; align-items: stretch; }
+    .step { position: relative; min-height: 245px; padding: 21px; border: 1px solid var(--line); border-radius: 20px; background: var(--card); box-shadow: var(--shadow); }
+    .step:not(:last-child)::after { position: absolute; z-index: 1; top: 37px; left: -20px; width: 25px; color: #7a929d; content: "←"; font-size: 1.6rem; font-weight: 700; text-align: center; }
+    .step-number { display: grid; width: 42px; height: 42px; margin-bottom: 13px; place-items: center; border-radius: 13px; background: var(--teal-soft); color: var(--teal); font-weight: 800; }
+    .step:nth-child(3) .step-number { background: var(--blue-soft); color: var(--blue); }
+    .step:nth-child(4) .step-number { background: var(--gold-soft); color: var(--gold); }
+    .step p { margin-bottom: 10px; color: var(--muted); font-size: .92rem; }
+    .output { display: inline-block; padding: 3px 10px; border-radius: 99px; background: #f0f4f5; color: #38515d; font-size: .8rem; font-weight: 700; }
+    .callout, .definition, .example, .boundary, .detail, .quote { padding: 22px; border: 1px solid var(--line); border-radius: 18px; background: var(--card); }
+    .callout { margin-top: 18px; border-color: #cce8e2; background: #f2fbf8; }
+    .callout p, .definition p, .example p, .boundary p, .detail p { margin-bottom: 0; color: var(--muted); }
+    .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .detail-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 16px; }
+    .detail { box-shadow: 0 5px 18px rgb(23 43 58 / 3%); }
+    .detail .label { display: inline-block; margin-bottom: 9px; color: var(--teal); font-size: .85rem; font-weight: 800; }
+    .terms { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+    .term { padding: 17px; border: 1px solid var(--line); border-radius: 16px; background: var(--card); }
+    .term h3 { margin-bottom: 5px; }
+    .term p { margin-bottom: 0; color: var(--muted); font-size: .92rem; }
+    .example { margin-top: 18px; border-color: #cfdafa; }
+    .source-line { margin: 14px 0; padding: 14px 16px; border-right: 4px solid var(--blue); border-radius: 10px; background: #f3f5ff; font-size: 1.04rem; }
+    .source-label { display: block; margin-bottom: 5px; color: var(--blue); font-size: .82rem; font-weight: 800; }
+    .card-output { display: grid; grid-template-columns: .8fr 1.2fr; gap: 16px; margin-top: 16px; }
+    .quote { border-color: #b9e2d5; background: #f1fbf6; }
+    .quote h3 { color: #086c52; }
+    .quote blockquote { margin: 0; color: #284f47; }
+    .parts { display: grid; grid-template-columns: repeat(2, 1fr); gap: 9px; }
+    .part { padding: 11px 13px; border-radius: 12px; background: #f1f6f7; }
+    .part small { display: block; color: var(--muted); }
+    .part b { font-size: .94rem; }
+    .caution { margin-top: 14px; padding: 13px 15px; border-radius: 12px; background: var(--gold-soft); color: #72430e; font-size: .9rem; }
+    .systems-wrap { overflow-x: auto; border-radius: 16px; }
+    .systems { width: 100%; min-width: 650px; border-collapse: collapse; background: var(--card); box-shadow: var(--shadow); }
+    .systems th, .systems td { padding: 12px 15px; border-bottom: 1px solid var(--line); text-align: right; vertical-align: top; }
+    .systems th { background: #eaf3f3; color: #31535b; font-size: .9rem; }
+    .systems tr:last-child td { border-bottom: 0; }
+    .ok { color: #087452; font-weight: 700; }
+    .footnote { margin-top: 14px; color: var(--muted); font-size: .88rem; }
+    .boundary { margin-top: 18px; border-color: #f0dfb8; background: #fffaf0; }
+    .boundary h3 { color: var(--gold); }
+    .next-list { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 14px; }
+    .next-item { padding: 15px; border: 1px solid var(--line); border-radius: 14px; background: #fff; }
+    .next-item b { display: block; margin-bottom: 4px; }
+    .next-item span { color: var(--muted); font-size: .9rem; }
+    .talk-track { padding: 22px; border-radius: 18px; background: #173c4a; color: #fff; font-size: 1.08rem; }
+    .talk-track strong { color: #a6eee0; }
+    .footer { margin-top: 40px; padding-top: 18px; border-top: 1px solid var(--line); color: var(--muted); font-size: .88rem; }
+    code { direction: ltr; unicode-bidi: isolate; font-family: Consolas, monospace; font-size: .9em; }
+    @media (max-width: 900px) {
+      .hero { grid-template-columns: 1fr; }
+      .pipeline { grid-template-columns: repeat(2, 1fr); }
+      .step:nth-child(2)::after { top: auto; bottom: -27px; left: 50%; content: "↓"; }
+      .step:nth-child(3)::after { content: "←"; }
+      .metrics { grid-template-columns: repeat(2, 1fr); }
+      .terms { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 600px) {
+      .page { width: min(100% - 24px, 480px); padding-top: 30px; }
+      .pipeline, .two-col, .detail-grid, .card-output, .next-list { grid-template-columns: 1fr; }
+      .step { min-height: 0; }
+      .step:not(:last-child)::after, .step:nth-child(2)::after, .step:nth-child(3)::after { top: auto; right: 50%; bottom: -27px; left: auto; content: "↓"; transform: translateX(50%); }
+      .step:last-child::after { display: none; }
+      .terms { grid-template-columns: 1fr; }
+      .systems th, .systems td { padding: 9px 8px; font-size: .86rem; }
+      .metrics { gap: 8px; }
+      .metric { padding: 13px; }
+    }
+    @media print {
+      body { background: #fff; }
+      .page { width: 100%; padding: 0; }
+      .step, .metric, .systems { box-shadow: none; }
+      .contents { display: none; }
+      a { color: inherit; }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <header class="hero">
+      <div>
+        <div class="eyebrow">توضیح عمومی و مناسب ارائه به مدیر محصول</div>
+        <h1>از سند کسب‌وکار تا قواعد قابل‌بررسی</h1>
+        <p class="intro">این صفحه نشان می‌دهد چطور یک سند طولانی درباره‌ی کار و قواعد یک سامانه، مرحله‌به‌مرحله به اطلاعات مرتب و قابل‌ردیابی تبدیل می‌شود. هدف این دو مرحله، آماده‌کردن فهم اولیه از سامانه است؛ نه اعلام نتیجه‌ی نهایی آزمون امنیت.</p>
+      </div>
+      <aside class="hero-note">
+        <strong>تصویر کلی</strong>
+        مرحله‌ی ۱ سند را به بخش‌های شماره‌دار می‌شکند. مرحله‌ی ۲ از روی همان بخش‌ها، مفاهیم و قواعد را استخراج می‌کند. بعد، مرحله‌ی ۳ شکل و پوشش این خروجی را بررسی می‌کند.
+      </aside>
+    </header>
+
+    <nav class="contents" aria-label="بخش‌های صفحه">
+      <a href="#pipeline">جریان کار</a>
+      <a href="#stage-details">شرح مرحله‌ها</a>
+      <a href="#example">یک مثال واقعی</a>
+      <a href="#glossary">واژه‌نامه</a>
+      <a href="#results">نتیجه‌ی اجراها</a>
+      <a href="#limits">محدودیت و گام بعد</a>
+    </nav>
+
+    <section class="metrics" aria-label="خلاصه‌ی اجرای ارزیابی">
+      <div class="metric"><b>۴ از ۴</b><span>اجرای مرحله‌ی ۲ کامل شد</span></div>
+      <div class="metric"><b>۴۳۱</b><span>کارت قاعده در چهار اجرا ساخته شد</span></div>
+      <div class="metric"><b>۸۷</b><span>موجودیت در چهار مدل شناسایی شد</span></div>
+      <div class="metric"><b>هنوز نه</b><span>تأیید معنایی قواعد انجام نشده است</span></div>
+    </section>
+
+    <section class="section" id="pipeline" aria-labelledby="pipeline-title">
+      <h2 id="pipeline-title">جریان کار به ترتیب</h2>
+      <p class="section-lead">هر مرحله یک کار مشخص انجام می‌دهد و خروجی خود را برای مرحله‌ی بعد نگه می‌دارد. نام «پایپ‌لاین» فقط یعنی این کارها پشت‌سرهم و با ورودی و خروجی روشن انجام می‌شوند.</p>
+      <div class="pipeline">
+        <article class="step">
+          <div class="step-number">۰</div>
+          <h3>سند کسب‌وکار</h3>
+          <p>شرح فارسی سامانه: چه کسانی از آن استفاده می‌کنند، چه کارهایی انجام می‌دهند، چه داده‌هایی دارند و چه محدودیت‌هایی باید رعایت شود.</p>
+          <span class="output">ورودی: سند Markdown</span>
+        </article>
+        <article class="step">
+          <div class="step-number">۱</div>
+          <h3>خواندن و آماده‌سازی متن</h3>
+          <p>مرحله‌ی ۱ سند را می‌خواند، پاراگراف‌ها، ردیف‌های جدول و موارد فهرست را جدا می‌کند، به هر بخش شناسه می‌دهد و جای آن را در سند نگه می‌دارد.</p>
+          <span class="output">خروجی: بندهای شماره‌دار</span>
+        </article>
+        <article class="step">
+          <div class="step-number">۲</div>
+          <h3>استخراج مدل کسب‌وکار</h3>
+          <p>مرحله‌ی ۲ بخش‌های سند را می‌خواند و نقش‌ها، چیزهایی که سامانه درباره‌شان داده نگه می‌دارد، محدودیت‌ها و قواعد را پیدا می‌کند.</p>
+          <span class="output">خروجی: مدل و کارت‌های قاعده</span>
+        </article>
+        <article class="step">
+          <div class="step-number">۳</div>
+          <h3>بررسی ساختار و پوشش</h3>
+          <p>مرحله‌ی بعدی می‌سنجد خروجی قالب قابل‌استفاده دارد، ارجاع‌ها معتبرند و بخشی از سند بدون نتیجه یا حل‌نشده باقی نمانده است.</p>
+          <span class="output">خروجی: گزارش ساختاری</span>
+        </article>
+      </div>
+      <aside class="callout">
+        <p><strong>چرا مرحله‌ی ۱ لازم است؟</strong> اگر فقط یک متن بلند به مرحله‌ی ۲ بدهیم، پیدا کردن منبع هر برداشت و فهمیدن اینکه چه چیزی جا افتاده دشوار می‌شود. شناسه‌های بند کمک می‌کنند هر قاعده به همان جای سند برگردد.</p>
+      </aside>
+    </section>
+
+    <section class="section" id="stage-details" aria-labelledby="details-title">
+      <h2 id="details-title">در هر مرحله دقیقاً چه اتفاقی می‌افتد؟</h2>
+      <div class="detail-grid">
+        <article class="detail">
+          <span class="label">مرحله‌ی ۱ · آماده‌سازی</span>
+          <h3>سند به تکه‌های قابل‌ارجاع تبدیل می‌شود</h3>
+          <p>عنوان، پاراگراف، ردیف جدول و مورد فهرست هرکدام می‌توانند یک «بند» جدا باشند. هر بند شناسه‌ای مانند <code>B-03-20</code> می‌گیرد. مرحله، جای متن در سند و زمینه‌ی آن را حفظ می‌کند تا بعداً معلوم باشد یک برداشت از کجا آمده است.</p>
+          <p style="margin-top:12px">همچنین برخی متن‌های پنهان یا نشانه‌های کنترلی ناخواسته را کنار می‌گذارد و این پاک‌سازی را ثبت می‌کند. هدف این است که محتوای مرئی و مرتبط برای تحلیل آماده شود، نه اینکه تغییری بی‌ردپا رخ دهد.</p>
+          <span class="output">مدرک اصلی: blocks.json</span>
+        </article>
+        <article class="detail">
+          <span class="label">مرحله‌ی ۲ · استخراج</span>
+          <h3>شرح آزاد به اجزای منظم‌تر تبدیل می‌شود</h3>
+          <p>مدل زبانی بندها را بررسی می‌کند و مواردی مانند نقش کاربر، موضوع داده، اجازه یا ممنوعیت، شرط انجام کار، سقف عددی و جابه‌جایی وضعیت را استخراج می‌کند. هر برداشت تا حد ممکن به شناسه‌ی بند منبع وصل می‌شود.</p>
+          <p style="margin-top:12px">اگر قاعده پیچیده باشد یا نتوان آن را با اطمینان در خانه‌های ساختاریافته جا داد، ممکن است متنش نگه داشته شود ولی به‌صورت «فقط‌متنی» علامت بخورد. در این حالت هنوز باید آن را بررسی کرد.</p>
+          <span class="output">مدرک اصلی: model.json و model_report.md</span>
+        </article>
+      </div>
+    </section>
+
+    <section class="section" id="example" aria-labelledby="example-title">
+      <h2 id="example-title">یک مثال واقعی: قاعده‌ی سقف اختیار</h2>
+      <p class="section-lead">این نمونه از سند آزمایشی بانک و خروجی اجرای گزارش استیج ۲ برداشته شده است؛ بنابراین هم متن منبع و هم نتیجه‌ی واقعی استخراج را می‌بینیم.</p>
+      <article class="example">
+        <div class="source-line">
+          <span class="source-label">متن سند · بند B-03-20</span>
+          مدیر شعبه تا ۱ میلیارد تومان را تأیید می‌کند و مبالغ بالاتر فقط توسط مدیر منطقه تأیید می‌شود.
+        </div>
+        <div class="card-output">
+          <div class="quote">
+            <h3>آنچه خروجی مرحله‌ی ۲ ثبت کرد</h3>
+            <blockquote>«مدیر شعبه تا ۱ میلیارد تومان را تأیید می‌کند و مبالغ بالاتر فقط توسط مدیر منطقه تأیید می‌شود.»</blockquote>
+            <p style="margin-top:12px">نوع خروجی: فقط‌متنی · منبع: <code>B-03-20</code></p>
+          </div>
+          <div>
+            <h3>اگر این قاعده به اجزای ساده تقسیم شود</h3>
+            <div class="parts">
+              <div class="part"><small>چه کسی؟</small><b>مدیر شعبه</b></div>
+              <div class="part"><small>چه کاری؟</small><b>تأیید مبلغ</b></div>
+              <div class="part"><small>تا چه حد؟</small><b>حداکثر ۱ میلیارد تومان</b></div>
+              <div class="part"><small>بالاتر از حد؟</small><b>مدیر منطقه تأیید می‌کند</b></div>
+            </div>
+          </div>
+        </div>
+        <div class="caution"><strong>نکته‌ی مهم:</strong> اجزای سمت راست فقط برای توضیح ساده‌ی قاعده‌اند. خروجی واقعی این اجرا آن را «فقط‌متنی» ثبت کرده؛ یعنی متن و نشانی منبع حفظ شده‌اند، اما هنوز به اجزای ساختاریافته‌ی نقش، شرط و حد عددی تبدیل نشده است.</div>
+      </article>
+    </section>
+
+    <section class="section" id="glossary" aria-labelledby="glossary-title">
+      <h2 id="glossary-title">واژه‌نامه‌ی کوتاه</h2>
+      <div class="terms">
+        <article class="term"><h3>بند</h3><p>یک تکه‌ی مشخص از سند؛ مثل یک پاراگراف یا ردیف جدول. بندها شماره می‌گیرند تا منبع قابل پیدا کردن باشد.</p></article>
+        <article class="term"><h3>شناسه‌ی منبع</h3><p>شماره‌ای مانند <code>B-03-20</code> که می‌گوید یک برداشت به کدام بخش سند برمی‌گردد.</p></article>
+        <article class="term"><h3>موجودیت</h3><p>چیزی که سامانه درباره‌اش اطلاعات نگه می‌دارد؛ مانند پرونده، ملک، سفارش یا گزارش.</p></article>
+        <article class="term"><h3>نقش</h3><p>نوع کاربری که کاری انجام می‌دهد؛ مانند مدیر، کارشناس، مشتری یا تأمین‌کننده.</p></article>
+        <article class="term"><h3>فیلد</h3><p>یک ویژگی یا مقدار درباره‌ی موجودیت؛ مانند مبلغ، وضعیت، تاریخ یا مالک.</p></article>
+        <article class="term"><h3>کارت قاعده</h3><p>یک قاعده‌ی کسب‌وکار در قالبی مرتب. «کارت» اینجا کارت فیزیکی نیست؛ رکوردی است که یک قانون را قابل بررسی می‌کند.</p></article>
+        <article class="term"><h3>کارت فقط‌متنی</h3><p>قاعده و منبعش حفظ شده‌اند، اما هنوز به فیلدهای دقیق و جداگانه تبدیل نشده‌اند؛ پس ممکن است بررسی انسانی لازم باشد.</p></article>
+        <article class="term"><h3>اصل صریح</h3><p>قانونی کلی که در سند اعلام شده و ممکن است روی چند نقش یا بخش سامانه اثر بگذارد.</p></article>
+        <article class="term"><h3>بررسی ساختاری</h3><p>بررسی قالب، پیوندها و پوشش خروجی؛ این بررسی به‌تنهایی نمی‌گوید برداشت از نظر معنایی درست است.</p></article>
+      </div>
+      <article class="example" style="margin-top:16px">
+        <h3>کارت می‌تواند چه نوع قاعده‌ای باشد؟</h3>
+        <p>برای نمونه، یک کارت می‌تواند بگوید کدام نقش به کدام داده دسترسی دارد؛ چه مالکیتی باید برقرار باشد؛ چه سقف عددی رعایت شود؛ یا یک درخواست از چه وضعیتی به چه وضعیت دیگری برود. این دسته‌بندی کمک می‌کند قواعد مختلف با یک قالب کلی اشتباه نشوند.</p>
+      </article>
+    </section>
+
+    <section class="section" id="results" aria-labelledby="results-title">
+      <h2 id="results-title">نتیجه‌ی چهار اجرای واقعی</h2>
+      <p class="section-lead">سند کامل هر سامانه جدا اجرا شد. جدول، شمارش‌های مدل استخراج‌شده را نشان می‌دهد؛ بیشتر بودن تعداد کارت‌ها به‌تنهایی به معنی بهتر بودن نتیجه نیست.</p>
+      <div class="systems-wrap">
+        <table class="systems">
+          <thead><tr><th>سامانه</th><th>موجودیت</th><th>نقش</th><th>کارت قاعده</th><th>یادداشت ساختاری مرحله‌ی ۳</th></tr></thead>
+          <tbody>
+            <tr><td>بانک</td><td>۳۴</td><td>۱۱</td><td>۱۶۸</td><td>پوشش ناقص؛ ۴ کارت ردشده</td></tr>
+            <tr><td>تدارکات</td><td>۴۱</td><td>۱۳</td><td>۲۳۵</td><td>پوشش ناقص و موارد حل‌نشده</td></tr>
+            <tr><td>املاک</td><td>۸</td><td>۴</td><td>۱۸</td><td>آماده‌ی داوری معنایی</td></tr>
+            <tr><td>نقشه‌برداری</td><td>۴</td><td>۳</td><td>۱۰</td><td>ساختار کامل؛ ۴ کارت فقط‌متنی</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="footnote">هر چهار اجرای استیج ۲ کامل شدند. نمونه‌های اجرای استیج ۱ و ۲ در دو گزارش دقیقاً یکسان نیستند؛ اعداد این جدول فقط به چهار اجرای ثبت‌شده برای استیج ۲ مربوط‌اند.</p>
+    </section>
+
+    <section class="section" id="limits" aria-labelledby="limits-title">
+      <h2 id="limits-title">چه چیزی را می‌دانیم و چه چیزی را هنوز نمی‌دانیم؟</h2>
+      <div class="two-col">
+        <article class="definition">
+          <h3>چیزی که این اجرا نشان می‌دهد</h3>
+          <p>سامانه توانست چهار سند نمونه را بخواند، مدل اولیه بسازد، بخش عمده‌ی برداشت‌ها را به منبع وصل کند و گزارش بررسی ساختاری تولید کند. موارد ناقص یا فقط‌متنی هم در خروجی قابل مشاهده‌اند.</p>
+        </article>
+        <article class="definition">
+          <h3>چیزی که این اجرا ثابت نمی‌کند</h3>
+          <p>کامل شدن اجرا به معنی درست بودن تمام برداشت‌ها نیست؛ همچنین به معنی پیدا شدن یا تأیید آسیب‌پذیری امنیتی نیست. برای این نتیجه‌ها باید مراحل داوری و آزمون‌های بعدی انجام شوند.</p>
+        </article>
+      </div>
+      <div class="next-list">
+        <div class="next-item"><b>بازبینی معنایی</b><span>بررسی اینکه متن هر قاعده درست فهمیده شده یا نه. مرحله‌ی ۴ هنوز اجرا نشده است.</span></div>
+        <div class="next-item"><b>ساخت آزمون امنیتی</b><span>تبدیل قواعد تأییدشده به سناریوهای قابل اجرا برای نقش‌ها و مسیرهای سامانه.</span></div>
+        <div class="next-item"><b>داوری با شواهد</b><span>مقایسه‌ی رفتار سامانه با قاعده و تعیین اینکه موردی واقعاً نقض شده است یا نه.</span></div>
+      </div>
+    </section>
+
+    <section class="section" aria-labelledby="talk-title">
+      <h2 id="talk-title">اگر بخواهیم در یک دقیقه توضیح بدهیم</h2>
+      <div class="talk-track"><strong>«ما اول سند کسب‌وکار را به بخش‌های شماره‌دار تبدیل می‌کنیم تا هر نتیجه به منبعش وصل باشد. بعد مدل زبانی نقش‌ها و قواعد را به شکل مدل و کارت‌های قابل بررسی استخراج می‌کند. در چهار اجرای فعلی، استخراج انجام شده؛ اما بعضی موارد هنوز ناقص یا فقط‌متنی‌اند و تأیید معنایی و نتیجه‌ی نهایی امنیتی به مراحل بعدی نیاز دارد.»</strong></div>
+    </section>
+
+    <footer class="footer">
+      <p>گزارش کامل <a href="t03-stage1-ingest/report.md">مرحله‌ی ۱</a> · گزارش کامل <a href="t04-stage2-extract/report.md">مرحله‌ی ۲</a></p>
+      <p>این صفحه خلاصه‌ی توضیحی است؛ شمارش‌ها، معیارهای پذیرش و شواهد هر اجرا در گزارش‌های کامل و پوشه‌های شواهد نگه‌داری می‌شوند.</p>
+    </footer>
+  </main>
+</body>
+</html>

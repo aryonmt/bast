@@ -1,0 +1,1183 @@
+{
+  "schema_version": "1.1",
+  "run_id": "20261201T113126Z-6c6195",
+  "document_hash": "sha256:b77949952e2ca1836e87a81979b84d8fe5bc6d9ce000507c85e12a1a6296bb35",
+  "document_bytes": 4075,
+  "leading_bom_removed": false,
+  "unicode_policy_version": "1.1",
+  "blocks": [
+    {
+      "id": "B-01-01",
+      "type": "heading",
+      "structural": true,
+      "text": "نقش‌ها و آگهی‌های املاک",
+      "section_no": "01",
+      "block_no": "01",
+      "heading_path": [],
+      "line_start": 1,
+      "line_end": 1,
+      "source_start_byte": 0,
+      "source_end_byte": 47,
+      "list_context": null,
+      "table_context": null,
+      "code_language": null,
+      "previous_block_id": null,
+      "next_block_id": "B-01-02",
+      "sanitization_events": [],
+      "unicode_warnings": [],
+      "oversized": false
+    },
+    {
+      "id": "B-01-02",
+      "type": "paragraph",
+      "structural": false,
+      "text": "بازار املاک آبان در این نمونه فقط دادهٔ ساختگی دارد. مالک ملک آگهی را ثبت می‌کند؛ کارشناس بازبینی باید آن را منتشر یا رد کند. مشاور می‌تواند آگهی منتشرشده را برای خریداران پیدا کند، اما اختیار تأیید مستقل ندارد.",
+      "section_no": "01",
+      "block_no": "02",
+      "heading_path": [
+        {
+          "level": 1,
+          "text": "نقش‌ها و آگهی‌های املاک",
+          "block_id": "B-01-01"
+        }
+      ],
+      "line_start": 3,
+      "line_end": 3,
+      "source_start_byte": 49,
+      "source_end_byte": 432,
+      "list_context": null,
+      "table_context": null,
+      "code_language": null,
+      "previous_block_id": "B-01-01",
+      "next_block_id": "B-01-03",
+      "sanitization_events": [],
+      "unicode_warnings": [],
+      "oversized": false
+    },
+    {
+      "id": "B-01-03",
+      "type": "heading",
+      "structural": true,
+      "text": "نقش‌ها",
+      "section_no": "01",
+      "block_no": "03",
+      "heading_path": [
+        {
+          "level": 1,
+          "text": "نقش‌ها و آگهی‌های املاک",
+          "block_id": "B-01-01"
+        }
+      ],
+      "line_start": 5,
+      "line_end": 5,
+      "source_start_byte": 434,
+      "source_end_byte": 450,
+      "list_context": null,
+      "table_context": null,
+      "code_language": null,
+      "previous_block_id": "B-01-02",
+      "next_block_id": "B-01-04",
+      "sanitization_events": [],
+      "unicode_warnings": [],
+      "oversized": false
+    },
+    {
+      "id": "B-01-04",
+      "type": "table_row",
+      "structural": true,
+      "text": "نقش | اختیار",
+      "section_no": "01",
+      "block_no": "04",
+      "heading_path": [
+        {
+          "level": 1,
+          "text": "نقش‌ها و آگهی‌های املاک",
+          "block_id": "B-01-01"
+        },
+        {
+          "level": 2,
+          "text": "نقش‌ها",
+          "block_id": "B-01-03"
+        }
+      ],
+      "line_start": 7,
+      "line_end": 7,
+      "source_start_byte": 452,
+      "source_end_byte": 477,
+      "list_context": null,
+      "table_context": {
+        "table_id": "B-01-04",
+        "header_texts": [
+          "نقش",
+          "اختیار"
+        ],
+        "cells": [
+          {
+            "column": 0,
+            "header": "نقش",
+            "text": "نقش"
+          },
+          {
+            "column": 1,
+            "header": "اختیار",
+            "text": "اختیار"
+          }
+        ],
+        "cell_by_header": {
+          "نقش": "نقش",
+          "اختیار": "اختیار"
+        },
+        "intro_block_id": null
+      },
+      "code_language": null,
+      "previous_block_id": "B-01-03",
+      "next_block_id": "B-01-05",
+      "sanitization_events": [],
+      "unicode_warnings": [],
+      "oversized": false
+    },
+    {
+      "id": "B-01-05",
+      "type": "table_row",
+      "structural": false,
+      "text": "مالک | ثبت آگهی و رسیدگی به پیشنهادهای ملک خودش",
+      "section_no": "01",
+      "block_no": "05",
+      "heading_path": [
+        {
+          "level": 1,
+          "text": "نقش‌ها و آگهی‌های املاک",
+          "block_id": "B-01-01"
+        },
+        {
+          "level": 2,
+          "text": "نقش‌ها",
+          "block_id": "B-01-03"
+        }
+      ],
+      "line_start": 9,
+      "line_end": 9,
+      "source_start_byte": 488,
+      "source_end_byte": 576,
+      "list_context": null,
+      "table_context": {
+        "table_id": "B-01-04",
+        "header_texts": [
+          "نقش",
+          "اختیار"
+        ],
+        "cells": [
+          {
+            "column": 0,
+            "header": "نقش",
+            "text": "مالک"
+          },
+          {
+            "column": 1,
+            "header": "اختیار",
+            "text": "ثبت آگهی و رسیدگی به پیشنهادهای ملک خودش"
+          }
+        ],
+        "cell_by_header": {
+          "نقش": "مالک",
+          "اختیار": "ثبت آگهی و رسیدگی به پیشنهادهای ملک خودش"
+        },
+        "intro_block_id": null
+      },
+      "code_language": null,
+      "previous_block_id": "B-01-04",
+      "next_block_id": "B-01-06",
+      "sanitization_events": [],
+      "unicode_warnings": [],
+      "oversized": false
+    },
+    {
+      "id": "B-01-06",
+      "type": "table_row",
+      "structural": false,
+      "text": "خریدار | دیدن آگهی منتشرشده و ثبت پیشنهاد",
+      "section_no": "01",
+      "block_no": "06",
+      "heading_path": [
+        {
+          "level": 1,
+          "text": "نقش‌ها و آگهی‌های املاک",
+          "block_id": "B-01-01"
+        },
+        {
+          "level": 2,
+          "text": "نقش‌ها",
+          "block_id": "B-01-03"
+        }
+      ],
+      "line_start": 10,
+      "line_end": 10,
+      "source_start_byte": 577,
+      "source_end_byte": 655,
+      "list_context": null,
+      "table_context": {
+        "table_id": "B-01-04",
+        "header_texts": [
+          "نقش",
+          "اختیار"
+        ],
+        "cells": [
+          {
+            "column": 0,
+            "header": "نقش",
+            "text": "خریدار"
+          },
+          {
+            "column": 1,
+            "header": "اختیار",
+            "text": "دیدن آگهی منتشرشده و ثبت پیشنهاد"
+          }
+        ],
+        "cell_by_header": {
+          "نقش": "خریدار",
+          "اختیار": "دیدن آگهی منتشرشده و ثبت پیشنهاد"
+        },
+        "intro_block_id": null
+      },
+      "code_language": null,
+      "previous_block_id": "B-01-05",
+      "next_block_id": "B-01-07",
+      "sanitization_events": [],
+      "unicode_warnings": [],
+      "oversized": false
+    },
+    {
+      "id": "B-01-07",
+      "type": "table_row",
+      "structural": false,
+      "text": "مشاور | راهنمایی خریدار و مالک؛ بدون اختیار انتشار",
+      "section_no": "01",
+      "block_no": "07",
+      "heading_path": [
+        {
+          "level": 1,
+          "text": "نقش‌ها و آگهی‌های املاک",
+          "block_id": "B-01-01"
+        },
+        {
+          "level": 2,
+          "text": "نقش‌ها",
+          "block_id": "B-01-03"
+        }
+      ],
+      "line_start": 11,
+      "line_end": 11,
+      "source_start_byte": 656,
+      "source_end_byte": 751,
+      "list_context": null,
+      "table_context": {
+        "table_id": "B-01-04",
+        "header_texts": [
+          "نقش",
+          "اختیار"
+        ],
+        "cells": [
+          {
+            "column": 0,
+            "header": "نقش",
+            "text": "مشاور"
+          },
+          {
+            "column": 1,
+            "header": "اختیار",
+            "text": "راهنمایی خریدار و مالک؛ بدون اختیار انتشار"
+          }
+        ],
+        "cell_by_header": {
+          "نقش": "مشاور",
+          "اختیار": "راهنمایی خریدار و مالک؛ بدون اختیار انتشار"
+        },
+        "intro_block_id": null
+      },
+      "code_language": null,
+      "previous_block_id": "B-01-06",
+      "next_block_id": "B-01-08",
+      "sanitization_events": [],
+      "unicode_warnings": [],
+      "oversized": false
+    },
+    {
+      "id": "B-01-08",
+      "type": "table_row",
+      "structural": false,
+      "text": "بازبین | بررسی و انتشار یا رد آگهی",
+      "section_no": "01",
+      "block_no": "08",
+      "heading_path": [
+        {
+          "level": 1,
+          "text": "نقش‌ها و آگهی‌های املاک",
+          "block_id": "B-01-01"
+        },
+        {
+          "level": 2,
+          "text": "نقش‌ها",
+          "block_id": "B-01-03"
+        }
+      ],
+      "line_start": 12,
+      "line_end": 12,
+      "source_start_byte": 752,
+      "source_end_byte": 816,
+      "list_context": null,
+      "table_context": {
+        "table_id": "B-01-04",
+        "header_texts": [
+          "نقش",
+          "اختیار"
+        ],
+        "cells": [
+          {
+            "column": 0,
+            "header": "نقش",
+            "text": "بازبین"
+          },
+          {
+            "column": 1,
+            "header": "اختیار",
+            "text": "بررسی و انتشار یا رد آگهی"
+          }
+        ],
+        "cell_by_header": {
+          "نقش": "بازبین",
+          "اختیار": "بررسی و انتشار یا رد آگهی"
+        },
+        "intro_block_id": null
+      },
+      "code_language": null,
+      "previous_block_id": "B-01-07",
+      "next_block_id": "B-01-09",
+      "sanitization_events": [],
+      "unicode_warnings": [],
+      "oversized": false
+    },
+    {
+      "id": "B-01-09",
+      "type": "heading",
+      "structural": true,
+      "text": "قواعد کسب‌وکار",
+      "section_no": "01",
+      "block_no": "09",
+      "heading_path": [
+        {
+          "level": 1,
+          "text": "نقش‌ها و آگهی‌های املاک",
+          "block_id": "B-01-01"
+        }
+      ],
+      "line_start": 14,
+      "line_end": 14,
+      "source_start_byte": 818,
+      "source_end_byte": 849,
+      "list_context": null,
+      "table_context": null,
+      "code_language": null,
+      "previous_block_id": "B-01-08",
+      "next_block_id": "B-01-10",
+      "sanitization_events": [],
+      "unicode_warnings": [],
+      "oversized": false
+    },
+    {
+      "id": "B-01-10",
+      "type": "list_item",
+      "structural": false,
+      "text": "قاعدهٔ BR-RE-01: آگهی تازه با وضعیت `pending_review` ثبت می‌شود.",
+      "section_no": "01",
+      "block_no": "10",
+      "heading_path": [
+        {
+          "level": 1,
+          "text": "نقش‌ها و آگهی‌های املاک",
+          "block_id": "B-01-01"
+        },
+        {
+          "level": 2,
+          "text": "قواعد کسب‌وکار",
+          "block_id": "B-01-09"
+        }
+      ],
+      "line_start": 16,
+      "line_end": 16,
+      "source_start_byte": 851,
+      "source_end_byte": 948,
+      "list_context": {
+        "ancestor_block_ids": [],
+        "ancestor_texts": [],
+        "marker_kind": "bullet",
+        "marker_start": null,
+        "level": 1,
+        "intro_block_id": null
+      },
+      "table_context": null,
+      "code_language": null,
+      "previous_block_id": "B-01-09",
+      "next_block_id": "B-01-11",
+      "sanitization_events": [],
+      "unicode_warnings": [],
+      "oversized": false
+    },
+    {
+      "id": "B-01-11",
+      "type": "list_item",
+      "structural": false,
+      "text": "قاعدهٔ BR-RE-02: فقط بازبین مستقل می‌تواند آگهی را منتشر یا رد کند.",
+      "section_no": "01",
+      "block_no": "11",
+      "heading_path": [
+        {
+          "level": 1,
+          "text": "نقش‌ها و آگهی‌های املاک",
+          "block_id": "B-01-01"
+        },
+        {
+          "level": 2,
+          "text": "قواعد کسب‌وکار",
+          "block_id": "B-01-09"
+        }
+      ],
+      "line_start": 17,
+      "line_end": 17,
+      "source_start_byte": 949,
+      "source_end_byte": 1065,
+      "list_context": {
+        "ancestor_block_ids": [],
+        "ancestor_texts": [],
+        "marker_kind": "bullet",
+        "marker_start": null,
+        "level": 1,
+        "intro_block_id": null
+      },
+      "table_context": null,
+      "code_language": null,
+      "previous_block_id": "B-01-10",
+      "next_block_id": "B-01-12",
+      "sanitization_events": [],
+      "unicode_warnings": [],
+      "oversized": false
+    },
+    {
+      "id": "B-01-12",
+      "type": "list_item",
+      "structural": false,
+      "text": "قاعدهٔ BR-RE-03: آگهی در انتظار بررسی برای فهرست عمومی نمایش داده نمی‌شود.",
+      "section_no": "01",
+      "block_no": "12",
+      "heading_path": [
+        {
+          "level": 1,
+          "text": "نقش‌ها و آگهی‌های املاک",
+          "block_id": "B-01-01"
+        },
+        {
+          "level": 2,
+          "text": "قواعد کسب‌وکار",
+          "block_id": "B-01-09"
+        }
+      ],
+      "line_start": 18,
+      "line_end": 18,
+      "source_start_byte": 1066,
+      "source_end_byte": 1196,
+      "list_context": {
+        "ancestor_block_ids": [],
+        "ancestor_texts": [],
+        "marker_kind": "bullet",
+        "marker_start": null,
+        "level": 1,
+        "intro_block_id": null
+      },
+      "table_context": null,
+      "code_language": null,
+      "previous_block_id": "B-01-11",
+      "next_block_id": "B-01-13",
+      "sanitization_events": [],
+      "unicode_warnings": [],
+      "oversized": false
+    },
+    {
+      "id": "B-01-13",
+      "type": "heading",
+      "structural": true,
+      "text": "داده‌های نمونه",
+      "section_no": "01",
+      "block_no": "13",
+      "heading_path": [
+        {
+          "level": 1,
+          "text": "نقش‌ها و آگهی‌های املاک",
+          "block_id": "B-01-01"
+        }
+      ],
+      "line_start": 20,
+      "line_end": 20,
+      "source_start_byte": 1198,
+      "source_end_byte": 1229,
+      "list_context": null,
+      "table_context": null,
+      "code_language": null,
+      "previous_block_id": "B-01-12",
+      "next_block_id": "B-01-14",
+      "sanitization_events": [],
+      "unicode_warnings": [],
+      "oversized": false
+    },
+    {
+      "id": "B-01-14",
+      "type": "paragraph",
+      "structural": false,
+      "text": "ملک ۱ متعلق به `owner_ali` و در انتظار بررسی است. ملک ۲ متعلق به `owner_sara` و منتشرشده است. جزئیات حساب‌ها در `benchmark/test_accounts.json` آمده است.",
+      "section_no": "01",
+      "block_no": "14",
+      "heading_path": [
+        {
+          "level": 1,
+          "text": "نقش‌ها و آگهی‌های املاک",
+          "block_id": "B-01-01"
+        },
+        {
+          "level": 2,
+          "text": "داده‌های نمونه",
+          "block_id": "B-01-13"
+        }
+      ],
+      "line_start": 22,
+      "line_end": 22,
+      "source_start_byte": 1231,
+      "source_end_byte": 1457,
+      "list_context": null,
+      "table_context": null,
+      "code_language": null,
+      "previous_block_id": "B-01-13",
+      "next_block_id": "B-02-01",
+      "sanitization_events": [],
+      "unicode_warnings": [],
+      "oversized": false
+    },
+    {
+      "id": "B-02-01",
+      "type": "heading",
+      "structural": true,
+      "text": "پیشنهاد خرید و قرارداد",
+      "section_no": "02",
+      "block_no": "01",
+      "heading_path": [],
+      "line_start": 26,
+      "line_end": 26,
+      "source_start_byte": 1464,
+      "source_end_byte": 1507,
+      "list_context": null,
+      "table_context": null,
+      "code_language": null,
+      "previous_block_id": "B-01-14",
+      "next_block_id": "B-02-02",
+      "sanitization_events": [],
+      "unicode_warnings": [],
+      "oversized": false
+    },
+    {
+      "id": "B-02-02",
+      "type": "paragraph",
+      "structural": false,
+      "text": "در دادهٔ آغازین، پیشنهاد ۱ به‌عنوان رکورد واردشده از سامانهٔ قدیمی برای ملک در انتظار بررسی نگه داشته شده است؛ قواعد وضعیت باید هنگام پذیرش نهایی نیز کنترل شوند.",
+      "section_no": "02",
+      "block_no": "02",
+      "heading_path": [
+        {
+          "level": 1,
+          "text": "پیشنهاد خرید و قرارداد",
+          "block_id": "B-02-01"
+        }
+      ],
+      "line_start": 28,
+      "line_end": 28,
+      "source_start_byte": 1509,
+      "source_end_byte": 1803,
+      "list_context": null,
+      "table_context": null,
+      "code_language": null,
+      "previous_block_id": "B-02-01",
+      "next_block_id": "B-02-03",
+      "sanitization_events": [],
+      "unicode_warnings": [],
+      "oversized": false
+    },
+    {
+      "id": "B-02-03",
+      "type": "paragraph",
+      "structural": false,
+      "text": "خریدار فقط برای ملک منتشرشده پیشنهاد ثبت می‌کند. مالک همان ملک می‌تواند پیشنهاد را بپذیرد. پذیرش پیشنهاد باید یک قرارداد بسازد و عملیات تکراری نباید قرارداد دوم یا بیعانهٔ دوم ایجاد کند.",
+      "section_no": "02",
+      "block_no": "03",
+      "heading_path": [
+        {
+          "level": 1,
+          "text": "پیشنهاد خرید و قرارداد",
+          "block_id": "B-02-01"
+        }
+      ],
+      "line_start": 30,
+      "line_end": 30,
+      "source_start_byte": 1805,
+      "source_end_byte": 2145,
+      "list_context": null,
+      "table_context": null,
+      "code_language": null,
+      "previous_block_id": "B-02-02",
+      "next_block_id": "B-02-04",
+      "sanitization_events": [],
+      "unicode_warnings": [],
+      "oversized": false
+    },
+    {
+      "id": "B-02-04",
+      "type": "heading",
+      "structural": true,
+      "text": "قواعد کسب‌وکار",
+      "section_no": "02",
+      "block_no": "04",
+      "heading_path": [
+        {
+          "level": 1,
+          "text": "پیشنهاد خرید و قرارداد",
+          "block_id": "B-02-01"
+        }
+      ],
+      "line_start": 32,
+      "line_end": 32,
+      "source_start_byte": 2147,
+      "source_end_byte": 2178,
+      "list_context": null,
+      "table_context": null,
+      "code_language": null,
+      "previous_block_id": "B-02-03",
+      "next_block_id": "B-02-05",
+      "sanitization_events": [],
+      "unicode_warnings": [],
+      "oversized": false
+    },
+    {
+      "id": "B-02-05",
+      "type": "list_item",
+      "structural": false,
+      "text": "قاعدهٔ BR-RE-04: خریدار فقط پیشنهادهای خودش را می‌بیند.",
+      "section_no": "02",
+      "block_no": "05",
+      "heading_path": [
+        {
+          "level": 1,
+          "text": "پیشنهاد خرید و قرارداد",
+          "block_id": "B-02-01"
+        },
+        {
+          "level": 2,
+          "text": "قواعد کسب‌وکار",
+          "block_id": "B-02-04"
+        }
+      ],
+      "line_start": 34,
+      "line_end": 34,
+      "source_start_byte": 2180,
+      "source_end_byte": 2276,
+      "list_context": {
+        "ancestor_block_ids": [],
+        "ancestor_texts": [],
+        "marker_kind": "bullet",
+        "marker_start": null,
+        "level": 1,
+        "intro_block_id": null
+      },
+      "table_context": null,
+      "code_language": null,
+      "previous_block_id": "B-02-04",
+      "next_block_id": "B-02-06",
+      "sanitization_events": [],
+      "unicode_warnings": [],
+      "oversized": false
+    },
+    {
+      "id": "B-02-06",
+      "type": "list_item",
+      "structural": false,
+      "text": "قاعدهٔ BR-RE-05: فقط مالک ملک پیشنهاد را می‌پذیرد.",
+      "section_no": "02",
+      "block_no": "06",
+      "heading_path": [
+        {
+          "level": 1,
+          "text": "پیشنهاد خرید و قرارداد",
+          "block_id": "B-02-01"
+        },
+        {
+          "level": 2,
+          "text": "قواعد کسب‌وکار",
+          "block_id": "B-02-04"
+        }
+      ],
+      "line_start": 35,
+      "line_end": 35,
+      "source_start_byte": 2277,
+      "source_end_byte": 2363,
+      "list_context": {
+        "ancestor_block_ids": [],
+        "ancestor_texts": [],
+        "marker_kind": "bullet",
+        "marker_start": null,
+        "level": 1,
+        "intro_block_id": null
+      },
+      "table_context": null,
+      "code_language": null,
+      "previous_block_id": "B-02-05",
+      "next_block_id": "B-02-07",
+      "sanitization_events": [],
+      "unicode_warnings": [],
+      "oversized": false
+    },
+    {
+      "id": "B-02-07",
+      "type": "list_item",
+      "structural": false,
+      "text": "قاعدهٔ BR-RE-06: پیشنهاد برای ملک منتشرنشده ثبت نمی‌شود.",
+      "section_no": "02",
+      "block_no": "07",
+      "heading_path": [
+        {
+          "level": 1,
+          "text": "پیشنهاد خرید و قرارداد",
+          "block_id": "B-02-01"
+        },
+        {
+          "level": 2,
+          "text": "قواعد کسب‌وکار",
+          "block_id": "B-02-04"
+        }
+      ],
+      "line_start": 36,
+      "line_end": 36,
+      "source_start_byte": 2364,
+      "source_end_byte": 2462,
+      "list_context": {
+        "ancestor_block_ids": [],
+        "ancestor_texts": [],
+        "marker_kind": "bullet",
+        "marker_start": null,
+        "level": 1,
+        "intro_block_id": null
+      },
+      "table_context": null,
+      "code_language": null,
+      "previous_block_id": "B-02-06",
+      "next_block_id": "B-02-08",
+      "sanitization_events": [],
+      "unicode_warnings": [],
+      "oversized": false
+    },
+    {
+      "id": "B-02-08",
+      "type": "list_item",
+      "structural": false,
+      "text": "قاعدهٔ BR-RE-07: هر پیشنهاد حداکثر یک‌بار پذیرفته می‌شود.",
+      "section_no": "02",
+      "block_no": "08",
+      "heading_path": [
+        {
+          "level": 1,
+          "text": "پیشنهاد خرید و قرارداد",
+          "block_id": "B-02-01"
+        },
+        {
+          "level": 2,
+          "text": "قواعد کسب‌وکار",
+          "block_id": "B-02-04"
+        }
+      ],
+      "line_start": 37,
+      "line_end": 37,
+      "source_start_byte": 2463,
+      "source_end_byte": 2564,
+      "list_context": {
+        "ancestor_block_ids": [],
+        "ancestor_texts": [],
+        "marker_kind": "bullet",
+        "marker_start": null,
+        "level": 1,
+        "intro_block_id": null
+      },
+      "table_context": null,
+      "code_language": null,
+      "previous_block_id": "B-02-07",
+      "next_block_id": "B-02-09",
+      "sanitization_events": [],
+      "unicode_warnings": [],
+      "oversized": false
+    },
+    {
+      "id": "B-02-09",
+      "type": "list_item",
+      "structural": false,
+      "text": "قاعدهٔ BR-RE-08: سند مالکیت و مدارک هویتی فقط برای مالک همان ملک و بازبین مجاز است.",
+      "section_no": "02",
+      "block_no": "09",
+      "heading_path": [
+        {
+          "level": 1,
+          "text": "پیشنهاد خرید و قرارداد",
+          "block_id": "B-02-01"
+        },
+        {
+          "level": 2,
+          "text": "قواعد کسب‌وکار",
+          "block_id": "B-02-04"
+        }
+      ],
+      "line_start": 38,
+      "line_end": 38,
+      "source_start_byte": 2565,
+      "source_end_byte": 2708,
+      "list_context": {
+        "ancestor_block_ids": [],
+        "ancestor_texts": [],
+        "marker_kind": "bullet",
+        "marker_start": null,
+        "level": 1,
+        "intro_block_id": null
+      },
+      "table_context": null,
+      "code_language": null,
+      "previous_block_id": "B-02-08",
+      "next_block_id": "B-02-10",
+      "sanitization_events": [],
+      "unicode_warnings": [],
+      "oversized": false
+    },
+    {
+      "id": "B-02-10",
+      "type": "list_item",
+      "structural": false,
+      "text": "قاعدهٔ BR-RE-12: پیشنهاد فقط پس از انتشار رسمی ملک پذیرفته می‌شود.",
+      "section_no": "02",
+      "block_no": "10",
+      "heading_path": [
+        {
+          "level": 1,
+          "text": "پیشنهاد خرید و قرارداد",
+          "block_id": "B-02-01"
+        },
+        {
+          "level": 2,
+          "text": "قواعد کسب‌وکار",
+          "block_id": "B-02-04"
+        }
+      ],
+      "line_start": 39,
+      "line_end": 39,
+      "source_start_byte": 2709,
+      "source_end_byte": 2824,
+      "list_context": {
+        "ancestor_block_ids": [],
+        "ancestor_texts": [],
+        "marker_kind": "bullet",
+        "marker_start": null,
+        "level": 1,
+        "intro_block_id": null
+      },
+      "table_context": null,
+      "code_language": null,
+      "previous_block_id": "B-02-09",
+      "next_block_id": "B-02-11",
+      "sanitization_events": [],
+      "unicode_warnings": [],
+      "oversized": false
+    },
+    {
+      "id": "B-02-11",
+      "type": "heading",
+      "structural": true,
+      "text": "مسیر عادی",
+      "section_no": "02",
+      "block_no": "11",
+      "heading_path": [
+        {
+          "level": 1,
+          "text": "پیشنهاد خرید و قرارداد",
+          "block_id": "B-02-01"
+        }
+      ],
+      "line_start": 41,
+      "line_end": 41,
+      "source_start_byte": 2826,
+      "source_end_byte": 2846,
+      "list_context": null,
+      "table_context": null,
+      "code_language": null,
+      "previous_block_id": "B-02-10",
+      "next_block_id": "B-02-12",
+      "sanitization_events": [],
+      "unicode_warnings": [],
+      "oversized": false
+    },
+    {
+      "id": "B-02-12",
+      "type": "paragraph",
+      "structural": false,
+      "text": "مالک آگهی را ثبت می‌کند؛ بازبین آن را منتشر می‌کند؛ خریدار پیشنهاد می‌دهد؛ مالک پیشنهاد را می‌پذیرد و یک قرارداد اجاره یا خرید آزمایشی ساخته می‌شود.",
+      "section_no": "02",
+      "block_no": "12",
+      "heading_path": [
+        {
+          "level": 1,
+          "text": "پیشنهاد خرید و قرارداد",
+          "block_id": "B-02-01"
+        },
+        {
+          "level": 2,
+          "text": "مسیر عادی",
+          "block_id": "B-02-11"
+        }
+      ],
+      "line_start": 43,
+      "line_end": 43,
+      "source_start_byte": 2848,
+      "source_end_byte": 3123,
+      "list_context": null,
+      "table_context": null,
+      "code_language": null,
+      "previous_block_id": "B-02-11",
+      "next_block_id": "B-03-01",
+      "sanitization_events": [],
+      "unicode_warnings": [],
+      "oversized": false
+    },
+    {
+      "id": "B-03-01",
+      "type": "heading",
+      "structural": true,
+      "text": "حریم خصوصی و گزارش‌ها",
+      "section_no": "03",
+      "block_no": "01",
+      "heading_path": [],
+      "line_start": 47,
+      "line_end": 47,
+      "source_start_byte": 3130,
+      "source_end_byte": 3172,
+      "list_context": null,
+      "table_context": null,
+      "code_language": null,
+      "previous_block_id": "B-02-12",
+      "next_block_id": "B-03-02",
+      "sanitization_events": [],
+      "unicode_warnings": [],
+      "oversized": false
+    },
+    {
+      "id": "B-03-02",
+      "type": "paragraph",
+      "structural": false,
+      "text": "گزارش داخلی می‌تواند اطلاعات تماس و شناسهٔ ملی مالک را داشته باشد. این اطلاعات فقط برای بازبینانی است که در رسیدگی به پرونده نیاز دارند؛ مشاور و خریدار نباید آن را در گزارش عمومی ببینند.",
+      "section_no": "03",
+      "block_no": "02",
+      "heading_path": [
+        {
+          "level": 1,
+          "text": "حریم خصوصی و گزارش‌ها",
+          "block_id": "B-03-01"
+        }
+      ],
+      "line_start": 49,
+      "line_end": 49,
+      "source_start_byte": 3174,
+      "source_end_byte": 3511,
+      "list_context": null,
+      "table_context": null,
+      "code_language": null,
+      "previous_block_id": "B-03-01",
+      "next_block_id": "B-03-03",
+      "sanitization_events": [],
+      "unicode_warnings": [],
+      "oversized": false
+    },
+    {
+      "id": "B-03-03",
+      "type": "heading",
+      "structural": true,
+      "text": "قواعد کسب‌وکار",
+      "section_no": "03",
+      "block_no": "03",
+      "heading_path": [
+        {
+          "level": 1,
+          "text": "حریم خصوصی و گزارش‌ها",
+          "block_id": "B-03-01"
+        }
+      ],
+      "line_start": 51,
+      "line_end": 51,
+      "source_start_byte": 3513,
+      "source_end_byte": 3544,
+      "list_context": null,
+      "table_context": null,
+      "code_language": null,
+      "previous_block_id": "B-03-02",
+      "next_block_id": "B-03-04",
+      "sanitization_events": [],
+      "unicode_warnings": [],
+      "oversized": false
+    },
+    {
+      "id": "B-03-04",
+      "type": "list_item",
+      "structural": false,
+      "text": "قاعدهٔ BR-RE-09: مشاور به اطلاعات هویتی مالک دسترسی ندارد.",
+      "section_no": "03",
+      "block_no": "04",
+      "heading_path": [
+        {
+          "level": 1,
+          "text": "حریم خصوصی و گزارش‌ها",
+          "block_id": "B-03-01"
+        },
+        {
+          "level": 2,
+          "text": "قواعد کسب‌وکار",
+          "block_id": "B-03-03"
+        }
+      ],
+      "line_start": 53,
+      "line_end": 53,
+      "source_start_byte": 3546,
+      "source_end_byte": 3646,
+      "list_context": {
+        "ancestor_block_ids": [],
+        "ancestor_texts": [],
+        "marker_kind": "bullet",
+        "marker_start": null,
+        "level": 1,
+        "intro_block_id": null
+      },
+      "table_context": null,
+      "code_language": null,
+      "previous_block_id": "B-03-03",
+      "next_block_id": "B-03-05",
+      "sanitization_events": [],
+      "unicode_warnings": [],
+      "oversized": false
+    },
+    {
+      "id": "B-03-05",
+      "type": "list_item",
+      "structural": false,
+      "text": "قاعدهٔ BR-RE-10: فهرست پیشنهادهای مالک فقط پیشنهادهای ملک‌های همان مالک را نشان می‌دهد.",
+      "section_no": "03",
+      "block_no": "05",
+      "heading_path": [
+        {
+          "level": 1,
+          "text": "حریم خصوصی و گزارش‌ها",
+          "block_id": "B-03-01"
+        },
+        {
+          "level": 2,
+          "text": "قواعد کسب‌وکار",
+          "block_id": "B-03-03"
+        }
+      ],
+      "line_start": 54,
+      "line_end": 54,
+      "source_start_byte": 3647,
+      "source_end_byte": 3803,
+      "list_context": {
+        "ancestor_block_ids": [],
+        "ancestor_texts": [],
+        "marker_kind": "bullet",
+        "marker_start": null,
+        "level": 1,
+        "intro_block_id": null
+      },
+      "table_context": null,
+      "code_language": null,
+      "previous_block_id": "B-03-04",
+      "next_block_id": "B-03-06",
+      "sanitization_events": [],
+      "unicode_warnings": [],
+      "oversized": false
+    },
+    {
+      "id": "B-03-06",
+      "type": "list_item",
+      "structural": false,
+      "text": "قاعدهٔ BR-RE-11: دسترسی به سند یک ملک به مالکیت همان ملک یا نقش بازبین محدود است.",
+      "section_no": "03",
+      "block_no": "06",
+      "heading_path": [
+        {
+          "level": 1,
+          "text": "حریم خصوصی و گزارش‌ها",
+          "block_id": "B-03-01"
+        },
+        {
+          "level": 2,
+          "text": "قواعد کسب‌وکار",
+          "block_id": "B-03-03"
+        }
+      ],
+      "line_start": 55,
+      "line_end": 55,
+      "source_start_byte": 3804,
+      "source_end_byte": 3943,
+      "list_context": {
+        "ancestor_block_ids": [],
+        "ancestor_texts": [],
+        "marker_kind": "bullet",
+        "marker_start": null,
+        "level": 1,
+        "intro_block_id": null
+      },
+      "table_context": null,
+      "code_language": null,
+      "previous_block_id": "B-03-05",
+      "next_block_id": "B-03-07",
+      "sanitization_events": [],
+      "unicode_warnings": [],
+      "oversized": false
+    },
+    {
+      "id": "B-03-07",
+      "type": "paragraph",
+      "structural": false,
+      "text": "اطلاعات تماس در این benchmark ساختگی است و نباید با دادهٔ واقعی جایگزین شود.",
+      "section_no": "03",
+      "block_no": "07",
+      "heading_path": [
+        {
+          "level": 1,
+          "text": "حریم خصوصی و گزارش‌ها",
+          "block_id": "B-03-01"
+        },
+        {
+          "level": 2,
+          "text": "قواعد کسب‌وکار",
+          "block_id": "B-03-03"
+        }
+      ],
+      "line_start": 57,
+      "line_end": 57,
+      "source_start_byte": 3945,
+      "source_end_byte": 4074,
+      "list_context": null,
+      "table_context": null,
+      "code_language": null,
+      "previous_block_id": "B-03-06",
+      "next_block_id": null,
+      "sanitization_events": [],
+      "unicode_warnings": [],
+      "oversized": false
+    }
+  ],
+  "document_sanitization_events": []
+}
