@@ -4,13 +4,16 @@ import pytest
 
 from bast_agent.domain.document_review import EvidenceSpan
 from bast_agent.domain.policy import (
+    FactEquals,
     PolicyClaim,
     PolicyProjection,
     PolicyQuery,
     PolicyScope,
     PolicyUncertainty,
+    RolesRequired,
 )
 from bast_agent.domain.semantic_model import SemanticClaim, SemanticSnapshot
+from bast_agent.kernel.hashing import sha256_hex
 from bast_agent.modules.doc_analysis.policy_evaluation import PermissionPolicy
 from bast_agent.modules.doc_analysis.policy_projection import compile_policy
 from bast_agent.modules.doc_analysis.s05_matrix import _family_readiness
@@ -92,6 +95,63 @@ def test_mismatched_policy_claim_identity_is_not_compiled() -> None:
     result = compile_policy(snapshot, source_complete=True)
     assert not result.claims
     assert result.dispositions[0].disposition == "unresolved"
+
+
+@pytest.mark.parametrize(
+    ("text", "predicates", "reason"),
+    [
+        (
+            "قاعدهٔ BR-X-01: فقط گزارش‌های ارسال‌شده قابل تأیید هستند.",
+            (FactEquals(fact="state", expected="ارسال‌شده"),),
+            "necessary_condition_as_grant",
+        ),
+        (
+            "قاعدهٔ BR-X-02: اطلاعات تماس فقط برای خود مالک و بازبین مجاز است.",
+            (RolesRequired(roles=("owner", "reviewer"), mode="any"),),
+            "ownership_alternative_unrepresented",
+        ),
+    ],
+)
+def test_projection_holds_incomplete_grants_even_after_review(
+    text: str, predicates: tuple[FactEquals | RolesRequired, ...], reason: str
+) -> None:
+    block = SOURCE.blocks[0].model_copy(update={"text": text})
+    evidence = (
+        EvidenceSpan(
+            block_id="b", start=0, end=len(text), evidence_hash=f"sha256:{sha256_hex(text)}"
+        ),
+    )
+    scope = SCOPE.model_copy(update={"field_id": "detail"})
+    snapshot = SemanticSnapshot(
+        snapshot_id="test",
+        claims=(
+            SemanticClaim(
+                claim_id="a",
+                revision=1,
+                text="Paraphrase that omitted the original condition",
+                evidence=evidence,
+                semantic_status="supported",
+                encoding_status="structured",
+                relevance="permission",
+                policy=PolicyClaim(
+                    claim_id="a",
+                    revision=1,
+                    scope=scope,
+                    effect="allow",
+                    evidence=evidence,
+                    predicates=predicates,
+                ),
+            ),
+        ),
+    )
+
+    projection = compile_policy(snapshot, source_complete=True, source_blocks=(block,))
+
+    assert not projection.claims
+    assert projection.dispositions[0].disposition == "unresolved"
+    assert projection.uncertainties[0].reason == reason
+    assert projection.uncertainties[0].scope == SCOPE
+    assert not projection.global_incomplete
 
 
 def test_evaluator_from_projection_respects_global_incompleteness() -> None:

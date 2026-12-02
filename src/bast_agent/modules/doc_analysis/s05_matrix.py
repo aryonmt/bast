@@ -53,7 +53,9 @@ class MatrixStage:
         source_complete = (
             review.get("coverage_complete") is True and review.get("semantic_complete") is True
         )
-        projection = compile_policy(snapshot, source_complete=source_complete)
+        projection = compile_policy(
+            snapshot, source_complete=source_complete, source_blocks=inputs.blocks.blocks
+        )
         families = _family_readiness(projection, source_complete=source_complete)
         matrix = {
             "schema_version": "1.0",
@@ -67,7 +69,7 @@ class MatrixStage:
             "family_readiness": families,
         }
         matrix_ref = ctx.write_json("matrix.json", self.redact(matrix))
-        complete = review.get("semantic_complete") is True and not projection.global_incomplete
+        complete = not projection.global_incomplete and not projection.uncertainties
         manifest_ref = publish_manifest(
             ctx,
             document_hash=inputs.intake.document_hash,
