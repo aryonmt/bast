@@ -63,11 +63,24 @@ class _Match:
 
 
 def _matches(claim: PolicyClaim, query: PolicyQuery) -> tuple[_Match, ...]:
-    checked = [_check(predicate, query) for predicate in claim.predicates]
+    closed = claim.closed_roles
+    predicates = claim.predicates
+    if closed is not None:
+        allowed = set(closed.allowed)
+        # The closed role axis already tests membership, including exclusions.
+        predicates = tuple(
+            predicate
+            for predicate in predicates
+            if not (
+                isinstance(predicate, RolesRequired)
+                and predicate.mode == "any"
+                and set(predicate.roles) == allowed
+            )
+        )
+    checked = [_check(predicate, query) for predicate in predicates]
     if any(truth is False for truth, _ in checked):
         return ()
     missing = frozenset(fact for truth, fact in checked if truth is None)
-    closed = claim.closed_roles
     if closed is None:
         return (_Match(claim, claim.effect, missing),)
     if query.actor_roles is None:

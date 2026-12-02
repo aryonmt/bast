@@ -145,6 +145,34 @@ def test_explicit_allow_prevails_over_evidenced_closed_role_exclusion() -> None:
     assert PermissionPolicy((restricted, exception), source=SOURCE).decide(query).value == "allow"
 
 
+@pytest.mark.parametrize(
+    ("roles", "facts", "expected"),
+    [
+        (("staff",), {"published": True}, "deny"),
+        (("manager",), {"published": True}, "allow"),
+        (("staff",), {"published": False}, "unknown"),
+        (("staff",), {}, "unknown"),
+        (("unlisted",), {"published": True}, "unknown"),
+    ],
+)
+def test_closed_role_exclusion_survives_the_redundant_role_predicate(
+    roles: tuple[str, ...], facts: dict[str, bool | int | str | Quantity], expected: str
+) -> None:
+    rule = claim("a", "allow").model_copy(
+        update={
+            "closed_roles": ClosedRoles(universe=("manager", "staff"), allowed=("manager",)),
+            "predicates": (
+                RolesRequired(roles=("manager",), mode="any"),
+                FactEquals(fact="published", expected=True),
+            ),
+        }
+    )
+    result = PermissionPolicy((rule,), source=SOURCE).decide(
+        PolicyQuery(scope=SCOPE, actor_roles=roles, facts=facts)
+    )
+    assert result.value == expected
+
+
 def test_unresolved_opposite_rule_prevents_definitive_deny() -> None:
     deny = claim("a", "deny")
     allow = claim("b", "allow", conditional=True)
