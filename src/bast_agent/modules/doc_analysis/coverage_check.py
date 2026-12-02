@@ -25,6 +25,7 @@ if TYPE_CHECKING:
     from bast_agent.domain.blocks import Block
 
 _ACTIVE_CARD_STATUSES = frozenset({"valid", "valid_text_only"})
+_UNRESOLVED_REASON = "پوشش این بند در مرحله‌ی ۲ حل‌نشده گزارش شده است."
 _VALID_REASON_CODES: set[str] = {
     "OUT_OF_SCOPE_UI",
     "OUT_OF_SCOPE_INFRA",
@@ -179,7 +180,7 @@ def _reconcile_existing_entry(  # noqa: PLR0917 - every positional argument is n
         return BlockCoverage(block_id=bid, disposition="context_only"), False
     if disp == "non_security":
         return _reconcile_non_security(bid, raw, new_unresolved), False
-    reason_text = str(raw.get("reason") or "پوشش این بند در مرحله‌ی ۲ حل‌نشده گزارش شده است.")
+    reason_text = str(raw.get("reason") or _UNRESOLVED_REASON)
     cov = BlockCoverage(
         block_id=bid,
         disposition="unresolved",
@@ -243,6 +244,10 @@ def reconcile_coverage(  # noqa: PLR0917 - every positional argument is needed
     """Ensure 1-to-1 coverage with ``blocks.json`` and compute ``CoverageSummary``."""
     by_block, warnings = _dedupe_raw_coverage(raw_coverage, {b.id for b in blocks})
     valid_cards_map, valid_princ_map, rejected_blocks = _index_block_refs(cards, principles)
+    unresolved_by_block: dict[str, UnresolvedItem] = {}
+    for item in existing_unresolved:
+        for block_id in item.block_ids:
+            unresolved_by_block.setdefault(block_id, item)
     reconciled: list[BlockCoverage] = []
     new_unresolved: list[UnresolvedItem] = []
     auto_structural = 0
@@ -264,6 +269,14 @@ def reconcile_coverage(  # noqa: PLR0917 - every positional argument is needed
             block.id in rejected_blocks,
             new_unresolved,
         )
+        unresolved = unresolved_by_block.get(block.id)
+        if unresolved is not None and not block.structural and cov.disposition == "context_only":
+            cov = BlockCoverage(
+                block_id=block.id,
+                disposition="unresolved",
+                reason_code=unresolved.reason_code,
+                reason=unresolved.reason.strip() or _UNRESOLVED_REASON,
+            )
         demoted_rejected += int(was_demoted)
         reconciled.append(cov)
 

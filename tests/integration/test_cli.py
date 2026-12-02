@@ -24,9 +24,9 @@ def test_run_demo_with_the_built_in_sample_completes_and_writes_the_folder(tmp_p
     assert f"run_id: {RUN_ID}" in out
     assert "state: COMPLETED" in out
     folder = runs / RUN_ID
-    assert (folder / "trace.jsonl").is_file()
-    assert (folder / "status.json").is_file()
-    assert (folder / "document.md").read_text(encoding="utf-8") == DEMO_DOCUMENT
+    assert (folder / "console" / "trace.jsonl").is_file()
+    assert (folder / "console" / "status.json").is_file()
+    assert (folder / "outputs" / "3-document.md").read_text(encoding="utf-8") == DEMO_DOCUMENT
 
 
 def test_runs_root_may_follow_the_sub_command(tmp_path):

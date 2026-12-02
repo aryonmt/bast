@@ -43,3 +43,4 @@ def test_live_review_preserves_previous_stage_and_records_failure() -> None:
     assert calls[0]["batch_id"] == "old"
     assert calls[1]["pass"] == "reconcile_candidates"
     assert calls[1]["state"] == "unavailable"
+    assert provider.counter == 1

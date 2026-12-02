@@ -18,11 +18,21 @@ class GlobalIssue(BaseModel):
     alternatives: tuple[str, ...] = ()
 
 
+class PolicyConfirmation(BaseModel):
+    """Explicit second-pass support for an unchanged, cited policy draft."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+    claim_id: str = Field(min_length=1)
+    revision: int = Field(ge=1)
+    evidence: tuple[EvidenceSpan, ...] = Field(min_length=1)
+
+
 class GlobalReviewAnswer(BaseModel):
     """Model-proposed cross-section issues for a bounded inventory."""
 
     model_config = ConfigDict(frozen=True, extra="forbid")
     issues: tuple[GlobalIssue, ...] = ()
+    policy_confirmations: tuple[PolicyConfirmation, ...] = ()
 
 
 class GlobalReviewAudit(BaseModel):
@@ -37,3 +47,5 @@ class GlobalReviewAudit(BaseModel):
     cross_group_pending: bool = False
     model: str | None = None
     model_version: str | None = None
+    policy_confirmation_ids: tuple[str, ...] = ()
+    policy_confirmations: tuple[PolicyConfirmation, ...] = ()

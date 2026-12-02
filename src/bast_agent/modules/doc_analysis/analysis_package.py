@@ -5,17 +5,22 @@ from dataclasses import dataclass
 from typing import Any
 
 from bast_agent.domain.analysis_package import AnalysisManifest
+from bast_agent.domain.run import ArtifactRef
 from bast_agent.kernel.errors import Stage3DocumentMismatchError
 from bast_agent.kernel.hashing import sha256_hex
 from bast_agent.modules.stage import StageContext
 
-_VERSIONS = {
+_LEGACY_ARTIFACT_VERSIONS = {
     "blocks.json": "1.1",
     "model.json": "1.0",
     "analysis_intake.json": "1.0",
     "semantic_model.json": "1.1",
     "semantic_review.json": "1.1",
     "matrix.json": "1.0",
+}
+_ARTIFACT_VERSIONS = {
+    "1.0": _LEGACY_ARTIFACT_VERSIONS,
+    "1.1": {**_LEGACY_ARTIFACT_VERSIONS, "source_review.json": "1.1"},
 }
 _SNAPSHOTS = frozenset({"semantic_model.json", "semantic_review.json", "matrix.json"})
 
@@ -30,11 +35,13 @@ class AnalysisPackage:
 
 
 def _read_artifacts(ctx: StageContext, manifest: AnalysisManifest) -> dict[str, dict[str, Any]]:
-    if set(manifest.files) not in (set(_VERSIONS), set(_VERSIONS) | {"rules_override.json"}):
+    versions = _ARTIFACT_VERSIONS[manifest.schema_version]
+    required = set(versions)
+    if set(manifest.files) not in (required, required | {"rules_override.json"}):
         msg = "Manifest file inventory mismatch"
         raise Stage3DocumentMismatchError(msg)
     result: dict[str, dict[str, Any]] = {}
-    for name, version in _VERSIONS.items():
+    for name, version in versions.items():
         raw = ctx.store.read_bytes(ctx.run_id, name)
         if manifest.files[name] != f"sha256:{sha256_hex(raw)}":
             msg = f"Artifact digest mismatch: {name}"
@@ -55,7 +62,40 @@ def _read_artifacts(ctx: StageContext, manifest: AnalysisManifest) -> dict[str, 
     }:
         msg = "Frozen input digest mismatch in intake"
         raise Stage3DocumentMismatchError(msg)
-    override_digest = result["analysis_intake.json"].get("override_digest")
+    if manifest.complete and (
+        result["semantic_review.json"].get("semantic_complete") is not True
+        or result["matrix.json"].get("global_incomplete") is not False
+    ):
+        msg = "Complete manifest contradicts analysis readiness"
+        raise Stage3DocumentMismatchError(msg)
+    if "source_review.json" in result:
+        _verify_source_review(result, manifest)
+    _verify_override(ctx, manifest, result["analysis_intake.json"].get("override_digest"))
+    return result
+
+
+def _verify_source_review(artifacts: dict[str, dict[str, Any]], manifest: AnalysisManifest) -> None:
+    audit = artifacts["source_review.json"]
+    review = artifacts["semantic_review.json"]
+    if review.get("source_review_digest") != manifest.files["source_review.json"]:
+        msg = "Source review digest does not match semantic review"
+        raise Stage3DocumentMismatchError(msg)
+    if audit.get("intake_digest") != manifest.files["analysis_intake.json"]:
+        msg = "Source review does not match frozen intake"
+        raise Stage3DocumentMismatchError(msg)
+    coverage_complete = audit.get("coverage_complete")
+    if (
+        not isinstance(coverage_complete, bool)
+        or review.get("coverage_complete") is not coverage_complete
+        or (manifest.complete and not coverage_complete)
+    ):
+        msg = "Source review coverage contradicts semantic review"
+        raise Stage3DocumentMismatchError(msg)
+
+
+def _verify_override(
+    ctx: StageContext, manifest: AnalysisManifest, override_digest: object
+) -> None:
     override_present = "rules_override.json" in manifest.files
     if (override_digest is not None) != override_present:
         msg = "Override inventory mismatch"
@@ -67,21 +107,15 @@ def _read_artifacts(ctx: StageContext, manifest: AnalysisManifest) -> dict[str, 
         ):
             msg = "Override digest mismatch"
             raise Stage3DocumentMismatchError(msg)
-    if manifest.complete and (
-        result["semantic_review.json"].get("semantic_complete") is not True
-        or result["matrix.json"].get("global_incomplete") is not False
-    ):
-        msg = "Complete manifest contradicts analysis readiness"
-        raise Stage3DocumentMismatchError(msg)
-    return result
 
 
 def publish_manifest(
     ctx: StageContext, *, document_hash: str, snapshot_id: str, complete: bool
-) -> AnalysisManifest:
-    """Verify every artifact then write the commit marker last."""
+) -> ArtifactRef:
+    """Verify every artifact, then write and return the final commit marker."""
     files = {
-        name: f"sha256:{sha256_hex(ctx.store.read_bytes(ctx.run_id, name))}" for name in _VERSIONS
+        name: f"sha256:{sha256_hex(ctx.store.read_bytes(ctx.run_id, name))}"
+        for name in _ARTIFACT_VERSIONS["1.1"]
     }
     intake = json.loads(ctx.store.read_bytes(ctx.run_id, "analysis_intake.json"))
     if isinstance(intake, dict) and intake.get("override_digest") is not None:
@@ -96,8 +130,7 @@ def publish_manifest(
         files=files,
     )
     _read_artifacts(ctx, manifest)
-    ctx.write_json("analysis_manifest.json", manifest.model_dump(mode="json"))
-    return manifest
+    return ctx.write_json("analysis_manifest.json", manifest.model_dump(mode="json"))
 
 
 def load_package(ctx: StageContext) -> AnalysisPackage:
@@ -105,7 +138,7 @@ def load_package(ctx: StageContext) -> AnalysisPackage:
     manifest = AnalysisManifest.model_validate_json(
         ctx.store.read_bytes(ctx.run_id, "analysis_manifest.json")
     )
-    if manifest.schema_version != "1.0" or manifest.run_id != ctx.run_id:
+    if manifest.schema_version not in _ARTIFACT_VERSIONS or manifest.run_id != ctx.run_id:
         msg = "Manifest identity or version mismatch"
         raise Stage3DocumentMismatchError(msg)
     artifacts = _read_artifacts(ctx, manifest)

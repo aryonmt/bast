@@ -7,10 +7,22 @@ being appended to may end in a partial line; such a line is reported as a warnin
 import json
 from dataclasses import dataclass, field
 from pathlib import Path
+from stat import S_ISREG
 
+from bast_agent.domain.run import RunState
+from bast_agent.kernel.run_layout import CONSOLE_FILES, console_path, numbered_outputs
 from bast_agent.modules.registry import STAGE_NAMES
 
 TRACE_ARTIFACT = "trace.jsonl"
+_LIVE_ARTIFACTS = {
+    "s03_structural_check": (
+        "structural_model.json",
+        "structural_report.md",
+        "analysis_intake.json",
+    ),
+    "s04_semantic_judge": ("semantic_model.json", "semantic_review.json", "semantic_report.md"),
+    "s05_matrix": ("matrix.json", "analysis_manifest.json"),
+}
 
 
 @dataclass(frozen=True, slots=True)
@@ -19,6 +31,7 @@ class FileEntry:
 
     name: str
     size_bytes: int
+    relative_path: str
 
 
 @dataclass(frozen=True, slots=True)
@@ -49,6 +62,8 @@ class Timeline:
     stages: list[StageView] = field(default_factory=list)
     run_events: list[EventEntry] = field(default_factory=list)
     warnings: list[str] = field(default_factory=list)
+    active_stage: str | None = None
+    llm_calls: list[dict[str, object]] = field(default_factory=list)
 
 
 def build_timeline(run_dir: Path) -> Timeline:
@@ -92,22 +107,83 @@ def build_timeline(run_dir: Path) -> Timeline:
     timeline.stages = [stages[name] for name in STAGE_NAMES] + [
         view for name, view in stages.items() if name not in STAGE_NAMES
     ]
+    visible_files = {file.name for file in timeline.files}
+    for name, artifacts in _LIVE_ARTIFACTS.items():
+        view = stages[name]
+        if view.outcome in (None, "failed") and any(
+            event.event == "stage.started" for event in view.events
+        ):
+            view.artifacts = [artifact for artifact in artifacts if artifact in visible_files]
+    timeline.active_stage = _active_stage(run_dir, stages)
+    timeline.llm_calls = _llm_calls(run_dir)
     return timeline
 
 
+def _active_stage(run_dir: Path, stages: dict[str, StageView]) -> str | None:
+    status = _read_object(console_path(run_dir, "status.json"))
+    stage = status.get("stage")
+    if status.get("state") != RunState.RUNNING or not isinstance(stage, str):
+        return None
+    view = stages.get(stage)
+    if view and view.outcome is None and any(e.event == "stage.started" for e in view.events):
+        return view.name
+    return None
+
+
+def _read_object(path: Path) -> dict[str, object]:
+    try:
+        value = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    return value if isinstance(value, dict) else {}
+
+
+def _llm_calls(run_dir: Path) -> list[dict[str, object]]:
+    calls = _read_object(console_path(run_dir, "llm_progress.json")).get("calls")
+    if not isinstance(calls, list):
+        return []
+    return [
+        {
+            **call,
+            "stage": (
+                "s04_semantic_judge"
+                if str(call.get("batch_id", "")).startswith("s04-")
+                else "s02_extract"
+            ),
+        }
+        for call in calls
+        if isinstance(call, dict)
+    ]
+
+
 def _files(run_dir: Path) -> list[FileEntry]:
-    return sorted(
-        (
-            FileEntry(name=p.name, size_bytes=p.stat().st_size)
-            for p in run_dir.iterdir()
-            if p.is_file()
-        ),
-        key=lambda f: f.name,
-    )
+    numbered = sorted(numbered_outputs(run_dir).items(), key=lambda entry: entry[1][0])
+    paths = {name: path for name, (_, path) in numbered}
+    for path in sorted(run_dir.iterdir()):
+        paths.setdefault(path.name, path)
+    for name in sorted(CONSOLE_FILES):
+        paths[name] = console_path(run_dir, name)
+    files = []
+    for name, path in paths.items():
+        if path.name.startswith(".tmp-") and path.suffix == ".part":
+            continue
+        try:
+            info = path.stat()
+        except FileNotFoundError:
+            continue
+        if S_ISREG(info.st_mode):
+            files.append(
+                FileEntry(
+                    name=name,
+                    size_bytes=info.st_size,
+                    relative_path=path.relative_to(run_dir).as_posix(),
+                )
+            )
+    return files
 
 
 def _trace_records(run_dir: Path, timeline: Timeline) -> list[dict[str, object]]:
-    trace = run_dir / TRACE_ARTIFACT
+    trace = console_path(run_dir, TRACE_ARTIFACT)
     if not trace.is_file():
         return []
     records: list[dict[str, object]] = []

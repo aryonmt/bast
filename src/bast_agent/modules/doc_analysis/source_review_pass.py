@@ -27,6 +27,7 @@ def run_source_review_pass(
         windows=windows,
         candidate_dispositions=snapshot.candidate_dispositions,
         source_snapshot=snapshot.snapshot,
+        reviewable_policy_ids=snapshot.reviewable_policy_ids,
     )
     ctx.write_json("source_review.json", redact(report.model_dump(mode="json")))
     if interrupted:

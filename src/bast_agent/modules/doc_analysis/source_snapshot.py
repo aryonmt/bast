@@ -20,6 +20,7 @@ from bast_agent.kernel.hashing import dump_artifact_json, sha256_hex
 def build_source_snapshot(intake: AnalysisIntake, audit: Sequence[WindowAudit]) -> SourceSnapshot:
     """Conserve source claims and type evidenced permission rules from the same review."""
     claims = []
+    reviewable_policy_ids = []
     for window in audit:
         if window.outcome != "reviewed" or window.answer is None:
             continue
@@ -52,6 +53,12 @@ def build_source_snapshot(intake: AnalysisIntake, audit: Sequence[WindowAudit]) 
             # Source discovery and policy drafting share one model call. A separate
             # review must confirm scope and conditions before a permission is definitive.
             if item.relevance == "permission" and status == "supported":
+                if (
+                    policy is not None
+                    and encoding == "structured"
+                    and window.answer.disposition == "claims"
+                ):
+                    reviewable_policy_ids.append(claim_id)
                 status = "provisional"
             claims.append(
                 SemanticClaim(
@@ -70,6 +77,7 @@ def build_source_snapshot(intake: AnalysisIntake, audit: Sequence[WindowAudit]) 
     snapshot = SemanticSnapshot(snapshot_id=f"S-{digest}", claims=tuple(claims))
     return SourceSnapshot(
         snapshot=snapshot,
+        reviewable_policy_ids=tuple(reviewable_policy_ids),
         candidate_dispositions=tuple(
             CandidateDisposition(candidate_id=candidate.candidate_id)
             for candidate in intake.candidates

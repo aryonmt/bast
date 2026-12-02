@@ -32,7 +32,15 @@ For every claim, decide whether it is supported, provisional, or unsupported; wh
 permission rule, other business meaning, or unknown; and whether it can be structured. For a
 supported permission rule, include policy_draft with scope(resource_id, action, optional
 field_id), effect(allow or deny), predicates, and closed_roles when the source defines a closed
-role universe. Preserve missing conditions and unclear fields as provisional or residual. Never
+role universe. The predicates list uses objects of these forms: roles_required with roles and mode
+(any or all); fact_equals with fact and expected; quantity_compare with fact, operator (lt, lte,
+eq, gte, gt), and threshold containing numeric value and unit. Set closed_roles to null unless
+the evidence establishes the complete role universe and permitted subset; otherwise provide
+universe and allowed arrays. Do not encode an allow or deny without a stated actor as applying
+to every role. Keep unresolved actor, ownership, conditions, exceptions, fields, and state
+restrictions provisional with encoding_status unresolved and policy_draft null. An example is
+not authority to grant access. Cite the text establishing every constraint. Preserve missing
+conditions and unclear fields as provisional or residual. Never
 invent values to fill a policy. Use policy_draft=null for non-permission claims. Use context_only
 only when the target contains no claims, and uncertain when the meaning remains unclear. Return
 exactly one items entry for every window_id in the request. Each entry has window_id and answer;

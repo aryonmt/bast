@@ -15,6 +15,7 @@ from bast_agent.domain.semantic_model import SemanticSnapshot
 from bast_agent.modules.doc_analysis.repair_evidence import (
     build_repair_sources,
     citations_were_sent,
+    review_is_independent,
     review_scope_issues,
     scoped_snapshot,
 )
@@ -225,11 +226,7 @@ class RepairCoordinator:
         remaining_targets = {
             target for issue in answer.remaining_issues for target in issue.target_ids
         }
-        independent = bool(
-            record.proposer_model
-            and response.model
-            and record.proposer_model.casefold() != response.model.casefold()
-        )
+        independent = review_is_independent(record.proposer_model, response.model)
         decisions = tuple(
             decision.model_copy(
                 update={

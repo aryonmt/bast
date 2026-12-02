@@ -50,7 +50,11 @@ def compile_policy(snapshot: SemanticSnapshot, *, source_complete: bool) -> Poli
             )
             uncertainties.append(
                 PolicyUncertainty(
-                    scope=scope, reason="unresolved_semantic_claim", evidence=claim.evidence
+                    scope=scope,
+                    reason="unresolved_semantic_claim",
+                    evidence=claim.evidence,
+                    claim_id=claim.claim_id,
+                    revision=claim.revision,
                 )
             )
         dispositions.append(

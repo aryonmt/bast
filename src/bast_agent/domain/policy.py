@@ -95,6 +95,8 @@ class PolicyUncertainty(_Frozen):
     scope: PolicyScope | None
     reason: str = Field(min_length=1)
     evidence: tuple[EvidenceSpan, ...] = Field(min_length=1)
+    claim_id: str | None = Field(default=None, min_length=1)
+    revision: int | None = Field(default=None, ge=1)
 
 
 class PolicyQuery(_Frozen):

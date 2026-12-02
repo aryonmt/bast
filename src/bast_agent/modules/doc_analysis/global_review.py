@@ -2,11 +2,16 @@
 
 import json
 from collections import deque
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 
 from bast_agent.domain.blocks import Block
 from bast_agent.domain.document_review import EvidenceSpan
-from bast_agent.domain.global_review import GlobalReviewAnswer, GlobalReviewAudit
+from bast_agent.domain.global_review import (
+    GlobalReviewAnswer,
+    GlobalReviewAudit,
+    PolicyConfirmation,
+)
+from bast_agent.domain.semantic_model import SemanticClaim
 from bast_agent.domain.symbol_inventory import SymbolOccurrence
 from bast_agent.kernel.hashing import sha256_hex
 from bast_agent.ports.clock import Clock
@@ -18,6 +23,11 @@ duplicate concepts, omissions, exceptions and conflicting assertions; do not sil
 discard roles or rules. Give alternatives where ambiguous. Cite source spans and candidate IDs
 only from this request. A suggested issue is not itself a verified change. Return no issue only
 when this group provides no basis for one. Missing cross-group context remains unresolved.
+When policy_claims are present, verify their actor, resource, action, field, effect, every
+condition and exception against the complete supplied document. An explicit confirmation must
+refer to the exact claim_id and revision and cite the source spans supporting the whole draft.
+Do not confirm a narrower, broader, missing, conflicting, or otherwise uncertain interpretation.
+Omit unverified drafts from policy_confirmations. Silence does not confirm a draft.
 """
 
 
@@ -27,6 +37,66 @@ def _contains(outer: EvidenceSpan, inner: EvidenceSpan) -> bool:
         and outer.evidence_hash == inner.evidence_hash
         and outer.start <= inner.start < inner.end <= outer.end
     )
+
+
+def _review_payload(
+    symbols: Sequence[SymbolOccurrence],
+    blocks: Sequence[Block],
+    policy_claims: Sequence[SemanticClaim] = (),
+) -> tuple[str, tuple[EvidenceSpan, ...]]:
+    spans = tuple(
+        EvidenceSpan(
+            block_id=block.id,
+            start=0,
+            end=len(block.text),
+            evidence_hash=f"sha256:{sha256_hex(block.text)}",
+        )
+        for block in blocks
+    )
+    payload = {
+        "symbols": [item.model_dump(mode="json") for item in symbols],
+        "sources": [
+            {"span": span.model_dump(mode="json"), "text": block.text}
+            for block, span in zip(blocks, spans, strict=True)
+        ],
+    }
+    if policy_claims:
+        payload["policy_claims"] = [claim.model_dump(mode="json") for claim in policy_claims]
+    return json.dumps(payload, ensure_ascii=False), spans
+
+
+def _valid_confirmations(
+    confirmations: tuple[PolicyConfirmation, ...],
+    claims: Mapping[str, SemanticClaim],
+    spans: tuple[EvidenceSpan, ...],
+) -> bool:
+    if len({item.claim_id for item in confirmations}) != len(confirmations):
+        return False
+    for item in confirmations:
+        claim = claims.get(item.claim_id)
+        if (
+            claim is None
+            or claim.revision != item.revision
+            or not all(any(_contains(sent, cited) for sent in spans) for cited in item.evidence)
+            or not all(
+                any(_contains(cited, ref) for cited in item.evidence) for ref in claim.evidence
+            )
+        ):
+            return False
+    return True
+
+
+def confirmed_policy_revisions(
+    reviews: Sequence[GlobalReviewAudit],
+) -> set[tuple[str, int]]:
+    """Return exact revisions explicitly confirmed by a complete conflict-free review."""
+    return {
+        (item.claim_id, item.revision)
+        for review in reviews
+        if review.outcome == "reviewed" and not review.cross_group_pending and not review.issues
+        for item in review.policy_confirmations
+        if item.claim_id in review.policy_confirmation_ids
+    }
 
 
 class GlobalReviewer:
@@ -58,8 +128,26 @@ class GlobalReviewer:
         blocks: Sequence[Block],
         *,
         cancelled: Callable[[], bool] | None = None,
+        policy_claims: Sequence[SemanticClaim] = (),
     ) -> tuple[GlobalReviewAudit, ...]:
         """Return evidenced issues and explicitly record incomplete cross-group review."""
+        if policy_claims and not (cancelled and cancelled()):
+            payload, spans = _review_payload(symbols, blocks, policy_claims)
+            if (
+                spans
+                and len(payload.encode("utf-8")) + len(_PROMPT.encode("utf-8"))
+                <= self.max_input_bytes
+            ):
+                return (
+                    self._call(
+                        payload,
+                        tuple(symbol.candidate_id for symbol in symbols),
+                        spans,
+                        partitioned=False,
+                        batch_id=1,
+                        policy_claims=policy_claims,
+                    ),
+                )
         if not symbols:
             return ()
         index = {block.id: block for block in blocks}
@@ -84,25 +172,7 @@ class GlobalReviewer:
                     )
                 )
                 continue
-            spans = tuple(
-                EvidenceSpan(
-                    block_id=ref,
-                    start=0,
-                    end=len(index[ref].text),
-                    evidence_hash=f"sha256:{sha256_hex(index[ref].text)}",
-                )
-                for ref in refs
-            )
-            payload = json.dumps(
-                {
-                    "symbols": [item.model_dump(mode="json") for item in group],
-                    "sources": [
-                        {"span": span.model_dump(mode="json"), "text": index[span.block_id].text}
-                        for span in spans
-                    ],
-                },
-                ensure_ascii=False,
-            )
+            payload, spans = _review_payload(group, [index[ref] for ref in refs])
             if len(payload.encode("utf-8")) + len(_PROMPT.encode("utf-8")) > self.max_input_bytes:
                 if len(group) > 1:
                     middle = len(group) // 2
@@ -145,7 +215,9 @@ class GlobalReviewer:
         *,
         partitioned: bool,
         batch_id: int,
+        policy_claims: Sequence[SemanticClaim] = (),
     ) -> GlobalReviewAudit:
+        sent_policies = {claim.claim_id: claim for claim in policy_claims}
         request = LlmRequest(
             system_prompt=_PROMPT,
             user_prompt=payload,
@@ -161,11 +233,16 @@ class GlobalReviewer:
                 source_spans=spans,
                 outcome="provider_error",
                 cross_group_pending=partitioned,
+                policy_confirmation_ids=tuple(sent_policies),
             )
-        valid = not response.dropped and all(
-            set(issue.candidate_ids).issubset(ids)
-            and all(any(_contains(sent, cited) for sent in spans) for cited in issue.evidence)
-            for issue in response.parsed.issues
+        valid = (
+            not response.dropped
+            and all(
+                set(issue.candidate_ids).issubset(ids)
+                and all(any(_contains(sent, cited) for sent in spans) for cited in issue.evidence)
+                for issue in response.parsed.issues
+            )
+            and _valid_confirmations(response.parsed.policy_confirmations, sent_policies, spans)
         )
         return GlobalReviewAudit(
             candidate_ids=ids,
@@ -176,4 +253,6 @@ class GlobalReviewer:
             cross_group_pending=partitioned,
             model=response.model,
             model_version=response.model_version,
+            policy_confirmation_ids=tuple(sent_policies),
+            policy_confirmations=response.parsed.policy_confirmations if valid else (),
         )

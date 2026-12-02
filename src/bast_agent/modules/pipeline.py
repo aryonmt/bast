@@ -100,6 +100,7 @@ class PipelineRunner:
         run_id: str | None = None,
         is_cancelled: Callable[[], bool] | None = None,
         only_stage: str | None = None,
+        only_stages: frozenset[str] | None = None,
     ) -> RunStatus:
         """Execute the pipeline and return the final status.
 
@@ -110,6 +111,8 @@ class PipelineRunner:
                 between stages, records ``CANCELLED`` and returns normally.
             only_stage: Run just this stage; every other stage is recorded as skipped with
                 reason ``not_requested``. ``None`` runs the whole pipeline.
+            only_stages: Run the specified stages in registry order. Use this on runs seeded
+                with the upstream artifacts they need, without also supplying ``only_stage``.
 
         Returns:
             The final ``RunStatus`` (also stored as ``status.json``).
@@ -122,6 +125,12 @@ class PipelineRunner:
         if only_stage is not None and only_stage not in STAGE_NAMES:
             msg = f"unknown stage: {only_stage}"
             raise PipelineConfigurationError(msg)
+        if only_stages is not None and (
+            only_stage is not None or not only_stages <= set(STAGE_NAMES)
+        ):
+            msg = "Specify one set of registered stages"
+            raise PipelineConfigurationError(msg)
+        selected = frozenset({only_stage}) if only_stage is not None else only_stages
         deps = self._deps
         run_id = (
             validate_run_id(run_id)
@@ -144,7 +153,7 @@ class PipelineRunner:
                     raise RunCancelled  # noqa: TRY301 - caught by the handler below on purpose
                 progress.current = spec.name
                 self._write_status(progress, RunState.RUNNING, stage=spec.name)
-                if only_stage is not None and spec.name != only_stage:
+                if selected is not None and spec.name not in selected:
                     tracer.emit(
                         EventName.STAGE_SKIPPED, stage=spec.name, data={"reason": "not_requested"}
                     )

@@ -44,8 +44,16 @@ def run_preliminary_review(
         override_bytes=inputs.override_bytes,
         related_sources=links,
     )
+    reviewable = (
+        set(source.reviewable_policy_ids) if not inputs.intake.override_directives else set()
+    )
     global_reviews = global_reviewer.review(
-        symbols, inputs.blocks.blocks, cancelled=ctx.is_cancelled
+        symbols,
+        inputs.blocks.blocks,
+        cancelled=ctx.is_cancelled,
+        policy_claims=tuple(
+            claim for claim in source.source_snapshot.claims if claim.claim_id in reviewable
+        ),
     )
     interrupted = bool(ctx.is_cancelled and ctx.is_cancelled())
     audit = ReconciliationAudit(

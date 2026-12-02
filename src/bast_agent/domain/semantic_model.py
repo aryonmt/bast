@@ -90,6 +90,7 @@ class SourceSnapshot(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid")
     snapshot: SemanticSnapshot
     candidate_dispositions: tuple[CandidateDisposition, ...]
+    reviewable_policy_ids: tuple[str, ...] = ()
 
 
 class SourceReviewAudit(BaseModel):
@@ -107,3 +108,4 @@ class SourceReviewAudit(BaseModel):
     windows: tuple[WindowAudit, ...]
     candidate_dispositions: tuple[CandidateDisposition, ...]
     source_snapshot: SemanticSnapshot
+    reviewable_policy_ids: tuple[str, ...] = ()

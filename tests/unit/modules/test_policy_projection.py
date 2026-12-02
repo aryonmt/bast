@@ -3,10 +3,17 @@
 import pytest
 
 from bast_agent.domain.document_review import EvidenceSpan
-from bast_agent.domain.policy import PolicyClaim, PolicyQuery, PolicyScope
+from bast_agent.domain.policy import (
+    PolicyClaim,
+    PolicyProjection,
+    PolicyQuery,
+    PolicyScope,
+    PolicyUncertainty,
+)
 from bast_agent.domain.semantic_model import SemanticClaim, SemanticSnapshot
 from bast_agent.modules.doc_analysis.policy_evaluation import PermissionPolicy
 from bast_agent.modules.doc_analysis.policy_projection import compile_policy
+from bast_agent.modules.doc_analysis.s05_matrix import _family_readiness
 from tests.unit.modules.test_permission_policy import SOURCE
 
 pytestmark = pytest.mark.unit
@@ -59,6 +66,8 @@ def test_projection_classifies_every_claim_and_marks_unfinished_source_global() 
     assert result.claims == (permission,)
     assert result.global_incomplete
     assert result.uncertainties[0].scope is None
+    assert result.uncertainties[0].claim_id == "b"
+    assert result.uncertainties[0].revision == 1
 
 
 def test_mismatched_policy_claim_identity_is_not_compiled() -> None:
@@ -93,3 +102,33 @@ def test_evaluator_from_projection_respects_global_incompleteness() -> None:
     )
     assert decision.value == "unknown"
     assert decision.reason == "incomplete_source_review"
+
+
+@pytest.mark.parametrize("source_complete", [True, False])
+def test_family_readiness_has_one_row_for_multiple_field_scopes(source_complete: bool) -> None:
+    email = PolicyScope(resource_id="order", action="read", field_id="email")
+    amount = PolicyScope(resource_id="order", action="read", field_id="amount")
+    projection = PolicyProjection(
+        snapshot_id="s",
+        claims=(
+            PolicyClaim(claim_id="q1", revision=1, scope=email, effect="allow", evidence=(SPAN,)),
+        ),
+        uncertainties=(
+            PolicyUncertainty(scope=amount, reason="conflicting_text", evidence=(SPAN,)),
+        ),
+        dispositions=(),
+        global_incomplete=not source_complete,
+    )
+
+    expected_reasons = ["conflicting_text"]
+    if not source_complete:
+        expected_reasons.append("incomplete_source_review")
+    assert _family_readiness(projection, source_complete=source_complete) == [
+        {
+            "resource_id": "order",
+            "action": "read",
+            "mapping_ready": True,
+            "definitive_ready": False,
+            "reasons": expected_reasons,
+        }
+    ]

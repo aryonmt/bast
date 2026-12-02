@@ -33,6 +33,7 @@ from bast_agent.entrypoints.settings import environment_snapshot
 from bast_agent.entrypoints.target_inputs import ProbeFactory, target_inputs_factory
 from bast_agent.kernel.errors import BastError
 from bast_agent.kernel.ids import validate_run_id
+from bast_agent.kernel.run_layout import console_path
 from bast_agent.modules.registry import STAGE_NAMES
 from bast_agent.modules.run_timeline import EventEntry, build_timeline
 
@@ -218,8 +219,14 @@ async def _timeline(send: Send, runs_root: Path, run_id: str) -> None:
     timeline = build_timeline(run_dir)
     body: dict[str, Any] = {
         "run_id": run_id,
+        "active_stage": timeline.active_stage,
         "files": [
-            {"name": f.name, "size_bytes": f.size_bytes, "path": str((run_dir / f.name).resolve())}
+            {
+                "name": f.name,
+                "size_bytes": f.size_bytes,
+                "relative_path": f.relative_path,
+                "path": str((run_dir / f.relative_path).resolve()),
+            }
             for f in timeline.files
         ],
         "stages": [
@@ -233,16 +240,9 @@ async def _timeline(send: Send, runs_root: Path, run_id: str) -> None:
         ],
         "run_events": [_event(e) for e in timeline.run_events],
         "warnings": timeline.warnings,
-        "llm_calls": _llm_calls(run_dir),
+        "llm_calls": timeline.llm_calls,
     }
     await _respond(send, 200, "application/json", body)
-
-
-def _llm_calls(run_dir: Path) -> list[dict[str, Any]]:
-    """Live attempts of the model calls of stage 2 (empty when the stage has not started)."""
-    value = _read_status(run_dir / "llm_progress.json")
-    calls = value.get("calls")
-    return [c for c in calls if isinstance(c, dict)] if isinstance(calls, list) else []
 
 
 def _list_runs(runs_root: Path) -> list[dict[str, Any]]:
@@ -252,7 +252,7 @@ def _list_runs(runs_root: Path) -> list[dict[str, Any]]:
     for run_dir in sorted(runs_root.iterdir(), reverse=True):
         if not run_dir.is_dir():
             continue
-        status = _read_status(run_dir / _STATUS_FILE)
+        status = _read_status(console_path(run_dir, _STATUS_FILE))
         runs.append(
             {
                 "run_id": run_dir.name,

@@ -9,6 +9,11 @@ from bast_agent.domain.semantic_model import SemanticSnapshot
 from bast_agent.kernel.hashing import sha256_hex
 
 
+def review_is_independent(proposer: str | None, reviewer: str | None) -> bool:
+    """Check that two model identities are present and differ."""
+    return bool(proposer and reviewer and proposer.casefold() != reviewer.casefold())
+
+
 def review_scope_issues(
     before: SemanticSnapshot, staged: SemanticSnapshot, issues: Sequence[RepairIssue]
 ) -> tuple[RepairIssue, ...]:

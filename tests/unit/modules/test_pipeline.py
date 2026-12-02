@@ -1,6 +1,7 @@
 """Unit tests for ``PipelineRunner``: run files, stage events, failures and wiring."""
 
 import json
+from unittest.mock import patch
 
 import pytest
 
@@ -47,7 +48,15 @@ class CancellingStage:
 def test_successful_run_writes_its_files_and_one_event_per_stage(
     make_runner, store, sink, run_request
 ):
-    status = make_runner().run(run_request, run_id=RUN_ID)
+    with patch.object(store, "write_json", wraps=store.write_json) as write_json:
+        status = make_runner().run(run_request, run_id=RUN_ID)
+
+    matrix_writes = [
+        call.args[1]
+        for call in write_json.call_args_list
+        if call.args[1] in {"matrix.json", "analysis_manifest.json"}
+    ]
+    assert matrix_writes == ["matrix.json", "analysis_manifest.json"]
 
     assert status.state is RunState.COMPLETED
     assert status.stage_outcomes["s01_ingest"] is StageOutcome.OK
@@ -98,6 +107,21 @@ def test_skipped_stages_say_why_they_were_not_run(make_runner, sink, run_request
     skipped = [e for e in sink.events if e.event is EventName.STAGE_SKIPPED]
     assert skipped[0].stage == "s06_system_map"
     assert str(skipped[0].data["reason"]).startswith("not_implemented:")
+
+
+def test_pipeline_can_run_a_selected_group_without_repeating_other_stages(
+    make_runner, sink, run_request
+):
+    status = make_runner().run(
+        run_request, run_id=RUN_ID, only_stages=frozenset({"s01_ingest", "s02_extract"})
+    )
+    assert status.stage_outcomes["s01_ingest"] is StageOutcome.OK
+    assert status.stage_outcomes["s02_extract"] is StageOutcome.OK
+    assert status.stage_outcomes["s03_structural_check"] is StageOutcome.SKIPPED
+    assert [event.stage for event in sink.events if event.event is EventName.STAGE_STARTED] == [
+        "s01_ingest",
+        "s02_extract",
+    ]
 
 
 def test_status_file_is_valid_json_with_final_state(make_runner, store, run_request):

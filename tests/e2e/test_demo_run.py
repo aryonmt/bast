@@ -8,7 +8,10 @@ from pathlib import Path
 
 import pytest
 
+from bast_agent.adapters.storage.fs_run_store import FsRunStore
 from bast_agent.entrypoints.cli import main
+from bast_agent.modules.doc_analysis.analysis_package import load_package
+from bast_agent.modules.stage import StageContext
 from tests.fakes.llm import ScriptedLlm
 from tests.fakes.time_and_ids import FakeClock, FakeIdSource
 
@@ -35,16 +38,30 @@ def run_folder(tmp_path: Path) -> Path:
 
 @pytest.mark.parametrize("name", ["trace.jsonl", "blocks.json"])
 def test_output_matches_the_reviewed_golden_file(run_folder: Path, name: str) -> None:
-    actual = (run_folder / name).read_text(encoding="utf-8")
+    actual = FsRunStore(run_folder.parent).read_text(RUN_ID, name)
     expected = (GOLDEN / name).read_text(encoding="utf-8")
     assert actual == expected
 
 
 def test_every_stage_has_exactly_one_terminal_event(run_folder: Path) -> None:
-    lines = (run_folder / "trace.jsonl").read_text(encoding="utf-8").splitlines()
+    lines = (run_folder / "console" / "trace.jsonl").read_text(encoding="utf-8").splitlines()
     events = [line.split('"event":"')[1].split('"')[0] for line in lines]
     assert events[0] == "run.started"
     assert events[-1] == "run.completed"
     assert events.count("stage.started") == 7
     assert events.count("stage.completed") == 7
     assert events.count("stage.skipped") == 3
+
+
+def test_offline_consumer_can_read_and_verify_the_numbered_analysis_package(
+    run_folder: Path,
+) -> None:
+    store = FsRunStore(run_folder.parent)
+    package = load_package(StageContext(run_id=RUN_ID, store=store))
+    marker = store.path_for(RUN_ID, "analysis_manifest.json")
+    matrix = store.path_for(RUN_ID, "matrix.json")
+
+    assert marker.parent == run_folder / "outputs"
+    assert matrix.parent == marker.parent
+    assert int(matrix.name.split("-", 1)[0]) < int(marker.name.split("-", 1)[0])
+    assert package.artifacts["matrix.json"]["snapshot_id"] == package.manifest.snapshot_id

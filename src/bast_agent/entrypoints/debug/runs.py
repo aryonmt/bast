@@ -9,10 +9,12 @@ from collections.abc import Callable
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Any, Protocol
 
+from bast_agent.adapters.storage.fs_run_store import FsRunStore
 from bast_agent.domain.request import DocumentInput, RunRequest
 from bast_agent.entrypoints.bootstrap import build_runner, build_runtime
 from bast_agent.entrypoints.settings import Settings
 from bast_agent.kernel.ids import RUN_ID_TOKEN_BYTES, generate_run_id
+from bast_agent.kernel.run_layout import console_path
 from bast_agent.modules.default_stages import TargetInputs
 
 if TYPE_CHECKING:
@@ -56,7 +58,7 @@ class _RunStarter:
     """
 
     def __init__(self, runs_root: Path, factory: RunnerFactory) -> None:
-        self._runs_root = runs_root
+        self._store = FsRunStore(runs_root)
         self._factory = factory
         self._lock = threading.Lock()
         self._active_id: str | None = None
@@ -97,23 +99,21 @@ class _RunStarter:
         return self._abort_orphan(run_id)
 
     def _abort_orphan(self, run_id: str) -> str:
-        path = self._runs_root / run_id / _STATUS_FILE
+        path = self._store.path_for(run_id, _STATUS_FILE)
         status = _read_status(path)
         if status.get("state") not in {"RUNNING", "QUEUED"}:
             return "not_running"
         status["state"] = "ABORTED"
         status["finished_at"] = datetime.now(UTC).isoformat()
         status["error_code"] = "CONSOLE_RESTARTED"
-        path.write_text(json.dumps(status, ensure_ascii=False), encoding="utf-8")
+        self._store.write_json(run_id, _STATUS_FILE, status)
         return "aborted"
 
     def _record_startup_failure(self, run_id: str, exc: Exception) -> None:
         """Write an ERROR status and trace entry when setup fails before the pipeline starts."""
-        run_dir = self._runs_root / run_id
-        status_path = run_dir / _STATUS_FILE
+        status_path = self._store.path_for(run_id, _STATUS_FILE)
         if status_path.exists() and _read_status(status_path).get("state") != "QUEUED":
             return
-        run_dir.mkdir(parents=True, exist_ok=True)
         now = datetime.now(UTC).isoformat()
         error_code = type(exc).__name__
         status: dict[str, Any] = {
@@ -125,7 +125,7 @@ class _RunStarter:
             "stage_outcomes": {},
             "error_code": error_code,
         }
-        status_path.write_text(json.dumps(status, ensure_ascii=False, indent=2), encoding="utf-8")
+        self._store.write_json(run_id, _STATUS_FILE, status)
         event = {
             "ts": now,
             "run_id": run_id,
@@ -133,14 +133,10 @@ class _RunStarter:
             "stage": None,
             "data": {"error_type": error_code, "message": str(exc)[:300]},
         }
-        (run_dir / _TRACE_FILE).write_text(
-            json.dumps(event, ensure_ascii=False) + "\n", encoding="utf-8"
-        )
+        self._store.write_text(run_id, _TRACE_FILE, json.dumps(event, ensure_ascii=False) + "\n")
 
     def _write_queued_status(self, run_id: str) -> None:
         """Create the run folder before its background setup begins, for immediate console reads."""
-        run_dir = self._runs_root / run_id
-        run_dir.mkdir(parents=True, exist_ok=True)
         status: dict[str, Any] = {
             "run_id": run_id,
             "state": "QUEUED",
@@ -150,9 +146,7 @@ class _RunStarter:
             "stage_outcomes": {},
             "error_code": None,
         }
-        (run_dir / _STATUS_FILE).write_text(
-            json.dumps(status, ensure_ascii=False, indent=2), encoding="utf-8"
-        )
+        self._store.write_json(run_id, _STATUS_FILE, status)
 
     def _work(  # noqa: PLR0917 - one thread's inputs, all needed
         self,
@@ -194,7 +188,7 @@ def recover_interrupted_runs(runs_root: Path) -> None:
     for run_dir in runs_root.iterdir():
         if not run_dir.is_dir():
             continue
-        status_path = run_dir / _STATUS_FILE
+        status_path = console_path(run_dir, _STATUS_FILE)
         status = _read_status(status_path)
         if status.get("state") not in _INTERRUPTED_STATES:
             continue

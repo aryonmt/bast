@@ -1,10 +1,11 @@
 """``FsRunStore``: ``RunStore`` on the local file system.
 
-Layout: ``<root>/<run_id>/<artifact name>``; the root is created on demand. Every write is
-atomic (see ``atomic_write``). Run ids and artifact names are validated, so a caller can
-never escape the run folder.
+Run folders contain console metadata and numbered outputs. The root is created on demand.
+Writes are atomic (see ``atomic_write``) and serialized in the service process. Run IDs and
+artifact names are validated before constructing a path.
 """
 
+import threading
 import time
 from collections.abc import Callable
 from pathlib import Path
@@ -18,6 +19,14 @@ from bast_agent.domain.run import ArtifactRef
 from bast_agent.kernel.errors import RunNotFoundError
 from bast_agent.kernel.hashing import HASH_PREFIX, dump_artifact_json, sha256_hex
 from bast_agent.kernel.ids import validate_artifact_name, validate_run_id
+from bast_agent.kernel.run_layout import (
+    CONSOLE_FILES,
+    OUTPUTS_FOLDER,
+    console_path,
+    numbered_outputs,
+)
+
+_WRITE_LOCK = threading.Lock()
 
 
 class FsRunStore:
@@ -51,7 +60,19 @@ class FsRunStore:
         Returns:
             Path inside ``<root>/<run_id>``.
         """
-        return self._root / validate_run_id(run_id) / validate_artifact_name(name)
+        run_dir = self._root / validate_run_id(run_id)
+        name = validate_artifact_name(name)
+        if name in CONSOLE_FILES:
+            return console_path(run_dir, name)
+        outputs = numbered_outputs(run_dir)
+        if name in outputs:
+            return outputs[name][1]
+        legacy = run_dir / name
+        if legacy.is_file():
+            return legacy
+        sequence = max((number for number, _ in outputs.values()), default=0) + 1
+        path = run_dir / OUTPUTS_FOLDER / name
+        return path.with_name(f"{sequence}-{path.name}")
 
     def write_json(self, run_id: str, name: str, data: object) -> ArtifactRef:
         """Store ``data`` as pretty JSON atomically and return its reference."""
@@ -79,7 +100,8 @@ class FsRunStore:
             raise RunNotFoundError(msg) from exc
 
     def _write(self, run_id: str, name: str, data: bytes) -> ArtifactRef:
-        self._writer(self.path_for(run_id, name), data)
+        with _WRITE_LOCK:
+            self._writer(self.path_for(run_id, name), data)
         return ArtifactRef(
             name=name,
             sha256=f"{HASH_PREFIX}{sha256_hex(data)}",

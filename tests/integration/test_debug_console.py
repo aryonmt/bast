@@ -117,6 +117,72 @@ def test_run_timeline_returns_files_and_trace_for_one_run(runs_root: Path) -> No
     assert [e["event"] for e in timeline["run_events"]] == ["run.started"]
 
 
+def test_timeline_resolves_numbered_outputs_by_logical_name(runs_root: Path) -> None:
+    run = runs_root / RUN_ID
+    console = run / "console"
+    outputs = run / "outputs"
+    console.mkdir()
+    outputs.mkdir()
+    (run / "status.json").rename(console / "status.json")
+    (run / "trace.jsonl").rename(console / "trace.jsonl")
+    (run / "blocks.json").rename(outputs / "2-blocks.json")
+    (outputs / "11-matrix.json").write_text("{}", encoding="utf-8")
+
+    status, _, body = get(runs_root, f"/api/runs/{RUN_ID}/timeline")
+
+    assert status == 200
+    timeline = json.loads(body)
+    assert [entry["relative_path"] for entry in timeline["files"]] == [
+        "outputs/2-blocks.json",
+        "outputs/11-matrix.json",
+        "console/status.json",
+        "console/trace.jsonl",
+    ]
+    assert timeline["files"][0]["name"] == "blocks.json"
+    assert timeline["run_events"][0]["event"] == "run.started"
+
+
+def test_timeline_attributes_live_document_review_calls_to_their_stage(runs_root: Path) -> None:
+    calls = [
+        {"batch_id": "batch-001", "pass": "extract", "state": "ok"},
+        {"batch_id": "s04-001", "pass": "review_business_document_source", "state": "running"},
+    ]
+    (runs_root / RUN_ID / "llm_progress.json").write_text(
+        json.dumps({"calls": calls}), encoding="utf-8"
+    )
+
+    status, _, body = get(runs_root, f"/api/runs/{RUN_ID}/timeline")
+
+    assert status == 200
+    assert json.loads(body)["llm_calls"] == [
+        {**calls[0], "stage": "s02_extract"},
+        {**calls[1], "stage": "s04_semantic_judge"},
+    ]
+
+
+def test_timeline_highlights_a_stage_only_during_its_observed_execution(runs_root: Path) -> None:
+    app = create_debug_app(runs_root, token=TEST_TOKEN)
+    run = runs_root / RUN_ID
+    stage = "s04_semantic_judge"
+    status_path = run / "status.json"
+    path = f"/api/runs/{RUN_ID}/timeline"
+    status_path.write_text(json.dumps({"state": "RUNNING", "stage": stage}), encoding="utf-8")
+    assert json.loads(get(runs_root, path, app=app)[2])["active_stage"] is None
+
+    trace = run / "trace.jsonl"
+    started = {"ts": "t", "run_id": RUN_ID, "stage": stage, "event": "stage.started"}
+    trace.write_text(json.dumps(started) + "\n", encoding="utf-8")
+    assert json.loads(get(runs_root, path, app=app)[2])["active_stage"] == stage
+
+    completed = {**started, "event": "stage.completed"}
+    trace.write_text(json.dumps(started) + "\n" + json.dumps(completed) + "\n", encoding="utf-8")
+    assert json.loads(get(runs_root, path, app=app)[2])["active_stage"] is None
+
+    trace.write_text(json.dumps(started) + "\n", encoding="utf-8")
+    status_path.write_text(json.dumps({"state": "ABORTED", "stage": stage}), encoding="utf-8")
+    assert json.loads(get(runs_root, path, app=app)[2])["active_stage"] is None
+
+
 def test_unknown_run_is_404_not_an_empty_success(runs_root: Path) -> None:
     status, _, _ = get(runs_root, "/api/runs/20991231T235959Z-ffffff/timeline")
     assert status == 404
@@ -391,7 +457,9 @@ def test_queued_run_has_a_folder_while_target_setup_is_pending(runs_root: Path) 
     run_id = starter.start("all", "# A", build_target)
     try:
         assert setup_started.wait(timeout=2)
-        queued = json.loads((runs_root / run_id / "status.json").read_text(encoding="utf-8"))
+        queued = json.loads(
+            (runs_root / run_id / "console/status.json").read_text(encoding="utf-8")
+        )
         listed_status, _, listed_body = get(runs_root, "/api/runs", app=app)
         timeline_status, _, _ = get(runs_root, f"/api/runs/{run_id}/timeline", app=app)
 
@@ -413,7 +481,7 @@ def test_target_setup_failure_replaces_queued_status_with_error(runs_root: Path)
 
     starter = _RunStarter(runs_root, _scripted_runner)
     run_id = starter.start("all", "# A", fail_setup)
-    status_path = runs_root / run_id / "status.json"
+    status_path = runs_root / run_id / "console/status.json"
     deadline = time.monotonic() + 2
     while time.monotonic() < deadline:
         if status_path.is_file():

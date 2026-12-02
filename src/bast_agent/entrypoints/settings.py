@@ -12,8 +12,19 @@ from collections.abc import Mapping
 from pathlib import Path
 from typing import Annotated
 
-from pydantic import Field, SecretStr, field_validator
+from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
+
+_RETIRED_PROVIDER_VARIABLES = frozenset(
+    {
+        "bast_gateway_api_key",
+        "bast_gateway_base_url",
+        "bast_model_a",
+        "bast_model_b",
+        "bast_nvidia_api_key",
+        "bast_nvidia_model",
+    }
+)
 
 
 def environment_snapshot() -> Mapping[str, str]:
@@ -32,13 +43,10 @@ class Settings(BaseSettings):
         runs_root: Folder holding one sub-folder per run.
         max_document_bytes: Largest accepted document, in UTF-8 bytes.
         max_block_bytes: Blocks above this size are flagged as oversized (never cut).
-        gemini_api_key: Key of the Google Gemini API (Model A). Never written to a run folder.
-        gemini_api_key_2: Optional second Gemini key (another account); Model A alternates between
-            the keys to stay under the rate limit.
+        gemini_api_key: Key of the Gemini API. Never written to a run folder.
+        gemini_api_key_2: Optional second Gemini key for the shared request pool.
         gemini_api_key_3: Optional third Gemini key, used the same way as the second.
-        gemini_model: Gemini model name used for Model A.
-        nvidia_model: NVIDIA model id used for Model B.
-        nvidia_api_key: Key of the NVIDIA API (Model B). Never written to a run folder.
+        gemini_model: Gemini model name used for extraction and review.
         service_token: Bearer token required by the REST API. Empty refuses to start the API.
         target_allowlist: Comma-separated ``host:port`` entries (or ``http://host:port``) of
             test systems the API may run against. Empty refuses every target.
@@ -63,16 +71,17 @@ class Settings(BaseSettings):
     gemini_api_key_2: SecretStr | None = None
     gemini_api_key_3: SecretStr | None = None
     gemini_model: str = "gemini-3.1-flash-lite"
-    nvidia_model: str = "nvidia/nemotron-3.5-lightning-30b-a3b"
-    nvidia_api_key: SecretStr | None = None
-    gateway_base_url: str | None = None
-    gateway_api_key: SecretStr | None = None
-    model_a: str = "gpt-5.6-luna"
-    model_b: str = "claude-haiku-5-5"
     service_token: SecretStr = SecretStr("")
     target_allowlist: Annotated[list[str], NoDecode] = Field(default_factory=list)
     password_env_prefix: str = "BAST_PW_"  # noqa: S105 - env var name prefix, not a credential
     target_token_env_prefix: str = "BAST_TARGET_TOKEN_"  # noqa: S105 - env var name prefix
+
+    @model_validator(mode="before")
+    @classmethod
+    def _discard_retired_provider_variables(cls, data: object) -> object:
+        if not isinstance(data, dict):
+            return data
+        return {key: value for key, value in data.items() if key not in _RETIRED_PROVIDER_VARIABLES}
 
     @field_validator("target_allowlist", mode="before")
     @classmethod
@@ -92,8 +101,6 @@ class Settings(BaseSettings):
             self.gemini_api_key,
             self.gemini_api_key_2,
             self.gemini_api_key_3,
-            self.nvidia_api_key,
-            self.gateway_api_key,
             self.service_token,
         )
         return [

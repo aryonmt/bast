@@ -16,7 +16,7 @@ from bast_agent.kernel.hashing import dump_artifact_json, sha256_hex
 from bast_agent.modules.doc_analysis.analysis_inputs import load_analysis_inputs
 from bast_agent.modules.doc_analysis.call_progress import CallProgress
 from bast_agent.modules.doc_analysis.candidate_reconciliation import CandidateReviewer
-from bast_agent.modules.doc_analysis.global_review import GlobalReviewer
+from bast_agent.modules.doc_analysis.global_review import GlobalReviewer, confirmed_policy_revisions
 from bast_agent.modules.doc_analysis.live_review_progress import ProgressProvider
 from bast_agent.modules.doc_analysis.repair_coordinator import RepairCoordinator
 from bast_agent.modules.doc_analysis.semantic_preliminary import run_preliminary_review
@@ -67,9 +67,19 @@ def _candidate_links(
                 claim_ids=retained,
             )
         )
+    confirmed = confirmed_policy_revisions(reconciliation.global_reviews)
+    reviewable = set(source.reviewable_policy_ids)
     claims = tuple(
         claim.model_copy(
-            update={"candidate_ids": tuple(sorted(claim_candidates.get(claim.claim_id, ())))}
+            update={
+                "candidate_ids": tuple(sorted(claim_candidates.get(claim.claim_id, ()))),
+                "semantic_status": (
+                    "supported"
+                    if claim.claim_id in reviewable
+                    and (claim.claim_id, claim.revision) in confirmed
+                    else claim.semantic_status
+                ),
+            }
         )
         for claim in source.source_snapshot.claims
     )
@@ -123,6 +133,11 @@ def _unresolved(
         for window in source.windows
         if window.outcome != "reviewed"
     ]
+    result.extend(
+        f"source_window:{window.target.block_id}:{window.target.start}:uncertain"
+        for window in source.windows
+        if window.answer is not None and window.answer.disposition == "uncertain"
+    )
     result.extend(
         f"candidate:{item.candidate_id}:{item.outcome}"
         for item in reconciliation.assessments
@@ -206,12 +221,7 @@ class SemanticJudgeStage:
             {item.batch_id for item in reconciliation.global_reviews if item.batch_id is not None}
         )
         repair_calls = (
-            sum(
-                int(item.proposer_model is not None) + int(item.reviewer_model is not None)
-                for item in repairs.rounds
-            )
-            if repairs
-            else 0
+            proposer.counter + reviewer.counter - source_calls - candidate_calls - global_calls
         )
         call_counts = {
             "source_review": source_calls,
@@ -223,9 +233,6 @@ class SemanticJudgeStage:
         semantic_complete = (
             source.coverage_complete
             and not unresolved
-            and all(
-                claim.semantic_status in {"supported", "unsupported"} for claim in snapshot.claims
-            )
             and all(item.status != "pending" for item in dispositions)
         )
         model_artifact = {

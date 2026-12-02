@@ -7,7 +7,7 @@ class AnalysisManifest(BaseModel):
     """Identity and byte digests of a fully written analysis package."""
 
     model_config = ConfigDict(frozen=True, extra="forbid")
-    schema_version: str = "1.0"
+    schema_version: str = "1.1"
     run_id: str
     document_hash: str
     snapshot_id: str

@@ -1375,7 +1375,7 @@
         <section id="llmCallsCard" class="card" hidden aria-label="تلاش‌های مدل زبانی">
           <div class="card-header">
             <h3 class="card-title">
-              <span>تلاش‌های مدل زبانی (مرحله‌ی ۲ — زنده)</span>
+              <span>تلاش‌های مدل زبانی (زنده)</span>
               <span id="llmCallsCount" class="count-chip">۰</span>
             </h3>
             <span id="llmCallsSummary" class="hint-text"></span>
@@ -1384,6 +1384,7 @@
             <table>
               <thead>
                 <tr>
+                  <th>مرحله</th>
                   <th>بسته</th>
                   <th>گذر</th>
                   <th>تلاش</th>
@@ -1766,7 +1767,7 @@ function fillStageSelect() {
     ).join("");
 }
 
-function normalizeStages(rawStages, runState) {
+function normalizeStages(rawStages, activeStage) {
   const byName = new Map();
   if (Array.isArray(rawStages)) {
     rawStages.forEach((s) => {
@@ -1800,23 +1801,12 @@ function normalizeStages(rawStages, runState) {
     });
   }
 
-  let runningStageName = null;
-  if (runState === "RUNNING") {
-    const withEventsPending = stages.filter((s) => s.outcome == null && s.events.length > 0);
-    if (withEventsPending.length > 0) {
-      runningStageName = withEventsPending[withEventsPending.length - 1].name;
-    } else {
-      const firstPending = stages.find((s) => s.outcome == null);
-      if (firstPending) runningStageName = firstPending.name;
-    }
-  }
-
   return stages.map((s) => {
     let displayOutcome = "none";
     if (s.outcome === "ok") displayOutcome = "ok";
     else if (s.outcome === "skipped") displayOutcome = "skipped";
     else if (s.outcome === "error" || s.outcome === "failed") displayOutcome = "error";
-    else if (s.name === runningStageName) displayOutcome = "running";
+    else if (s.name === activeStage) displayOutcome = "running";
     return { ...s, displayOutcome };
   });
 }
@@ -2028,6 +2018,14 @@ function renderWarnings(warnings) {
   box.innerHTML = `<ul class="warnings-list">${list.map((w) => `<li>${esc(w)}</li>`).join("")}</ul>`;
 }
 
+const REVIEW_CALL_LABELS = {
+  reconcile_candidates: "تطبیق ادعاهای پیشنهادی با شواهد",
+  review_business_document_source: "بازبینی بخش‌های سند کسب‌وکار",
+  review_global_inventory: "بازبینی فهرست کلی قواعد",
+  propose_semantic_repair: "پیشنهاد اصلاح قواعد",
+  review_semantic_repair: "بازبینی اصلاح پیشنهادی",
+};
+
 function renderLlmCalls(llmCalls) {
   const card = document.getElementById("llmCallsCard");
   const tbody = document.getElementById("llmCalls");
@@ -2044,20 +2042,24 @@ function renderLlmCalls(llmCalls) {
   card.hidden = false;
   countEl.textContent = toFa(list.length);
 
+  const runningCount = list.filter((c) => c.state === "running").length;
   const okCount = list.filter((c) => c.state === "ok").length;
   const invalidCount = list.filter((c) => c.state === "invalid").length;
   const unavailCount = list.filter((c) => c.state === "unavailable").length;
-  summaryEl.textContent = `${toFa(okCount)} موفق · ${toFa(invalidCount)} خطای اسکیما/JSON · ${toFa(unavailCount)} عدم دسترسی`;
+  summaryEl.textContent = `${toFa(runningCount)} در جریان · ${toFa(okCount)} موفق · ${toFa(invalidCount)} خطای اسکیما/JSON · ${toFa(unavailCount)} عدم دسترسی`;
 
   tbody.innerHTML = list.map((c) => {
     const st = String(c.state || "running");
     const label = LLM_STATE_LABELS[st] || st;
     const dot = st === "running" ? `<span class="pulse-dot" aria-hidden="true"></span>` : "";
     const errText = c.error ? esc(c.error) : "—";
+    const stage = STAGE_TITLES[c.stage] || c.stage || "—";
+    const operation = REVIEW_CALL_LABELS[c.pass] || c.pass || "—";
     return `
       <tr>
+        <td>${esc(stage)}</td>
         <td class="mono-cell">${esc(c.batch_id || "—")}</td>
-        <td class="mono-cell">${esc(c.pass || "—")}</td>
+        <td title="${esc(c.pass || "")}">${esc(operation)}</td>
         <td class="size-cell">${toFa(c.attempt ?? "—")}</td>
         <td><span class="badge llm-${esc(st)}">${dot}<span>${esc(label)}</span></span></td>
         <td class="size-cell">${esc(formatDuration(c.started_at, c.ended_at))}</td>
@@ -2079,7 +2081,7 @@ function renderFilesTable(files) {
 
   tbody.innerHTML = list.map((f) =>
     `<tr>
-      <td>${fileLink(f.path, f.name)}</td>
+      <td>${fileLink(f.path, f.relative_path || f.name)}</td>
       <td class="size-cell">${esc(formatBytes(f.size_bytes))}</td>
     </tr>`
   ).join("");
@@ -2101,7 +2103,7 @@ function renderStages(runId, stages, filesMap) {
     const stageSig = JSON.stringify({
       runId,
       outcome: s.displayOutcome,
-      artifacts: s.artifacts,
+      artifacts: s.artifacts.map((name) => [name, filesMap.get(name)]),
       events: s.events,
     });
 
@@ -2120,7 +2122,7 @@ function renderStages(runId, stages, filesMap) {
       ? `<div class="artifact-list">${s.artifacts.map((a) => {
           const fileInfo = filesMap.get(a);
           return fileInfo
-            ? fileChipLink(fileInfo.path, a, fileInfo.size_bytes)
+            ? fileChipLink(fileInfo.path, fileInfo.relative_path || a, fileInfo.size_bytes)
             : `<span class="file-chip file-chip-muted">${esc(a)}</span>`;
         }).join("")}</div>`
       : `<div class="hint-text">فایلی برای این مرحله ثبت نشده است.</div>`;
@@ -2156,7 +2158,7 @@ function renderStages(runId, stages, filesMap) {
       </button>
       <div class="stage-body"${isOpen ? "" : " hidden"}>
         <div>
-          <div class="sub-heading">فایل‌های تولیدشده</div>
+          <div class="sub-heading">${s.displayOutcome === "ok" ? "فایل‌های تولیدشده" : "فایل‌های موجود تا این لحظه"}</div>
           ${artifactsHtml}
         </div>
         <div>
@@ -2255,7 +2257,7 @@ async function selectRun(runId, opts = {}) {
 
     const files = Array.isArray(t.files) ? t.files : [];
     const filesMap = new Map(files.map((f) => [f.name, f]));
-    const stages = normalizeStages(t.stages, currentRunState);
+    const stages = normalizeStages(t.stages, t.active_stage);
 
     if (switched) {
       const hasAnyOpen = stages.some((s) => openStages.has(stageKey(runId, s.name)));

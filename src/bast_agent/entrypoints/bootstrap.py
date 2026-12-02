@@ -9,7 +9,6 @@ from collections.abc import Callable
 from dataclasses import dataclass
 
 from bast_agent.adapters.llm.gemini import GeminiProvider
-from bast_agent.adapters.llm.openai_compatible import OpenAICompatibleProvider
 from bast_agent.adapters.llm.throttled import KeyPool, ThrottledProvider
 from bast_agent.adapters.markdown.parser import MarkdownDocumentParser
 from bast_agent.adapters.observability.jsonl_sink import JsonlSink
@@ -74,8 +73,8 @@ def build_runner(
             scripted provider here, so they run without a key and without network.
         target: Stage-8 inputs of this run (probe and OpenAPI document); ``None`` when the run
             has no test system.
-        reviewer: Independent semantic reviewer. Production defaults to Gemini; an explicit
-            Model A override is reused only when callers do not inject a reviewer.
+        reviewer: Optional override for the semantic review pass. By default it shares the
+            extraction provider and its key and request limits.
 
     Raises:
         PipelineConfigurationError: If no ``llm`` is given and no Gemini key is configured.
@@ -97,12 +96,17 @@ def build_runner(
             code_version=code_version(),
             settings=runtime.settings.model_dump(
                 mode="json",
-                exclude={"runs_root", "gemini_api_key", "nvidia_api_key", "service_token"},
+                exclude={
+                    "runs_root",
+                    "gemini_api_key",
+                    "gemini_api_key_2",
+                    "gemini_api_key_3",
+                    "service_token",
+                },
             ),
         ),
     )
-    model_a = llm or _model_a_provider(runtime.settings)
-    review_model = reviewer or (_reviewer_provider(runtime.settings) if llm is None else model_a)
+    provider = llm or _gemini_pool(runtime.settings)
     stages = build_default_stages(
         parser=MarkdownDocumentParser(),
         limits=IngestLimits(
@@ -110,44 +114,19 @@ def build_runner(
             max_block_bytes=runtime.settings.max_block_bytes,
         ),
         redact=_redactor(runtime.settings),
-        llm=model_a,
-        reviewer=review_model,
+        llm=provider,
+        reviewer=reviewer or provider,
         clock=runtime.clock,
         target=target,
-        model_name=_model_a_name(runtime.settings),
+        model_name=runtime.settings.gemini_model,
     )
     return PipelineRunner(stages, deps)
 
 
-def _model_a_provider(settings: Settings) -> LlmProvider:
-    """Model A: the OpenAI-compatible gateway when it is configured, else Gemini.
-
-    Either way the calls are spaced out and backed off (see ``adapters/llm/throttled.py``).
-    Gemini alternates between every configured key in turn.
-    """
-    if settings.gateway_base_url and settings.gateway_api_key is not None:
-        return ThrottledProvider(
-            OpenAICompatibleProvider(
-                base_url=settings.gateway_base_url,
-                api_key=settings.gateway_api_key.get_secret_value(),
-                model=settings.model_a,
-            )
-        )
+def _gemini_pool(settings: Settings) -> LlmProvider:
     keys = _gemini_keys(settings)
-    return ThrottledProvider(KeyPool([_gemini_provider(settings, key) for key in keys]))
-
-
-def _model_a_name(settings: Settings) -> str:
-    """Name of the model Model A calls, as recorded when a call produces no answer."""
-    if settings.gateway_base_url and settings.gateway_api_key is not None:
-        return settings.model_a
-    return settings.gemini_model
-
-
-def _reviewer_provider(settings: Settings) -> LlmProvider:
-    """Use Gemini explicitly for document review, regardless of extractor configuration."""
-    keys = _gemini_keys(settings)
-    return ThrottledProvider(KeyPool([_gemini_provider(settings, key) for key in keys]))
+    providers: list[LlmProvider] = [_gemini_provider(settings, key) for key in dict.fromkeys(keys)]
+    return ThrottledProvider(KeyPool(providers))
 
 
 def _gemini_keys(settings: Settings) -> list[str]:
@@ -161,7 +140,7 @@ def _gemini_keys(settings: Settings) -> list[str]:
         if secret is not None and secret.get_secret_value()
     ]
     if not keys:
-        msg = "BAST_GEMINI_API_KEY is not set in .env: stage s02_extract needs Model A"
+        msg = "Configure BAST_GEMINI_API_KEY or another Gemini key for extraction and review"
         raise PipelineConfigurationError(msg)
     return keys
 
