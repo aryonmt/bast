@@ -93,7 +93,9 @@ def _day() -> date:
     return date(2026, 11, 30)
 
 
-def test_one_key_waits_four_seconds_between_its_requests() -> None:
+def test_key_pool_logs_wait_before_sending_the_request(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
     clock = _Clock()
     only = _Scripted("key-1", [True, True], clock)
     pool = KeyPool([only], clock=clock.monotonic, sleep=clock.sleep, utc_day=_day)
@@ -102,6 +104,8 @@ def test_one_key_waits_four_seconds_between_its_requests() -> None:
     pool.generate_structured(_request())
 
     assert clock.sleeps == [MIN_KEY_INTERVAL_SECONDS]
+    assert "purpose=t queue=key_pool wait_ms=6000 pool_attempt=1" in caplog.text
+    assert "key-1" not in caplog.text
 
 
 def test_daily_limit_per_key_is_enforced(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -135,7 +139,9 @@ def test_token_window_makes_a_key_wait_for_a_free_minute(monkeypatch: pytest.Mon
     assert clock.now >= 60.0
 
 
-def test_requests_are_at_least_two_seconds_apart() -> None:
+def test_throttled_provider_logs_wait_before_calling_its_provider(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
     clock = _Clock()
     inner = _Scripted("key-1", [True, True], clock)
     provider = ThrottledProvider(inner, clock=clock.monotonic, sleep=clock.sleep)
@@ -144,6 +150,7 @@ def test_requests_are_at_least_two_seconds_apart() -> None:
     provider.generate_structured(_request())
 
     assert clock.sleeps == [MIN_INTERVAL_SECONDS]
+    assert "purpose=t queue=throttle wait_ms=3000" in caplog.text
 
 
 def test_a_slow_answer_counts_toward_the_spacing() -> None:
@@ -189,7 +196,9 @@ def test_failure_wait_is_capped() -> None:
     assert failure_wait_seconds(50) == 60.0
 
 
-def test_key_pool_fails_over_to_next_key_and_cools_down_failed_key() -> None:
+def test_key_pool_fails_over_to_next_key_and_cools_down_failed_key(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
     clock = _Clock()
     broken = _Scripted("key-1", [False, True], clock)
     healthy = _Scripted("key-2", [True, True], clock)
@@ -198,6 +207,8 @@ def test_key_pool_fails_over_to_next_key_and_cools_down_failed_key() -> None:
     resp = pool.generate_structured(_request())
     assert resp.model == "key-2"
     assert (broken.calls, healthy.calls) == (1, 1)
+    assert "purpose=t pool_attempt=1 unavailable next_pool_attempt=2" in caplog.text
+    assert "gateway answered" not in caplog.text
 
     # Next call should still prefer healthy key-2 while key-1 is on cooldown.
     resp2 = pool.generate_structured(_request())

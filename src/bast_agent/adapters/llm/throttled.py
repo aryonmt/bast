@@ -8,6 +8,7 @@ A success resets that backoff.
 
 from __future__ import annotations
 
+import logging
 import threading
 import time
 from collections import deque
@@ -25,6 +26,8 @@ if TYPE_CHECKING:
     from bast_agent.ports.llm_provider import LlmProvider, LlmRequest, LlmResponse
 
 MIN_INTERVAL_SECONDS = 3.0
+logger = logging.getLogger(__name__)
+_MIN_LOGGED_WAIT_SECONDS = 1.0
 FAILURE_BASE_SECONDS = 2.0
 FAILURE_FACTOR = 1.5
 MAX_FAILURE_WAIT_SECONDS = 60.0
@@ -95,10 +98,17 @@ class KeyPool:
         tokens = estimate_tokens(request)
         attempts = min(len(self._keys), MAX_KEY_FAILOVERS)
         last_error: LlmUnavailableError | None = None
-        for _ in range(attempts):
+        for attempt in range(1, attempts + 1):
             with self._lock:
                 key, start = self._reserve(tokens)
             wait = start - self._clock()
+            if wait >= _MIN_LOGGED_WAIT_SECONDS:
+                logger.warning(
+                    "LLM purpose=%s queue=key_pool wait_ms=%d pool_attempt=%d",
+                    request.purpose,
+                    round(wait * 1000),
+                    attempt,
+                )
             if wait > 0:
                 self._sleep(wait)
             try:
@@ -107,6 +117,13 @@ class KeyPool:
                 last_error = exc
                 with self._lock:
                     key.next_start = max(key.next_start, self._clock() + KEY_COOLDOWN_SECONDS)
+                if attempt < attempts:
+                    logger.warning(
+                        "LLM purpose=%s pool_attempt=%d unavailable next_pool_attempt=%d",
+                        request.purpose,
+                        attempt,
+                        attempt + 1,
+                    )
         if last_error is not None:
             raise last_error
         msg = "KeyPool must allow at least one request attempt"
@@ -188,6 +205,12 @@ class ThrottledProvider:
             start = max(self._clock(), self._next_start)
             self._next_start = start + self._min_interval_seconds
         wait = start - self._clock()
+        if wait >= _MIN_LOGGED_WAIT_SECONDS:
+            logger.warning(
+                "LLM purpose=%s queue=throttle wait_ms=%d",
+                request.purpose,
+                round(wait * 1000),
+            )
         if wait > 0:
             self._sleep(wait)
         try:
