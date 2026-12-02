@@ -2,24 +2,10 @@
 
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, JsonValue, model_validator
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
-
-class EvidenceSpan(BaseModel):
-    """Half-open Unicode offsets in a particular persisted block."""
-
-    model_config = ConfigDict(frozen=True, extra="forbid")
-    block_id: str
-    start: int = Field(ge=0)
-    end: int = Field(ge=0)
-    evidence_hash: str
-
-    @model_validator(mode="after")
-    def _ordered(self) -> "EvidenceSpan":
-        if self.end < self.start:
-            msg = "Evidence range ends before it starts"
-            raise ValueError(msg)
-        return self
+from bast_agent.domain.claim_review import PolicyDraft
+from bast_agent.domain.evidence import EvidenceSpan as EvidenceSpan  # noqa: PLC0414 - public re-export
 
 
 class SourceClaim(BaseModel):
@@ -32,7 +18,25 @@ class SourceClaim(BaseModel):
     semantic_status: Literal["supported", "provisional", "unsupported"]
     relevance: Literal["permission", "other", "unknown"]
     encoding_status: Literal["structured", "residual", "unresolved"]
-    policy_draft: dict[str, JsonValue] | None
+    policy_draft: PolicyDraft | None
+
+    @model_validator(mode="before")
+    @classmethod
+    def _retain_text_of_invalid_draft(cls, data: object) -> object:
+        if not isinstance(data, dict) or data.get("policy_draft") is None:
+            return data
+        try:
+            draft = PolicyDraft.model_validate(data["policy_draft"])
+        except ValidationError:
+            return {
+                **data,
+                "policy_draft": None,
+                "encoding_status": "unresolved",
+                "semantic_status": (
+                    "unsupported" if data.get("semantic_status") == "unsupported" else "provisional"
+                ),
+            }
+        return {**data, "policy_draft": draft}
 
 
 class WindowAnswer(BaseModel):

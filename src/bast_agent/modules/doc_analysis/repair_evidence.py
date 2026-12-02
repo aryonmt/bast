@@ -3,10 +3,40 @@
 from collections.abc import Sequence
 
 from bast_agent.domain.blocks import Block
+from bast_agent.domain.candidate_review import ReconciliationAudit
 from bast_agent.domain.document_review import EvidenceSpan
 from bast_agent.domain.repair import RepairIssue
 from bast_agent.domain.semantic_model import SemanticSnapshot
 from bast_agent.kernel.hashing import sha256_hex
+
+
+def repair_issues_from_reviews(reconciliation: ReconciliationAudit) -> list[RepairIssue]:
+    """Translate evidenced global issues into scoped repair requests."""
+    linked = {
+        audit.candidate_id: audit.assessment.claim_ids
+        for audit in reconciliation.assessments
+        if audit.assessment is not None
+    }
+    issues = []
+    for review in reconciliation.global_reviews:
+        if review.outcome != "reviewed":
+            continue
+        for index, issue in enumerate(review.issues):
+            targets = tuple(
+                sorted(
+                    {claim_id for key in issue.candidate_ids for claim_id in linked.get(key, ())}
+                )
+            )
+            if targets or issue.kind == "missing":
+                issues.append(
+                    RepairIssue(
+                        issue_id=f"G-{sha256_hex(f'{index}:{issue.reason}')[:20]}",
+                        target_ids=targets,
+                        reason=issue.reason,
+                        evidence=issue.evidence,
+                    )
+                )
+    return issues
 
 
 def review_is_independent(proposer: str | None, reviewer: str | None) -> bool:

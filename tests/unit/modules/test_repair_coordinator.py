@@ -185,6 +185,9 @@ def test_same_model_review_cannot_claim_independent_support() -> None:
     assert result.snapshot.claims[0].semantic_status != "supported"
     assert result.remaining_issues
     assert not result.rounds[0].independent_review
+    assert result.snapshot == initial
+    assert result.rounds[0].outcome == "non_independent_review"
+    assert result.rounds[0].proposal is not None
 
 
 def test_repair_request_does_not_include_unrelated_claims() -> None:

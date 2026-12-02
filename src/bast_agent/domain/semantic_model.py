@@ -91,6 +91,7 @@ class SourceSnapshot(BaseModel):
     snapshot: SemanticSnapshot
     candidate_dispositions: tuple[CandidateDisposition, ...]
     reviewable_policy_ids: tuple[str, ...] = ()
+    encodable_policy_ids: tuple[str, ...] = ()
 
 
 class SourceReviewAudit(BaseModel):
@@ -109,3 +110,4 @@ class SourceReviewAudit(BaseModel):
     candidate_dispositions: tuple[CandidateDisposition, ...]
     source_snapshot: SemanticSnapshot
     reviewable_policy_ids: tuple[str, ...] = ()
+    encodable_policy_ids: tuple[str, ...] = ()

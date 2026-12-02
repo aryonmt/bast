@@ -4,7 +4,7 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from bast_agent.domain.document_review import EvidenceSpan
+from bast_agent.domain.evidence import EvidenceSpan
 
 Effect = Literal["allow", "deny"]
 

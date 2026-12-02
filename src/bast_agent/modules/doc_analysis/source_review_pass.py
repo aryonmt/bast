@@ -15,7 +15,7 @@ def run_source_review_pass(
     """Persist source coverage, claim semantics and pending candidate reconciliation."""
     inputs = load_analysis_inputs(ctx)
     windows = reviewer.review(inputs.blocks.blocks, cancelled=ctx.is_cancelled)
-    snapshot = build_source_snapshot(inputs.intake, windows)
+    snapshot = build_source_snapshot(inputs.intake, windows, blocks=inputs.blocks.blocks)
     interrupted = bool(ctx.is_cancelled and ctx.is_cancelled())
     report = SourceReviewAudit(
         run_id=ctx.run_id,
@@ -28,6 +28,7 @@ def run_source_review_pass(
         candidate_dispositions=snapshot.candidate_dispositions,
         source_snapshot=snapshot.snapshot,
         reviewable_policy_ids=snapshot.reviewable_policy_ids,
+        encodable_policy_ids=snapshot.encodable_policy_ids,
     )
     ctx.write_json("source_review.json", redact(report.model_dump(mode="json")))
     if interrupted:

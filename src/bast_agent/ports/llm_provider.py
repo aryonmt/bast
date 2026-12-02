@@ -11,6 +11,7 @@ STAGE4_PURPOSES = frozenset(
     {
         "review_business_document_source",
         "reconcile_candidates",
+        "encode_document_policies",
         "review_global_inventory",
         "propose_semantic_repair",
         "review_semantic_repair",

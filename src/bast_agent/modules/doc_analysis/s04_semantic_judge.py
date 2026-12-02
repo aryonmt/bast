@@ -4,7 +4,7 @@ from collections.abc import Callable
 from typing import Literal
 
 from bast_agent.domain.candidate_review import ReconciliationAudit
-from bast_agent.domain.repair import RepairIssue, RepairResult
+from bast_agent.domain.repair import RepairResult
 from bast_agent.domain.run import StageResult
 from bast_agent.domain.semantic_model import (
     CandidateDisposition,
@@ -18,7 +18,9 @@ from bast_agent.modules.doc_analysis.call_progress import CallProgress
 from bast_agent.modules.doc_analysis.candidate_reconciliation import CandidateReviewer
 from bast_agent.modules.doc_analysis.global_review import GlobalReviewer, confirmed_policy_revisions
 from bast_agent.modules.doc_analysis.live_review_progress import ProgressProvider
+from bast_agent.modules.doc_analysis.policy_drafting import apply_policy_drafts
 from bast_agent.modules.doc_analysis.repair_coordinator import RepairCoordinator
+from bast_agent.modules.doc_analysis.repair_evidence import repair_issues_from_reviews
 from bast_agent.modules.doc_analysis.semantic_preliminary import run_preliminary_review
 from bast_agent.modules.doc_analysis.source_review import SourceReviewer
 from bast_agent.modules.stage import StageContext
@@ -69,6 +71,9 @@ def _candidate_links(
         )
     confirmed = confirmed_policy_revisions(reconciliation.global_reviews)
     reviewable = set(source.reviewable_policy_ids)
+    reviewable.update(
+        item.claim_id for batch in reconciliation.policy_encoding for item in batch.proposals
+    )
     claims = tuple(
         claim.model_copy(
             update={
@@ -81,7 +86,7 @@ def _candidate_links(
                 ),
             }
         )
-        for claim in source.source_snapshot.claims
+        for claim in apply_policy_drafts(source, reconciliation.policy_encoding)
     )
     symbols = {
         item.candidate_id: tuple(
@@ -92,34 +97,6 @@ def _candidate_links(
         for item in reconciliation.symbols
     }
     return _snapshot(claims), tuple(dispositions), symbols
-
-
-def _repair_issues(reconciliation: ReconciliationAudit) -> list[RepairIssue]:
-    linked = {
-        audit.candidate_id: audit.assessment.claim_ids
-        for audit in reconciliation.assessments
-        if audit.assessment is not None
-    }
-    issues = []
-    for review in reconciliation.global_reviews:
-        if review.outcome != "reviewed":
-            continue
-        for index, issue in enumerate(review.issues):
-            targets = tuple(
-                sorted(
-                    {claim_id for key in issue.candidate_ids for claim_id in linked.get(key, ())}
-                )
-            )
-            if targets or issue.kind == "missing":
-                issues.append(
-                    RepairIssue(
-                        issue_id=f"G-{sha256_hex(f'{index}:{issue.reason}')[:20]}",
-                        target_ids=targets,
-                        reason=issue.reason,
-                        evidence=issue.evidence,
-                    )
-                )
-    return issues
 
 
 def _unresolved(
@@ -196,13 +173,14 @@ class SemanticJudgeStage:
             candidate_reviewer,
             global_reviewer,
             redact=self.redact,
+            policy_provider=reviewer,
         )
         inputs = load_analysis_inputs(ctx)
         source = SourceReviewAudit.model_validate_json(
             ctx.store.read_bytes(ctx.run_id, "source_review.json")
         )
         snapshot, dispositions, _ = _candidate_links(source, reconciliation)
-        repair_issues = _repair_issues(reconciliation)
+        repair_issues = repair_issues_from_reviews(reconciliation)
         repairs = (
             RepairCoordinator(proposer, reviewer, self.clock).run(
                 snapshot, repair_issues, inputs.blocks.blocks, cancelled=ctx.is_cancelled
@@ -220,15 +198,16 @@ class SemanticJudgeStage:
         global_calls = len(
             {item.batch_id for item in reconciliation.global_reviews if item.batch_id is not None}
         )
-        repair_calls = (
-            proposer.counter + reviewer.counter - source_calls - candidate_calls - global_calls
-        )
+        draft_calls = sum(item.method == "model" for item in reconciliation.policy_encoding)
+        initial_calls = source_calls + candidate_calls + global_calls + draft_calls
+        repair_calls = proposer.counter + reviewer.counter - initial_calls
         call_counts = {
             "source_review": source_calls,
             "candidate_reconciliation": candidate_calls,
             "global_review": global_calls,
+            "policy_encoding": draft_calls,
             "repair": repair_calls,
-            "total": source_calls + candidate_calls + global_calls + repair_calls,
+            "total": initial_calls + repair_calls,
         }
         semantic_complete = (
             source.coverage_complete
@@ -265,6 +244,9 @@ class SemanticJudgeStage:
             "global_reviews": [
                 item.model_dump(mode="json") for item in reconciliation.global_reviews
             ],
+            "policy_encoding": [
+                item.model_dump(mode="json") for item in reconciliation.policy_encoding
+            ],
             "call_counts": call_counts,
             "repair_rounds": [item.model_dump(mode="json") for item in repairs.rounds]
             if repairs
@@ -283,7 +265,8 @@ class SemanticJudgeStage:
             f" از {len(source.windows)} پنجره بررسی شد.\n\n"
             f"نامزدهای مرحله‌ی ۲: {len(dispositions)}؛ موارد حل‌نشده: {len(unresolved)}.\n\n"
             f"تعداد فراخوانی مدل: {call_counts['total']} (منبع {source_calls}، "
-            f"تطبیق {candidate_calls}، نگاه کلان {global_calls}، ترمیم {repair_calls}).\n"
+            f"تطبیق {candidate_calls}، ساخت پیش‌نویس {draft_calls}، "
+            f"نگاه کلان {global_calls}، ترمیم {repair_calls}).\n"
         )
         report_ref = ctx.write_text("semantic_report.md", str(self.redact(report)))
         return StageResult(

@@ -245,6 +245,15 @@ class RepairCoordinator:
             reviewed = mark_reviewed(staged, decisions, source_index) if valid else staged
         except ValueError:
             valid, reviewed = False, staged
+        if not independent:
+            return record.model_copy(
+                update={
+                    "after": before,
+                    "outcome": "non_independent_review",
+                    "reviewer_decisions": decisions if valid else (),
+                    "reviewer_model": response.model,
+                }
+            ), issues
         remaining = answer.remaining_issues if valid else issues
         if valid:
             decided = {decision.claim_id for decision in decisions}
@@ -258,18 +267,6 @@ class RepairCoordinator:
                 for claim in staged.claims
                 if claim.claim_id in affected and claim.claim_id not in decided
             )
-            if not independent:
-                unresolved = {target for issue in remaining for target in issue.target_ids}
-                remaining += tuple(
-                    RepairIssue(
-                        issue_id=f"non_independent_review:{decision.claim_id}:{decision.revision}",
-                        target_ids=(decision.claim_id,),
-                        reason=("Reviewer matches proposer; independent support is unverified"),
-                        evidence=decision.evidence,
-                    )
-                    for decision in decisions
-                    if decision.status == "provisional" and decision.claim_id not in unresolved
-                )
         return RepairRound(
             before=before,
             issues=issues,

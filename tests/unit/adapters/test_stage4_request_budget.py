@@ -15,7 +15,8 @@ class Answer(BaseModel):
 
 
 @pytest.mark.parametrize("status", [429, 503])
-def test_budgeted_stage4_request_makes_one_network_attempt(status: int) -> None:
+@pytest.mark.parametrize("purpose", ["review_business_document_source", "encode_document_policies"])
+def test_budgeted_stage4_request_makes_one_network_attempt(status: int, purpose: str) -> None:
     calls = 0
 
     def handler(_request: httpx.Request) -> httpx.Response:
@@ -29,7 +30,7 @@ def test_budgeted_stage4_request_makes_one_network_attempt(status: int) -> None:
         system_prompt="s",
         user_prompt="u",
         response_schema=Answer,
-        purpose="review_business_document_source",
+        purpose=purpose,
     )
     with pytest.raises(LlmError):
         provider.generate_structured(request)

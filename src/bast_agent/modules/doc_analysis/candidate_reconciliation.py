@@ -80,7 +80,7 @@ class CandidateReviewer:
         clock: Clock,
         *,
         batch_size: int = 128,
-        max_calls: int = 29,
+        max_calls: int = 27,
         max_input_bytes: int = 160000,
         max_seconds: float = 600.0,
     ) -> None:

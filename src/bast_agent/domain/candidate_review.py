@@ -4,6 +4,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from bast_agent.domain.claim_review import PolicyDraftBatch
 from bast_agent.domain.document_review import EvidenceSpan
 from bast_agent.domain.global_review import GlobalReviewAudit
 from bast_agent.domain.symbol_inventory import OperationOccurrence, SymbolOccurrence
@@ -57,3 +58,4 @@ class ReconciliationAudit(BaseModel):
     operations: tuple[OperationOccurrence, ...] = ()
     assessments: tuple[CandidateReviewAudit, ...]
     global_reviews: tuple[GlobalReviewAudit, ...] = ()
+    policy_encoding: tuple[PolicyDraftBatch, ...] = ()

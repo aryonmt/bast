@@ -72,7 +72,9 @@ class DraftReviewer:
                                     ),
                                     "relevance": "permission",
                                     "encoding_status": "structured",
-                                    "policy_draft": {
+                                    "policy_draft": None
+                                    if self.confirmation in {"fallback", "unrepresented"}
+                                    else {
                                         "scope": {"resource_id": "document", "action": "approve"},
                                         "effect": "allow",
                                         "predicates": [
@@ -86,6 +88,22 @@ class DraftReviewer:
                                 }
                             ],
                         },
+                    }
+                ]
+            }
+        elif request.purpose == "encode_document_policies":
+            [claim] = payload["claims"]
+            body = {
+                "items": [
+                    {
+                        "claim_id": claim["claim_id"],
+                        "resource_id": "document",
+                        "action": "approve",
+                        "effect": "allow",
+                        "roles": ["reviewer"],
+                        "unrepresented": (
+                            ["missing field"] if self.confirmation == "unrepresented" else []
+                        ),
                     }
                 ]
             }
@@ -188,7 +206,16 @@ def test_empty_answer_does_not_hide_semantic_uncertainty(
 
 
 @pytest.mark.parametrize(
-    "confirmation", ["explicit", "omitted", "stale", "partial_evidence", "ambiguous_source"]
+    "confirmation",
+    [
+        "explicit",
+        "omitted",
+        "stale",
+        "partial_evidence",
+        "ambiguous_source",
+        "fallback",
+        "unrepresented",
+    ],
 )
 def test_source_only_policy_needs_an_explicit_matching_global_confirmation(
     confirmation: str,
@@ -200,13 +227,16 @@ def test_source_only_policy_needs_an_explicit_matching_global_confirmation(
     MatrixStage(lambda value: value).run(None, ctx)
 
     expected_calls = ["review_business_document_source"]
-    if confirmation != "ambiguous_source":
+    if confirmation in {"fallback", "unrepresented"}:
+        expected_calls.append("encode_document_policies")
+    if confirmation not in {"ambiguous_source", "unrepresented"}:
         expected_calls.append("review_global_inventory")
     assert provider.purposes == expected_calls
     matrix = json.loads(ctx.store.read_text(RUN_ID, "matrix.json"))
-    assert len(matrix["claims"]) == int(confirmation == "explicit")
-    assert matrix["global_incomplete"] is (confirmation != "explicit")
-    if confirmation == "explicit":
+    confirmed = confirmation in {"explicit", "fallback"}
+    assert len(matrix["claims"]) == int(confirmed)
+    assert matrix["global_incomplete"] is (not confirmed)
+    if confirmed:
         assert matrix["claims"][0]["predicates"][0]["roles"] == ["reviewer"]
         report = json.loads(ctx.store.read_text(RUN_ID, "semantic_review.json"))
         [audit] = report["global_reviews"]

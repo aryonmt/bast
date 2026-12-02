@@ -10,7 +10,8 @@ from bast_agent.domain.candidate_review import (
 from bast_agent.domain.document_review import EvidenceSpan
 from bast_agent.domain.global_review import GlobalIssue, GlobalReviewAudit
 from bast_agent.domain.semantic_model import SemanticClaim, SemanticSnapshot, SourceReviewAudit
-from bast_agent.modules.doc_analysis.s04_semantic_judge import _candidate_links, _repair_issues
+from bast_agent.modules.doc_analysis.repair_evidence import repair_issues_from_reviews
+from bast_agent.modules.doc_analysis.s04_semantic_judge import _candidate_links
 
 pytestmark = pytest.mark.unit
 
@@ -65,7 +66,7 @@ def test_missing_claim_creates_repair_issue_without_existing_claim_id() -> None:
         assessments=(),
         global_reviews=(review,),
     )
-    issues = _repair_issues(reconciliation)
+    issues = repair_issues_from_reviews(reconciliation)
     assert len(issues) == 1
     assert issues[0].target_ids == ()
     assert issues[0].evidence == (span,)
