@@ -33,7 +33,7 @@ Offsets are Unicode code point offsets in the original full block. Copy IDs and 
 For every claim, decide whether it is supported, provisional, or unsupported; whether it is a
 permission rule, other business meaning, or unknown; and whether it can be structured. For a
 supported permission rule, include policy_draft with scope(resource_id, action, optional
-field_id), effect(allow, deny, or require), predicates, and closed_roles when the source defines
+field_id), effect(allow, deny, require, or allow_only), predicates, and closed_roles when it defines
 a closed role universe. Predicates use these forms: roles_required with roles and mode
 (any or all); fact_equals with fact and expected; quantity_compare with fact, operator (lt, lte,
 eq, gte, gt), and threshold containing numeric value and unit. Set closed_roles to null unless
@@ -45,6 +45,10 @@ not authority to grant access. Cite the text establishing every constraint. Pres
 conditions and unclear fields as provisional or residual. Never invent values to fill a policy.
 Use require only for a necessary fact that limits the operation regardless of actor, such as
 "only submitted reports can be approved". Include the stated fact and no role predicates.
+For explicitly exclusive alternatives, use allow_only and an any_of predicate with at least
+two alternatives. Each alternative has predicates that all apply in that branch. Keep
+ownership in the same branch as its role. Set closed_roles to null for allow_only.
+If multiple fields cannot fit in a single draft, preserve the complete claim as unresolved.
 Classify pure cross-references, table/list lead-in lines ending in ":" whose rules appear in
 following rows, out-of-system manual/offline procedures, and global default-deny meta-statements
 as relevance="other" with policy_draft=null.

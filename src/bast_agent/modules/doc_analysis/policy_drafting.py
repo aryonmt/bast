@@ -9,6 +9,7 @@ from pydantic import ValidationError
 from bast_agent.domain.blocks import Block
 from bast_agent.domain.claim_review import PolicyDraftAnswer, PolicyDraftBatch, PolicyDraftItem
 from bast_agent.domain.policy import (
+    AnyOf,
     ClosedRoles,
     PolicyClaim,
     PolicyScope,
@@ -29,9 +30,13 @@ Use canonical IDs from symbols (business_roles, entities, business_fields) for r
 role_universe, resource_id, and field_id, and canonical action verbs from operations whenever a
 matching entry exists.
 Put actor roles in roles; choose any or all only as stated. Fill resource_id, action, field_id
-and effect (allow, deny, or require) directly. Use require only for a necessary fact
+and effect (allow, deny, require, or allow_only) directly. Use require only for a necessary fact
 limiting the operation regardless of actor. Include the fact or limit and leave roles and
 role_universe empty. Satisfying a necessary condition does not grant permission.
+For explicitly exclusive alternatives, use allow_only with at least two alternatives.
+Each alternative is an object containing predicates that must all hold inside that branch;
+keep a relationship such as ownership in the same branch as its role. Set role_universe
+empty for this effect. A multi-field rule remains unresolved if its full scope cannot fit.
 Represent ownership, assignment, independence/separation-of-duties, and resource states in facts
 as {fact, expected} (for example actor_is_owner=true/false, actor_is_property_owner=false,
 state="published") rather than inventing compound role names.
@@ -76,6 +81,8 @@ def _proposal(item: PolicyDraftItem, claim: SemanticClaim) -> PolicyClaim | None
     if item.effect == "unresolved" or item.unrepresented:
         return None
     predicates: list[Predicate] = [*item.facts, *item.limits]
+    if item.alternatives:
+        predicates.append(AnyOf(alternatives=item.alternatives))
     if item.roles:
         predicates.append(RolesRequired(roles=item.roles, mode=item.role_mode))
     closed_roles: ClosedRoles | None = None

@@ -5,6 +5,7 @@ import pytest
 from bast_agent.domain.blocks import Block, DocumentBlocks
 from bast_agent.domain.document_review import EvidenceSpan
 from bast_agent.domain.policy import (
+    AnyOf,
     ClosedRoles,
     Effect,
     FactEquals,
@@ -12,6 +13,7 @@ from bast_agent.domain.policy import (
     PolicyQuery,
     PolicyScope,
     PolicyUncertainty,
+    PredicateGroup,
     Quantity,
     QuantityCompare,
     RolesRequired,
@@ -215,3 +217,47 @@ def test_necessary_state_restricts_grants_without_creating_one(
         PolicyQuery(scope=SCOPE, actor_roles=roles, facts=facts)
     )
     assert (result.value, result.reason) == (value, reason)
+
+
+@pytest.mark.parametrize(
+    ("roles", "facts", "value"),
+    [
+        (("owner",), {"owner": True}, "allow"),
+        (("owner",), {"owner": False}, "deny"),
+        (("owner",), {}, "unknown"),
+        (("reviewer",), {}, "allow"),
+        (("staff",), {}, "deny"),
+        (None, {}, "unknown"),
+    ],
+)
+def test_exclusive_alternatives_keep_ownership_tied_to_its_role(
+    roles: tuple[str, ...] | None, facts: dict[str, bool | int | str | Quantity], value: str
+) -> None:
+    rule = PolicyClaim(
+        claim_id="owner-access",
+        revision=1,
+        scope=SCOPE,
+        effect="allow_only",
+        evidence=EVIDENCE,
+        predicates=(
+            AnyOf(
+                alternatives=(
+                    PredicateGroup(
+                        predicates=(
+                            RolesRequired(roles=("owner",), mode="any"),
+                            FactEquals(fact="owner", expected=True),
+                        )
+                    ),
+                    PredicateGroup(predicates=(RolesRequired(roles=("reviewer",), mode="any"),)),
+                )
+            ),
+        ),
+    )
+    saved = PolicyClaim.model_validate_json(rule.model_dump_json())
+    query = PolicyQuery(scope=SCOPE, actor_roles=roles, facts=facts)
+
+    decision = PermissionPolicy((saved,), source=SOURCE).decide(query)
+
+    assert decision.value == value
+    if roles == ("owner",) and not facts:
+        assert decision.missing_facts == ("owner",)

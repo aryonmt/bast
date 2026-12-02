@@ -7,7 +7,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 from bast_agent.domain.evidence import EvidenceSpan
 
 Effect = Literal["allow", "deny"]
-PolicyEffect = Literal["allow", "deny", "require"]
+PolicyEffect = Literal["allow", "deny", "require", "allow_only"]
 
 
 class _Frozen(BaseModel):
@@ -54,7 +54,25 @@ class RolesRequired(_Frozen):
     mode: Literal["any", "all"]
 
 
-Predicate = Annotated[FactEquals | QuantityCompare | RolesRequired, Field(discriminator="kind")]
+PredicateAtom = Annotated[FactEquals | QuantityCompare | RolesRequired, Field(discriminator="kind")]
+
+
+class PredicateGroup(_Frozen):
+    """A nonempty set of conditions that must all hold within one alternative."""
+
+    predicates: tuple[PredicateAtom, ...] = Field(min_length=1)
+
+
+class AnyOf(_Frozen):
+    """Satisfy every condition in at least one of the stated alternatives."""
+
+    kind: Literal["any_of"] = "any_of"
+    alternatives: tuple[PredicateGroup, ...] = Field(min_length=2)
+
+
+Predicate = Annotated[
+    FactEquals | QuantityCompare | RolesRequired | AnyOf, Field(discriminator="kind")
+]
 
 
 class ClosedRoles(_Frozen):
@@ -83,14 +101,18 @@ class PolicyClaim(_Frozen):
     closed_roles: ClosedRoles | None = None
 
     @model_validator(mode="after")
-    def _closed_is_allow(self) -> "PolicyClaim":
+    def _validate_effect(self) -> "PolicyClaim":
         if self.closed_roles is not None and self.effect != "allow":
             msg = "Closed role restriction must describe an allow"
             raise ValueError(msg)
         if self.effect == "require" and (
-            not self.predicates or any(isinstance(p, RolesRequired) for p in self.predicates)
+            not self.predicates
+            or any(not isinstance(p, (FactEquals, QuantityCompare)) for p in self.predicates)
         ):
             msg = "A necessary condition must describe facts, without role predicates"
+            raise ValueError(msg)
+        if self.effect == "allow_only" and not any(isinstance(p, AnyOf) for p in self.predicates):
+            msg = "An exclusive grant must describe its alternatives explicitly"
             raise ValueError(msg)
         return self
 

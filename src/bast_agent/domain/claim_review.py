@@ -11,6 +11,7 @@ from bast_agent.domain.policy import (
     PolicyEffect,
     PolicyScope,
     Predicate,
+    PredicateGroup,
     QuantityCompare,
 )
 
@@ -30,7 +31,7 @@ class PolicyDraftItem(BaseModel):
 
     model_config = ConfigDict(frozen=True, extra="forbid")
     claim_id: str
-    effect: Literal["allow", "deny", "require", "unresolved"]
+    effect: Literal["allow", "deny", "require", "allow_only", "unresolved"]
     resource_id: str = ""
     action: str = ""
     field_id: str | None = None
@@ -39,6 +40,7 @@ class PolicyDraftItem(BaseModel):
     role_universe: tuple[str, ...] = ()
     facts: tuple[FactEquals, ...] = ()
     limits: tuple[QuantityCompare, ...] = ()
+    alternatives: tuple[PredicateGroup, ...] = ()
     unrepresented: tuple[str, ...]
 
 

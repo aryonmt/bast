@@ -18,6 +18,7 @@ from bast_agent.modules.doc_analysis.source_snapshot import rule_body
 
 _NECESSARY_ONLY = re.compile(r"فقط\s+[^.!؟؛]+\s+قابل\s+[^.!؟؛]+\s+(?:است|هستند)\.?")
 _OWNER_ALTERNATIVE = re.compile(r"\bفقط\s+برای\s+خود\s+مالک\s+(?:و|یا)\s+")
+_MULTI_FIELD_PREFIX = re.compile(r"\s(?:و|یا)\s")
 _APPROVAL_PREREQUISITE = re.compile(
     r"فقط\s+[^.!؟؛]+\s+(ارسال[\s‌]+شده)\s+قابل\s+تأیید\s+(?:است|هستند)\.?"
 )
@@ -58,18 +59,21 @@ def _legacy_approval_prerequisite(policy: PolicyClaim, text: str) -> bool:
 def _grant_projection(
     policy: PolicyClaim | None, sources: Mapping[str, tuple[str, str]]
 ) -> tuple[PolicyClaim | None, str | None]:
-    if policy is None or policy.effect != "allow":
+    if policy is None or policy.effect not in {"allow", "allow_only"}:
         return policy, None
     for ref in policy.evidence:
         source = sources.get(ref.block_id)
         if source is None or ref.evidence_hash != source[1] or ref.end > len(source[0]):
             continue
         text = rule_body(source[0][ref.start : ref.end])
-        if _NECESSARY_ONLY.fullmatch(text):
+        if policy.effect == "allow" and _NECESSARY_ONLY.fullmatch(text):
             if _legacy_approval_prerequisite(policy, text):
                 return policy.model_copy(update={"effect": "require"}), None
             return policy, "necessary_condition_as_grant"
-        if _OWNER_ALTERNATIVE.search(text):
+        owner_clause = _OWNER_ALTERNATIVE.search(text)
+        if owner_clause is not None and (
+            policy.effect == "allow" or _MULTI_FIELD_PREFIX.search(text[: owner_clause.start()])
+        ):
             return policy, "ownership_alternative_unrepresented"
     return policy, None
 

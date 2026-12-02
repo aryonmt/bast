@@ -33,6 +33,8 @@ exception, or uses an ungrounded actor, resource, action, or effect. Silence doe
 draft.
 Confirm require only when that fact is necessary for the operation across actors. A statement
 of a necessary fact does not grant permission to everyone who satisfies the fact.
+For allow_only, verify the exclusivity, every alternative and its actor-specific conditions,
+and the full field scope before confirming.
 """
 
 

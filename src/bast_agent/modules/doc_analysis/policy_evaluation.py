@@ -7,7 +7,7 @@ from collections import defaultdict
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-from bast_agent.domain.policy import FactEquals, PolicyDecision, Quantity, RolesRequired
+from bast_agent.domain.policy import AnyOf, FactEquals, PolicyDecision, Quantity, RolesRequired
 from bast_agent.kernel.hashing import sha256_hex
 
 if TYPE_CHECKING:
@@ -24,6 +24,7 @@ if TYPE_CHECKING:
         PolicyScope,
         PolicyUncertainty,
         Predicate,
+        PredicateAtom,
     )
 
 _COMPARE = {
@@ -37,7 +38,7 @@ _ROLES = "actor_roles"
 type Truth = bool | None
 
 
-def _check(predicate: Predicate, query: PolicyQuery) -> tuple[Truth, str]:
+def _check_atom(predicate: PredicateAtom, query: PolicyQuery) -> tuple[Truth, str]:
     if isinstance(predicate, RolesRequired):
         if query.actor_roles is None:
             return None, _ROLES
@@ -53,6 +54,22 @@ def _check(predicate: Predicate, query: PolicyQuery) -> tuple[Truth, str]:
         return None, predicate.fact
     compare = _COMPARE[predicate.operator]
     return compare(value.value, predicate.threshold.value), predicate.fact
+
+
+def _check(predicate: Predicate, query: PolicyQuery) -> tuple[Truth, frozenset[str]]:
+    if not isinstance(predicate, AnyOf):
+        truth, fact = _check_atom(predicate, query)
+        return truth, frozenset({fact}) if truth is None else frozenset()
+    missing: set[str] = set()
+    for group in predicate.alternatives:
+        checked = [_check_atom(atom, query) for atom in group.predicates]
+        if any(truth is False for truth, _ in checked):
+            continue
+        pending = {fact for truth, fact in checked if truth is None}
+        if not pending:
+            return True, frozenset()
+        missing.update(pending)
+    return (None, frozenset(missing)) if missing else (False, frozenset())
 
 
 @dataclass(frozen=True, slots=True)
@@ -80,16 +97,31 @@ def _matches(claim: PolicyClaim, query: PolicyQuery) -> tuple[_Match, ...]:
             )
         )
     checked = [_check(predicate, query) for predicate in predicates]
-    missing = frozenset(fact for truth, fact in checked if truth is None)
-    if claim.effect == "require":
-        if any(truth is False for truth, _ in checked):
-            return (_Match(claim, "deny", frozenset(), prerequisite=True),)
-        return (_Match(claim, "deny", missing, prerequisite=True),) if missing else ()
-    if any(truth is False for truth, _ in checked):
+    missing = frozenset(fact for _, facts in checked for fact in facts)
+    failed = any(truth is False for truth, _ in checked)
+    effect = claim.effect
+    match effect:
+        case "require" | "allow_only":
+            return _conditional_matches(claim, failed=failed, missing=missing)
+    if failed:
         return ()
     if closed is None:
-        return (_Match(claim, claim.effect, missing),)
+        return (_Match(claim, effect, missing),)
     return _closed_matches(claim, closed, query, missing)
+
+
+def _conditional_matches(
+    claim: PolicyClaim, *, failed: bool, missing: frozenset[str]
+) -> tuple[_Match, ...]:
+    if claim.effect == "require":
+        if failed:
+            return (_Match(claim, "deny", frozenset(), prerequisite=True),)
+        return (_Match(claim, "deny", missing, prerequisite=True),) if missing else ()
+    if failed:
+        return (_Match(claim, "deny", frozenset(), implicit=True),)
+    if missing:
+        return (_Match(claim, "allow", missing), _Match(claim, "deny", missing, implicit=True))
+    return (_Match(claim, "allow", frozenset()),)
 
 
 def _closed_matches(
@@ -138,9 +170,17 @@ def _combine(matches: list[_Match]) -> PolicyDecision:
         return PolicyDecision(value="allow", reason="explicit_allow", claims=_support(best))
     return PolicyDecision(
         value="deny",
-        reason="explicit_deny" if explicit else "closed_role_exclusion",
+        reason=_deny_reason(best, explicit=bool(explicit)),
         claims=_support(best),
     )
+
+
+def _deny_reason(matches: list[_Match], *, explicit: bool) -> str:
+    if explicit:
+        return "explicit_deny"
+    if any(match.claim.effect == "allow_only" for match in matches):
+        return "exclusive_condition_not_met"
+    return "closed_role_exclusion"
 
 
 def _missing(matches: list[_Match]) -> PolicyDecision:
