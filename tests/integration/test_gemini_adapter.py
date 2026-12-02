@@ -75,6 +75,62 @@ def json_response(body: dict[str, Any]) -> httpx.Response:
     return httpx.Response(200, json=body)
 
 
+def test_gemini_logs_each_transient_error_without_request_or_response_data(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    statuses = iter([429, 503, 200])
+    waits: list[float] = []
+
+    def handler(_request: httpx.Request) -> httpx.Response:
+        status = next(statuses)
+        if status == 200:
+            return json_response(answer(['{"items": []}']))
+        return httpx.Response(
+            status,
+            headers={"Retry-After": "9"},
+            json={"error": {"message": "provider-secret-detail"}},
+        )
+
+    provider(handler, waits).generate_structured(request())
+
+    assert waits == [9, 9]
+    assert "purpose=pass1_section attempt=1 status=429" in caplog.text
+    assert "purpose=pass1_section attempt=2 status=503" in caplog.text
+    assert "elapsed_ms=" in caplog.text
+    assert "retry_in_seconds=9" in caplog.text
+    for private in (FAKE_KEY, "system text", "user text", "provider-secret-detail"):
+        assert private not in caplog.text
+
+
+def test_gemini_logs_transport_timeout_without_exception_details(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    def handler(_request: httpx.Request) -> httpx.Response:
+        msg = "private transport detail"
+        raise httpx.ReadTimeout(msg)
+
+    with pytest.raises(LlmUnavailableError, match="ReadTimeout"):
+        provider(handler).generate_structured(request())
+
+    assert "purpose=pass1_section attempt=1 transport_error=ReadTimeout" in caplog.text
+    assert "elapsed_ms=" in caplog.text
+    assert "private transport detail" not in caplog.text
+
+
+def test_gemini_uses_default_wait_for_nonfinite_retry_after() -> None:
+    statuses = iter([429, 200])
+    waits: list[float] = []
+
+    def handler(_request: httpx.Request) -> httpx.Response:
+        if next(statuses) == 429:
+            return httpx.Response(429, headers={"Retry-After": "NaN"})
+        return json_response(answer(['{"items": []}']))
+
+    provider(handler, waits).generate_structured(request())
+
+    assert waits == [DEFAULT_RETRY_SECONDS]
+
+
 def test_success_returns_the_validated_payload_and_sends_the_schema() -> None:
     seen: dict[str, Any] = {}
 

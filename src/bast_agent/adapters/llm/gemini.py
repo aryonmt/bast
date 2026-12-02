@@ -9,6 +9,8 @@ but it cut long answers off with no finish reason and no error, so streaming is 
 
 from __future__ import annotations
 
+import logging
+import math
 import time
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any
@@ -28,15 +30,16 @@ if TYPE_CHECKING:
     from collections.abc import Callable
 
 GEMINI_BASE_URL = "https://generativelanguage.googleapis.com/v1beta"
+logger = logging.getLogger(__name__)
 _UNAVAILABLE_STATUSES = frozenset({401, 403, 404, 429})
 _HTTP_OK = 200
 _HTTP_SERVER_ERROR = 500
-_RATE_LIMITED = 429
 # Overload and gateway errors are transient: they are retried with the same bounded backoff.
 _TRANSIENT_STATUSES = frozenset({429, 500, 502, 503, 504})
 _USAGE_KEYS = ("promptTokenCount", "candidatesTokenCount", "thoughtsTokenCount", "totalTokenCount")
 DEFAULT_RETRY_SECONDS = 5.0
 MAX_RETRY_SECONDS = 60.0
+_SLOW_REQUEST_MS = 60_000
 
 
 @dataclass(frozen=True)
@@ -131,8 +134,33 @@ class GeminiProvider:
     def _call_with_rate_limit_retry(self, request: LlmRequest[Any]) -> _Answer:
         retries = 0
         while True:
-            result = self._call_once(request)
-            if result.status not in _TRANSIENT_STATUSES or retries >= self._max_rate_limit_retries:
+            started = time.monotonic()
+            attempt = retries + 1
+            try:
+                result = self._call_once(request)
+            except LlmUnavailableError as exc:
+                logger.warning(
+                    "Gemini purpose=%s attempt=%d transport_error=%s elapsed_ms=%d",
+                    request.purpose,
+                    attempt,
+                    type(exc.__cause__).__name__,
+                    _elapsed_ms(started),
+                )
+                raise
+            retrying = (
+                result.status in _TRANSIENT_STATUSES and retries < self._max_rate_limit_retries
+            )
+            elapsed_ms = _elapsed_ms(started)
+            if result.status != _HTTP_OK or elapsed_ms >= _SLOW_REQUEST_MS:
+                logger.warning(
+                    "Gemini purpose=%s attempt=%d status=%d elapsed_ms=%d retry_in_seconds=%s",
+                    request.purpose,
+                    attempt,
+                    result.status,
+                    elapsed_ms,
+                    f"{result.retry_after:g}" if retrying else None,
+                )
+            if not retrying:
                 return result
             retries += 1
             self._sleep(result.retry_after)
@@ -192,7 +220,13 @@ def _retry_after_seconds(response: httpx.Response) -> float:
         seconds = float(raw)
     except ValueError:
         return DEFAULT_RETRY_SECONDS
+    if not math.isfinite(seconds):
+        return DEFAULT_RETRY_SECONDS
     return min(max(seconds, 0.0), MAX_RETRY_SECONDS)
+
+
+def _elapsed_ms(started: float) -> int:
+    return int((time.monotonic() - started) * 1000)
 
 
 def _first_candidate(data: dict[str, Any]) -> dict[str, Any]:
