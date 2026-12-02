@@ -7,6 +7,7 @@ a person can see each request as it is sent, answered, retried or failed.
 from __future__ import annotations
 
 import json
+import re
 import threading
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Any
@@ -19,6 +20,7 @@ if TYPE_CHECKING:
     from bast_agent.ports.run_store import RunStore
 
 PROGRESS_FILE = "llm_progress.json"
+_REVIEW_BATCH_ID = re.compile(r"s04-([0-9]{3,12})")
 
 
 class CallProgress:
@@ -45,23 +47,41 @@ class CallProgress:
             except (RunNotFoundError, ValueError):
                 pass
         self._lock = threading.Lock()
+        self._review_count = max(
+            (
+                int(match[1])
+                for entry in self._calls
+                if (match := _REVIEW_BATCH_ID.fullmatch(str(entry.get("batch_id")))) is not None
+            ),
+            default=0,
+        )
 
     def start(self, batch_id: str, pass_name: str, attempt: int) -> int:
         """Record that an attempt was sent; return its index for :meth:`finish`."""
         with self._lock:
-            self._calls.append(
-                {
-                    "batch_id": batch_id,
-                    "pass": pass_name,
-                    "attempt": attempt,
-                    "state": "running",
-                    "started_at": _now(),
-                    "ended_at": None,
-                    "error": None,
-                }
-            )
-            self._flush()
-            return len(self._calls) - 1
+            return self._append(batch_id, pass_name, attempt)
+
+    def start_review(self, pass_name: str) -> tuple[int, str]:
+        """Allocate one run-wide review ID and return its index and log reference."""
+        with self._lock:
+            self._review_count += 1
+            batch_id = f"s04-{self._review_count:03d}"
+            return self._append(batch_id, pass_name, 1), f"{self._run_id}/{batch_id}"
+
+    def _append(self, batch_id: str, pass_name: str, attempt: int) -> int:
+        self._calls.append(
+            {
+                "batch_id": batch_id,
+                "pass": pass_name,
+                "attempt": attempt,
+                "state": "running",
+                "started_at": _now(),
+                "ended_at": None,
+                "error": None,
+            }
+        )
+        self._flush()
+        return len(self._calls) - 1
 
     def finish(
         self,

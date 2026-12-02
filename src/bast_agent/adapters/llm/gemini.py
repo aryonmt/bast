@@ -142,11 +142,12 @@ class GeminiProvider:
                 result = self._call_once(request)
             except LlmUnavailableError as exc:
                 logger.warning(
-                    "Gemini purpose=%s attempt=%d transport_error=%s elapsed_ms=%d",
+                    "Gemini purpose=%s attempt=%d transport_error=%s elapsed_ms=%d call_ref=%s",
                     request.purpose,
                     attempt,
                     type(exc.__cause__).__name__,
                     _elapsed_ms(started),
+                    request.call_ref,
                 )
                 raise
             retrying = (
@@ -159,13 +160,14 @@ class GeminiProvider:
             if result.status != _HTTP_OK or elapsed_ms >= _SLOW_REQUEST_MS:
                 logger.warning(
                     "Gemini purpose=%s attempt=%d status=%d elapsed_ms=%d "
-                    "retry_in_seconds=%s retry_delay_source=%s",
+                    "retry_in_seconds=%s retry_delay_source=%s call_ref=%s",
                     request.purpose,
                     attempt,
                     result.status,
                     elapsed_ms,
                     f"{retry_delay:g}" if retrying else None,
                     ("default" if result.retry_after is None else "header") if retrying else None,
+                    request.call_ref,
                 )
             if not retrying:
                 return result

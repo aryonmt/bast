@@ -2,6 +2,7 @@
 
 import json
 from collections.abc import Callable
+from dataclasses import replace
 from typing import Any
 
 import httpx
@@ -81,7 +82,10 @@ def test_gemini_logs_each_transient_error_without_request_or_response_data(
     statuses = iter([429, 503, 200])
     waits: list[float] = []
 
-    def handler(_request: httpx.Request) -> httpx.Response:
+    call_ref = "20261130T100000Z-000001/s04-011"
+
+    def handler(http_request: httpx.Request) -> httpx.Response:
+        assert call_ref.encode() not in http_request.content
         status = next(statuses)
         if status == 200:
             return json_response(answer(['{"items": []}']))
@@ -91,13 +95,14 @@ def test_gemini_logs_each_transient_error_without_request_or_response_data(
             json={"error": {"message": "provider-secret-detail"}},
         )
 
-    provider(handler, waits).generate_structured(request())
+    provider(handler, waits).generate_structured(replace(request(), call_ref=call_ref))
 
     assert waits == [9, 9]
     assert "purpose=pass1_section attempt=1 status=429" in caplog.text
     assert "purpose=pass1_section attempt=2 status=503" in caplog.text
     assert "elapsed_ms=" in caplog.text
     assert "retry_in_seconds=9 retry_delay_source=header" in caplog.text
+    assert caplog.text.count(f"call_ref={call_ref}") == 2
     for private in (FAKE_KEY, "system text", "user text", "provider-secret-detail"):
         assert private not in caplog.text
 

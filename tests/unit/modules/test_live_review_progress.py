@@ -55,6 +55,8 @@ def test_concurrent_calls_have_unique_live_entries() -> None:
     class ConcurrentProvider:
         def generate_structured[T: BaseModel](self, request: LlmRequest[T]) -> LlmResponse[T]:
             barrier.wait()
+            assert request.call_ref is not None
+            assert request.call_ref.startswith(f"{RUN_ID}/s04-")
             return LlmResponse(
                 parsed=request.response_schema.model_validate({"value": "ok"}),
                 raw_text="",
@@ -64,12 +66,19 @@ def test_concurrent_calls_have_unique_live_entries() -> None:
             )
 
     store = InMemoryRunStore()
-    provider = ProgressProvider(ConcurrentProvider(), CallProgress(store, RUN_ID))
+    store.write_json(RUN_ID, "llm_progress.json", {"calls": [{"batch_id": "s04-011"}]})
+    progress = CallProgress(store, RUN_ID, preserve_existing=True)
+    reviewer = ProgressProvider(ConcurrentProvider(), progress)
+    proposer = ProgressProvider(ConcurrentProvider(), progress)
     request = LlmRequest(system_prompt="s", user_prompt="u", response_schema=Answer, purpose="test")
     with ThreadPoolExecutor(max_workers=3) as pool:
-        futures = [pool.submit(provider.generate_structured, request) for _ in range(3)]
+        futures = [
+            pool.submit(provider.generate_structured, request)
+            for provider in (reviewer, proposer, reviewer)
+        ]
         for future in futures:
             future.result()
     calls = json.loads(store.read_text(RUN_ID, "llm_progress.json"))["calls"]
-    assert {call["batch_id"] for call in calls} == {"s04-001", "s04-002", "s04-003"}
-    assert all(call["state"] == "ok" for call in calls)
+    assert [call["batch_id"] for call in calls] == ["s04-011", "s04-012", "s04-013", "s04-014"]
+    assert all(call["state"] == "ok" for call in calls[1:])
+    assert (reviewer.counter, proposer.counter) == (2, 1)

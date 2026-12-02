@@ -104,10 +104,11 @@ class KeyPool:
             wait = start - self._clock()
             if wait >= _MIN_LOGGED_WAIT_SECONDS:
                 logger.warning(
-                    "LLM purpose=%s queue=key_pool wait_ms=%d pool_attempt=%d",
+                    "LLM purpose=%s queue=key_pool wait_ms=%d pool_attempt=%d call_ref=%s",
                     request.purpose,
                     round(wait * 1000),
                     attempt,
+                    request.call_ref,
                 )
             if wait > 0:
                 self._sleep(wait)
@@ -119,10 +120,12 @@ class KeyPool:
                     key.next_start = max(key.next_start, self._clock() + KEY_COOLDOWN_SECONDS)
                 if attempt < attempts:
                     logger.warning(
-                        "LLM purpose=%s pool_attempt=%d unavailable next_pool_attempt=%d",
+                        "LLM purpose=%s pool_attempt=%d unavailable "
+                        "next_pool_attempt=%d call_ref=%s",
                         request.purpose,
                         attempt,
                         attempt + 1,
+                        request.call_ref,
                     )
         if last_error is not None:
             raise last_error
@@ -207,9 +210,10 @@ class ThrottledProvider:
         wait = start - self._clock()
         if wait >= _MIN_LOGGED_WAIT_SECONDS:
             logger.warning(
-                "LLM purpose=%s queue=throttle wait_ms=%d",
+                "LLM purpose=%s queue=throttle wait_ms=%d call_ref=%s",
                 request.purpose,
                 round(wait * 1000),
+                request.call_ref,
             )
         if wait > 0:
             self._sleep(wait)

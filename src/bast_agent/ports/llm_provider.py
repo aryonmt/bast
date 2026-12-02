@@ -54,6 +54,7 @@ class LlmRequest[T: BaseModel]:
         response_schema: Pydantic model class validating the structured output.
         temperature: Sampling temperature (``0.0`` for deterministic extraction).
         purpose: Short machine-readable tag such as ``extract_section``.
+        call_ref: Local correlation identifier for logs, never sent to the model.
     """
 
     system_prompt: str
@@ -61,6 +62,7 @@ class LlmRequest[T: BaseModel]:
     response_schema: type[T]
     temperature: float = 0.0
     purpose: str = "extract"
+    call_ref: str | None = None
 
 
 @dataclass(frozen=True, slots=True)

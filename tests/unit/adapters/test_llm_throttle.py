@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from concurrent.futures import ThreadPoolExecutor
+from dataclasses import replace
 from datetime import date
 from threading import Barrier
 
@@ -101,10 +102,12 @@ def test_key_pool_logs_wait_before_sending_the_request(
     pool = KeyPool([only], clock=clock.monotonic, sleep=clock.sleep, utc_day=_day)
 
     pool.generate_structured(_request())
-    pool.generate_structured(_request())
+    pool.generate_structured(replace(_request(), call_ref="run/s04-011"))
 
     assert clock.sleeps == [MIN_KEY_INTERVAL_SECONDS]
-    assert "purpose=t queue=key_pool wait_ms=6000 pool_attempt=1" in caplog.text
+    assert (
+        "purpose=t queue=key_pool wait_ms=6000 pool_attempt=1 call_ref=run/s04-011" in caplog.text
+    )
     assert "key-1" not in caplog.text
 
 
