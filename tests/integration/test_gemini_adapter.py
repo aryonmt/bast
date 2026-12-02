@@ -97,7 +97,7 @@ def test_gemini_logs_each_transient_error_without_request_or_response_data(
     assert "purpose=pass1_section attempt=1 status=429" in caplog.text
     assert "purpose=pass1_section attempt=2 status=503" in caplog.text
     assert "elapsed_ms=" in caplog.text
-    assert "retry_in_seconds=9" in caplog.text
+    assert "retry_in_seconds=9 retry_delay_source=header" in caplog.text
     for private in (FAKE_KEY, "system text", "user text", "provider-secret-detail"):
         assert private not in caplog.text
 
@@ -117,7 +117,9 @@ def test_gemini_logs_transport_timeout_without_exception_details(
     assert "private transport detail" not in caplog.text
 
 
-def test_gemini_uses_default_wait_for_nonfinite_retry_after() -> None:
+def test_gemini_uses_default_wait_for_nonfinite_retry_after(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
     statuses = iter([429, 200])
     waits: list[float] = []
 
@@ -129,6 +131,32 @@ def test_gemini_uses_default_wait_for_nonfinite_retry_after() -> None:
     provider(handler, waits).generate_structured(request())
 
     assert waits == [DEFAULT_RETRY_SECONDS]
+    assert "retry_in_seconds=5 retry_delay_source=default" in caplog.text
+
+
+@pytest.mark.parametrize(
+    ("retry_date", "seconds"),
+    [
+        ("Wed, 02 Dec 2026 12:00:20 GMT", 20),
+        ("Wed, 02 Dec 2026 12:05:00 GMT", 60),
+        ("Wed, 02 Dec 2026 11:59:55 GMT", 0),
+    ],
+)
+def test_gemini_reads_retry_after_as_http_date(retry_date: str, seconds: int) -> None:
+    statuses = iter([503, 200])
+    waits: list[float] = []
+
+    def handler(_request: httpx.Request) -> httpx.Response:
+        if next(statuses) == 503:
+            return httpx.Response(
+                503,
+                headers={"Date": "Wed, 02 Dec 2026 12:00:00 GMT", "Retry-After": retry_date},
+            )
+        return json_response(answer(['{"items": []}']))
+
+    provider(handler, waits).generate_structured(request())
+
+    assert waits == [seconds]
 
 
 def test_success_returns_the_validated_payload_and_sends_the_schema() -> None:

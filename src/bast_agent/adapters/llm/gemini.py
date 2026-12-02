@@ -13,6 +13,8 @@ import logging
 import math
 import time
 from dataclasses import dataclass, field
+from datetime import UTC, datetime
+from email.utils import parsedate_to_datetime
 from typing import TYPE_CHECKING, Any
 
 import httpx
@@ -49,7 +51,7 @@ class _Answer:
     status: int
     text: str = ""
     version: str | None = None
-    retry_after: float = 0.0
+    retry_after: float | None = None
     finish_reason: str | None = None
     usage: dict[str, int] = field(default_factory=dict)
 
@@ -151,19 +153,24 @@ class GeminiProvider:
                 result.status in _TRANSIENT_STATUSES and retries < self._max_rate_limit_retries
             )
             elapsed_ms = _elapsed_ms(started)
+            retry_delay = (
+                DEFAULT_RETRY_SECONDS if result.retry_after is None else result.retry_after
+            )
             if result.status != _HTTP_OK or elapsed_ms >= _SLOW_REQUEST_MS:
                 logger.warning(
-                    "Gemini purpose=%s attempt=%d status=%d elapsed_ms=%d retry_in_seconds=%s",
+                    "Gemini purpose=%s attempt=%d status=%d elapsed_ms=%d "
+                    "retry_in_seconds=%s retry_delay_source=%s",
                     request.purpose,
                     attempt,
                     result.status,
                     elapsed_ms,
-                    f"{result.retry_after:g}" if retrying else None,
+                    f"{retry_delay:g}" if retrying else None,
+                    ("default" if result.retry_after is None else "header") if retrying else None,
                 )
             if not retrying:
                 return result
             retries += 1
-            self._sleep(result.retry_after)
+            self._sleep(retry_delay)
 
     def _call_once(self, request: LlmRequest[Any]) -> _Answer:
         try:
@@ -213,15 +220,29 @@ class GeminiProvider:
         }
 
 
-def _retry_after_seconds(response: httpx.Response) -> float:
-    """Return the ``Retry-After`` wait in seconds, bounded to ``MAX_RETRY_SECONDS``."""
-    raw = response.headers.get("retry-after", "")
+def _http_date(raw: str) -> datetime | None:
+    try:
+        date = parsedate_to_datetime(raw)
+    except (ValueError, OverflowError):
+        return None
+    return date if date.tzinfo is not None else date.replace(tzinfo=UTC)
+
+
+def _retry_after_seconds(response: httpx.Response) -> float | None:
+    """Return the bounded server delay, if it supplied a usable Retry-After header."""
+    raw = response.headers.get("retry-after")
+    if raw is None:
+        return None
     try:
         seconds = float(raw)
     except ValueError:
-        return DEFAULT_RETRY_SECONDS
+        deadline = _http_date(raw)
+        if deadline is None:
+            return None
+        reference = _http_date(response.headers.get("date", "")) or datetime.now(UTC)
+        seconds = (deadline - reference).total_seconds()
     if not math.isfinite(seconds):
-        return DEFAULT_RETRY_SECONDS
+        return None
     return min(max(seconds, 0.0), MAX_RETRY_SECONDS)
 
 
