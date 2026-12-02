@@ -1,6 +1,8 @@
 """Stage 4 requests appear individually in the live run progress artifact."""
 
 import json
+from concurrent.futures import ThreadPoolExecutor
+from threading import Barrier
 
 import pytest
 from pydantic import BaseModel
@@ -44,3 +46,30 @@ def test_live_review_preserves_previous_stage_and_records_failure() -> None:
     assert calls[1]["pass"] == "reconcile_candidates"
     assert calls[1]["state"] == "unavailable"
     assert provider.counter == 1
+
+
+def test_concurrent_calls_have_unique_live_entries() -> None:
+    """All three concurrent calls remain visible with distinct identifiers."""
+    barrier = Barrier(3, timeout=5)
+
+    class ConcurrentProvider:
+        def generate_structured[T: BaseModel](self, request: LlmRequest[T]) -> LlmResponse[T]:
+            barrier.wait()
+            return LlmResponse(
+                parsed=request.response_schema.model_validate({"value": "ok"}),
+                raw_text="",
+                model="test",
+                model_version="1",
+                duration_ms=0,
+            )
+
+    store = InMemoryRunStore()
+    provider = ProgressProvider(ConcurrentProvider(), CallProgress(store, RUN_ID))
+    request = LlmRequest(system_prompt="s", user_prompt="u", response_schema=Answer, purpose="test")
+    with ThreadPoolExecutor(max_workers=3) as pool:
+        futures = [pool.submit(provider.generate_structured, request) for _ in range(3)]
+        for future in futures:
+            future.result()
+    calls = json.loads(store.read_text(RUN_ID, "llm_progress.json"))["calls"]
+    assert {call["batch_id"] for call in calls} == {"s04-001", "s04-002", "s04-003"}
+    assert all(call["state"] == "ok" for call in calls)

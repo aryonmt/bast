@@ -8,7 +8,7 @@ from bast_agent.domain.claim_review import PolicyDraft
 from bast_agent.domain.document_review import EvidenceSpan, SourceClaim, WindowAnswer, WindowAudit
 from bast_agent.domain.symbol_inventory import SymbolOccurrence
 from bast_agent.kernel.hashing import sha256_hex
-from bast_agent.modules.doc_analysis.policy_drafting import encode_explicit_ownership
+from bast_agent.modules.doc_analysis.ownership_drafting import encode_explicit_ownership
 from bast_agent.modules.doc_analysis.policy_projection import compile_policy
 from bast_agent.modules.doc_analysis.source_snapshot import build_source_snapshot
 
@@ -210,3 +210,58 @@ def test_unreviewed_numbered_rule_survives_without_becoming_a_policy(text: str) 
     assert claim.semantic_status == "unreviewed"
     assert claim.evidence[0].block_id == block.id
     assert not compile_policy(source.snapshot, source_complete=False).claims
+
+
+def test_provisional_permission_claim_enters_encodable_policy_ids() -> None:
+    span = EvidenceSpan(block_id="b", start=0, end=5, evidence_hash="h")
+    audit = WindowAudit(
+        target=span,
+        outcome="reviewed",
+        answer=WindowAnswer(
+            disposition="claims",
+            claims=(
+                SourceClaim(
+                    text="فقط مدیر شعبه می‌تواند جریمه را ببخشد.",
+                    kind="rule",
+                    evidence=(span,),
+                    semantic_status="provisional",
+                    relevance="permission",
+                    encoding_status="unresolved",
+                    policy_draft=None,
+                ),
+            ),
+        ),
+    )
+    intake = AnalysisIntake(run_id="r", document_hash="d", inputs={}, blocks=(), candidates=())
+    source = build_source_snapshot(intake, (audit,))
+    [claim] = source.snapshot.claims
+    assert claim.semantic_status == "provisional"
+    assert claim.encoding_status == "unresolved"
+    assert source.encodable_policy_ids == (claim.claim_id,)
+
+
+def test_supported_reference_with_unknown_relevance_normalizes_to_other() -> None:
+    span = EvidenceSpan(block_id="b", start=0, end=12, evidence_hash="h")
+    audit = WindowAudit(
+        target=span,
+        outcome="reviewed",
+        answer=WindowAnswer(
+            disposition="claims",
+            claims=(
+                SourceClaim(
+                    text="(BR-ROLE-05).",
+                    kind="reference",
+                    evidence=(span,),
+                    semantic_status="supported",
+                    relevance="unknown",
+                    encoding_status="unresolved",
+                    policy_draft=None,
+                ),
+            ),
+        ),
+    )
+    intake = AnalysisIntake(run_id="r", document_hash="d", inputs={}, blocks=(), candidates=())
+    source = build_source_snapshot(intake, (audit,))
+    [claim] = source.snapshot.claims
+    assert claim.relevance == "other"
+    assert source.encodable_policy_ids == ()

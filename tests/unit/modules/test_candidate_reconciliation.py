@@ -1,6 +1,8 @@
 """Candidate reviews preserve omissions and reject fabricated evidence."""
 
 import json
+from concurrent.futures import ThreadPoolExecutor
+from threading import Barrier, Event
 
 import pytest
 from pydantic import BaseModel
@@ -11,8 +13,9 @@ from bast_agent.domain.document_review import EvidenceSpan
 from bast_agent.domain.policy import PolicyClaim
 from bast_agent.domain.semantic_model import SemanticClaim, SemanticSnapshot
 from bast_agent.kernel.hashing import sha256_hex
+from bast_agent.modules.doc_analysis.analysis_intake import build_intake
 from bast_agent.modules.doc_analysis.candidate_reconciliation import CandidateReviewer
-from bast_agent.ports.llm_provider import LlmRequest, LlmResponse
+from bast_agent.ports.llm_provider import LlmRequest, LlmResponse, LlmUnavailableError
 from tests.fakes.time_and_ids import FakeClock
 
 pytestmark = pytest.mark.unit
@@ -419,3 +422,217 @@ def test_truncated_related_context_cannot_be_marked_supported() -> None:
     assert result[0].assessment is not None
     assert result[0].assessment.status == "uncertain"
     assert result[0].omitted_context == tuple(f"b{i}" for i in range(5, 12))
+    assert result[0].downgraded_by_omitted_context is True
+
+
+def test_candidate_reconciliation_splits_and_recovers_provider_error_batch() -> None:
+    class FlakyCandidateReviewer:
+        def __init__(self) -> None:
+            self.sizes: list[int] = []
+
+        def generate_structured[T: BaseModel](self, request: LlmRequest[T]) -> LlmResponse[T]:
+            payload = json.loads(request.user_prompt)
+            candidates = payload["candidates"]
+            self.sizes.append(len(candidates))
+            if len(candidates) > 1:
+                msg = "timeout"
+                raise LlmUnavailableError(msg)
+            answer = request.response_schema.model_validate(
+                {
+                    "assessments": [
+                        {
+                            "candidate_id": candidates[0]["candidate_id"],
+                            "status": "supported",
+                            "reason": "matched",
+                            "evidence": [payload["sources"][0]["span"]],
+                            "claim_ids": [],
+                        }
+                    ]
+                }
+            )
+            return LlmResponse(
+                parsed=answer, raw_text="", model="test", model_version="1", duration_ms=0
+            )
+
+    block = Block(
+        id="b1",
+        type="paragraph",
+        text="مالک آگهی ثبت می‌کند.",
+        section_no="1",
+        block_no="1",
+        line_start=1,
+        line_end=1,
+        source_start_byte=0,
+        source_end_byte=20,
+    )
+    model = {
+        "schema_version": "1.0",
+        "run_id": "r1",
+        "document_hash": "h1",
+        "business_roles": [
+            {"local_id": "r1", "name": "مالک", "description": "owner", "source_blocks": ["b1"]},
+            {"local_id": "r2", "name": "خریدار", "description": "buyer", "source_blocks": ["b1"]},
+        ],
+    }
+    intake = build_intake(
+        "r1",
+        json.dumps(
+            {
+                "schema_version": "1.1",
+                "run_id": "r1",
+                "document_hash": "h1",
+                "document_bytes": 20,
+                "unicode_policy_version": "1",
+                "blocks": [block.model_dump(mode="json")],
+            }
+        ),
+        json.dumps(model),
+    )
+    reviewer = FlakyCandidateReviewer()
+    audits = CandidateReviewer(reviewer, FakeClock(), batch_size=2).review(intake, model, [block])
+    assert reviewer.sizes == [2, 1, 1]
+    assert [a.outcome for a in audits] == ["assessed", "assessed"]
+
+
+def test_candidate_review_parallel_batches_preserve_omitted_context() -> None:
+    """Independent batches enter the provider together and keep their audit order."""
+    barrier = Barrier(3, timeout=5)
+
+    class ConcurrentReviewer(ValidReviewer):
+        def generate_structured[T: BaseModel](self, request: LlmRequest[T]) -> LlmResponse[T]:
+            barrier.wait()
+            return super().generate_structured(request)
+
+    block = Block(
+        id="b",
+        type="paragraph",
+        text="rule",
+        section_no="1",
+        block_no="1",
+        line_start=1,
+        line_end=1,
+        source_start_byte=0,
+        source_end_byte=4,
+    )
+    candidates = tuple(
+        IntakeCandidate(candidate_id=f"c{i}", kind="cards", position=i, source_blocks=("b",))
+        for i in range(3)
+    )
+    intake = AnalysisIntake(
+        run_id="r", document_hash="h", inputs={}, blocks=(), candidates=candidates
+    )
+    result = CandidateReviewer(ConcurrentReviewer(), FakeClock(), batch_size=1).review(
+        intake, {"cards": [{"id": str(i)} for i in range(3)]}, [block]
+    )
+    assert [row.candidate_id for row in result] == ["c0", "c1", "c2"]
+    assert all(row.outcome == "assessed" for row in result)
+
+
+def test_failed_concurrent_batch_recovers_without_losing_other_batches() -> None:
+    """Split one failed group while two independent groups complete."""
+    barrier = Barrier(3, timeout=5)
+
+    class PartlyFailingReviewer(ValidReviewer):
+        def generate_structured[T: BaseModel](self, request: LlmRequest[T]) -> LlmResponse[T]:
+            candidates = json.loads(request.user_prompt)["candidates"]
+            if len(candidates) == 2:
+                barrier.wait()
+                if candidates[0]["candidate_id"] == "c0":
+                    msg = "batch unavailable"
+                    raise LlmUnavailableError(msg)
+            return super().generate_structured(request)
+
+    block = Block(
+        id="b",
+        type="paragraph",
+        text="rule",
+        section_no="1",
+        block_no="1",
+        line_start=1,
+        line_end=1,
+        source_start_byte=0,
+        source_end_byte=4,
+    )
+    candidates = tuple(
+        IntakeCandidate(candidate_id=f"c{i}", kind="cards", position=i, source_blocks=("b",))
+        for i in range(6)
+    )
+    intake = AnalysisIntake(
+        run_id="r", document_hash="h", inputs={}, blocks=(), candidates=candidates
+    )
+    reviewer = CandidateReviewer(PartlyFailingReviewer(), FakeClock(), batch_size=2)
+    result = reviewer.review(intake, {"cards": [{"id": str(i)} for i in range(6)]}, [block])
+    assert [row.candidate_id for row in result] == [f"c{i}" for i in range(6)]
+    assert all(row.outcome == "assessed" for row in result)
+
+
+def test_cancellation_keeps_inflight_candidate_results_and_skips_queue() -> None:
+    """Cancel after three calls start; queued candidates must remain unsent."""
+    started = Barrier(4, timeout=5)
+    release = Event()
+    cancelled = Event()
+
+    class BlockingReviewer(ValidReviewer):
+        def generate_structured[T: BaseModel](self, request: LlmRequest[T]) -> LlmResponse[T]:
+            started.wait()
+            if not release.wait(5):
+                raise TimeoutError
+            return super().generate_structured(request)
+
+    block = Block(
+        id="b",
+        type="paragraph",
+        text="rule",
+        section_no="1",
+        block_no="1",
+        line_start=1,
+        line_end=1,
+        source_start_byte=0,
+        source_end_byte=4,
+    )
+    candidates = tuple(
+        IntakeCandidate(candidate_id=f"c{i}", kind="cards", position=i, source_blocks=("b",))
+        for i in range(5)
+    )
+    intake = AnalysisIntake(
+        run_id="r", document_hash="h", inputs={}, blocks=(), candidates=candidates
+    )
+    reviewer = CandidateReviewer(BlockingReviewer(), FakeClock(), batch_size=1)
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        future = pool.submit(
+            reviewer.review,
+            intake,
+            {"cards": [{} for _ in candidates]},
+            [block],
+            cancelled=cancelled.is_set,
+        )
+        started.wait()
+        cancelled.set()
+        release.set()
+        result = future.result(timeout=5)
+    assert [row.outcome for row in result] == ["assessed"] * 3 + ["not_sent"] * 2
+
+
+def test_concurrent_candidate_limit_preserves_unsent_items() -> None:
+    """The request limit is shared by all workers and leaves remaining candidates pending."""
+    block = Block(
+        id="b",
+        type="paragraph",
+        text="rule",
+        section_no="1",
+        block_no="1",
+        line_start=1,
+        line_end=1,
+        source_start_byte=0,
+        source_end_byte=4,
+    )
+    candidates = tuple(
+        IntakeCandidate(candidate_id=f"c{i}", kind="cards", position=i, source_blocks=("b",))
+        for i in range(7)
+    )
+    intake = AnalysisIntake(
+        run_id="r", document_hash="h", inputs={}, blocks=(), candidates=candidates
+    )
+    reviewer = CandidateReviewer(ValidReviewer(), FakeClock(), batch_size=1, max_calls=3)
+    result = reviewer.review(intake, {"cards": [{"id": str(i)} for i in range(7)]}, [block])
+    assert [row.outcome for row in result] == ["assessed"] * 3 + ["not_sent"] * 4

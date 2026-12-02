@@ -4,7 +4,6 @@ from collections.abc import Callable
 from typing import Literal
 
 from bast_agent.domain.candidate_review import ReconciliationAudit
-from bast_agent.domain.repair import RepairResult
 from bast_agent.domain.run import StageResult
 from bast_agent.domain.semantic_model import (
     CandidateDisposition,
@@ -22,6 +21,7 @@ from bast_agent.modules.doc_analysis.policy_drafting import apply_policy_drafts
 from bast_agent.modules.doc_analysis.repair_coordinator import RepairCoordinator
 from bast_agent.modules.doc_analysis.repair_evidence import repair_issues_from_reviews
 from bast_agent.modules.doc_analysis.semantic_preliminary import run_preliminary_review
+from bast_agent.modules.doc_analysis.semantic_unresolved import unresolved_review_items
 from bast_agent.modules.doc_analysis.source_review import SourceReviewer
 from bast_agent.modules.stage import StageContext
 from bast_agent.ports.clock import Clock
@@ -34,6 +34,54 @@ def _snapshot(claims: tuple[SemanticClaim, ...]) -> SemanticSnapshot:
     ordered = tuple(sorted(claims, key=lambda item: item.claim_id))
     digest = sha256_hex(dump_artifact_json([claim.model_dump(mode="json") for claim in ordered]))
     return SemanticSnapshot(snapshot_id=f"S-{digest}", claims=ordered)
+
+
+def _reconcile_omitted_context(reconciliation: ReconciliationAudit) -> ReconciliationAudit:
+    """Restore omitted-context downgrades once complete global review verifies those blocks."""
+    reviews = reconciliation.global_reviews
+    if not reviews or any(
+        review.outcome != "reviewed" or review.cross_group_pending for review in reviews
+    ):
+        return reconciliation
+    covered_blocks = {span.block_id for review in reviews for span in review.source_spans}
+    flagged_candidates = {
+        candidate_id
+        for review in reviews
+        for issue in review.issues
+        for candidate_id in issue.candidate_ids
+    }
+    flagged_blocks = {
+        span.block_id for review in reviews for issue in review.issues for span in issue.evidence
+    }
+    confirmed_policy_ids = {claim_id for claim_id, _revision in confirmed_policy_revisions(reviews)}
+    unconfirmed_policy_ids = {
+        claim_id for review in reviews for claim_id in review.policy_confirmation_ids
+    } - confirmed_policy_ids
+    updated = []
+    changed = False
+    for audit in reconciliation.assessments:
+        assessment = audit.assessment
+        if (
+            audit.downgraded_by_omitted_context
+            and assessment is not None
+            and assessment.status == "uncertain"
+            and audit.candidate_id not in flagged_candidates
+            and set(audit.omitted_context).issubset(covered_blocks)
+            and not set(audit.omitted_context).intersection(flagged_blocks)
+            and not {span.block_id for span in assessment.evidence}.intersection(flagged_blocks)
+            and not set(assessment.claim_ids).intersection(unconfirmed_policy_ids)
+        ):
+            updated.append(
+                audit.model_copy(
+                    update={"assessment": assessment.model_copy(update={"status": "supported"})}
+                )
+            )
+            changed = True
+        else:
+            updated.append(audit)
+    if not changed:
+        return reconciliation
+    return reconciliation.model_copy(update={"assessments": tuple(updated)})
 
 
 def _candidate_links(
@@ -56,7 +104,11 @@ def _candidate_links(
             status: Literal["pending", "retained", "unsupported", "overridden"] = (
                 "overridden" if candidate_audit.outcome == "overridden" else "unsupported"
             )
-        elif retained and assessment is not None and assessment.status == "supported":
+        elif (
+            candidate_audit.outcome == "assessed"
+            and assessment is not None
+            and assessment.status == "supported"
+        ):
             status = "retained"
             for claim_id in retained:
                 claim_candidates.setdefault(claim_id, []).append(candidate_audit.candidate_id)
@@ -99,49 +151,6 @@ def _candidate_links(
     return _snapshot(claims), tuple(dispositions), symbols
 
 
-def _unresolved(
-    source: SourceReviewAudit,
-    reconciliation: ReconciliationAudit,
-    snapshot: SemanticSnapshot,
-    repairs: RepairResult | None,
-) -> list[str]:
-    result = [
-        f"source_window:{window.target.block_id}:{window.target.start}:{window.outcome}"
-        for window in source.windows
-        if window.outcome != "reviewed"
-    ]
-    result.extend(
-        f"source_window:{window.target.block_id}:{window.target.start}:uncertain"
-        for window in source.windows
-        if window.answer is not None and window.answer.disposition == "uncertain"
-    )
-    result.extend(
-        f"candidate:{item.candidate_id}:{item.outcome}"
-        for item in reconciliation.assessments
-        if item.outcome not in {"assessed", "overridden"}
-        or (item.assessment is not None and item.assessment.status == "uncertain")
-    )
-    result.extend(
-        f"global_review:{item.outcome}:{','.join(item.candidate_ids)}"
-        for item in reconciliation.global_reviews
-        if item.outcome != "reviewed" or item.cross_group_pending or item.issues
-    )
-    result.extend(
-        f"claim:{claim.claim_id}:{claim.semantic_status}:{claim.encoding_status}"
-        for claim in snapshot.claims
-        if claim.semantic_status in {"provisional", "unreviewed"}
-        or (claim.semantic_status == "supported" and claim.relevance == "unknown")
-        or (
-            claim.semantic_status == "supported"
-            and claim.relevance == "permission"
-            and (claim.policy is None or claim.encoding_status != "structured")
-        )
-    )
-    if repairs is not None:
-        result.extend(f"repair:{item.issue_id}" for item in repairs.remaining_issues)
-    return result
-
-
 class SemanticJudgeStage:
     """Review the original document first, reconcile candidates and preserve uncertainty."""
 
@@ -179,6 +188,7 @@ class SemanticJudgeStage:
         source = SourceReviewAudit.model_validate_json(
             ctx.store.read_bytes(ctx.run_id, "source_review.json")
         )
+        reconciliation = _reconcile_omitted_context(reconciliation)
         snapshot, dispositions, _ = _candidate_links(source, reconciliation)
         repair_issues = repair_issues_from_reviews(reconciliation)
         repairs = (
@@ -190,7 +200,7 @@ class SemanticJudgeStage:
         )
         if repairs is not None:
             snapshot = repairs.snapshot
-        unresolved = _unresolved(source, reconciliation, snapshot, repairs)
+        unresolved = unresolved_review_items(source, reconciliation, snapshot, repairs)
         source_calls = len({item.batch_id for item in source.windows if item.batch_id is not None})
         candidate_calls = len(
             {item.batch_id for item in reconciliation.assessments if item.batch_id is not None}

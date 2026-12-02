@@ -104,19 +104,28 @@ def build_source_snapshot(
             claim_id = f"C-{sha256_hex(seed)[:24]}"
             status = item.semantic_status
             encoding = item.encoding_status
+            relevance = item.relevance
             policy = _policy(item, claim_id)
             if item.policy_draft is not None and policy is None:
                 status, encoding = "provisional", "unresolved"
+            if item.kind == "reference" and status == "supported" and relevance == "unknown":
+                relevance = "other"
             # Source discovery and policy drafting share one model call. A separate
             # review must confirm scope and conditions before a permission is definitive.
-            if item.relevance == "permission" and status == "supported":
+            if relevance == "permission" and status == "supported":
                 if policy is None:
                     encoding = "unresolved"
-                    if window.answer.disposition == "claims":
-                        encodable_policy_ids.append(claim_id)
                 elif encoding == "structured" and window.answer.disposition == "claims":
                     reviewable_policy_ids.append(claim_id)
                 status = "provisional"
+            if (
+                relevance == "permission"
+                and status == "provisional"
+                and policy is None
+                and window.answer.disposition == "claims"
+            ):
+                encoding = "unresolved"
+                encodable_policy_ids.append(claim_id)
             claims.append(
                 SemanticClaim(
                     claim_id=claim_id,
@@ -126,7 +135,7 @@ def build_source_snapshot(
                     evidence=item.evidence,
                     semantic_status=status,
                     encoding_status=encoding,
-                    relevance=item.relevance,
+                    relevance=relevance,
                     policy=policy,
                 )
             )

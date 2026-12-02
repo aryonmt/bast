@@ -70,6 +70,12 @@ class Settings(BaseSettings):
     gemini_api_key: SecretStr | None = None
     gemini_api_key_2: SecretStr | None = None
     gemini_api_key_3: SecretStr | None = None
+    gemini_api_key_4: SecretStr | None = None
+    gemini_api_key_5: SecretStr | None = None
+    gemini_api_key_6: SecretStr | None = None
+    gemini_api_key_7: SecretStr | None = None
+    gemini_api_key_8: SecretStr | None = None
+    gemini_api_key_9: SecretStr | None = None
     gemini_model: str = "gemini-3.1-flash-lite"
     service_token: SecretStr = SecretStr("")
     target_allowlist: Annotated[list[str], NoDecode] = Field(default_factory=list)
@@ -101,6 +107,12 @@ class Settings(BaseSettings):
             self.gemini_api_key,
             self.gemini_api_key_2,
             self.gemini_api_key_3,
+            self.gemini_api_key_4,
+            self.gemini_api_key_5,
+            self.gemini_api_key_6,
+            self.gemini_api_key_7,
+            self.gemini_api_key_8,
+            self.gemini_api_key_9,
             self.service_token,
         )
         return [

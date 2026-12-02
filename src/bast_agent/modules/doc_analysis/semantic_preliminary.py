@@ -9,9 +9,9 @@ from bast_agent.kernel.hashing import sha256_hex
 from bast_agent.modules.doc_analysis.analysis_inputs import load_analysis_inputs
 from bast_agent.modules.doc_analysis.candidate_reconciliation import CandidateReviewer
 from bast_agent.modules.doc_analysis.global_review import GlobalReviewer
+from bast_agent.modules.doc_analysis.ownership_drafting import encode_explicit_ownership
 from bast_agent.modules.doc_analysis.policy_drafting import (
     apply_policy_drafts,
-    encode_explicit_ownership,
     encode_policy_drafts,
 )
 from bast_agent.modules.doc_analysis.source_review import SourceReviewer
@@ -42,6 +42,7 @@ def run_preliminary_review(
         msg = "Intake changed between source review and reconciliation"
         raise Stage3DocumentMismatchError(msg)
     symbols = build_symbol_inventory(inputs.intake, inputs.model, inputs.blocks.blocks)
+    operations = build_operation_inventory(inputs.intake, inputs.model)
     links = related_sources(inputs.intake, inputs.model, symbols, inputs.blocks.blocks)
     assessments = candidate_reviewer.review(
         inputs.intake,
@@ -73,6 +74,7 @@ def run_preliminary_review(
             policy_provider,
             cancelled=ctx.is_cancelled,
             exclude=frozenset(literal_ids),
+            vocabulary=(symbols, operations),
         )
         if policy_provider is not None and not inputs.intake.override_directives
         else ()
@@ -103,7 +105,7 @@ def run_preliminary_review(
         source_review_digest=f"sha256:{sha256_hex(source_bytes)}",
         interrupted=interrupted,
         symbols=symbols,
-        operations=build_operation_inventory(inputs.intake, inputs.model),
+        operations=operations,
         assessments=assessments,
         global_reviews=global_reviews,
         policy_encoding=encoding,

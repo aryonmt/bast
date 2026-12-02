@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date
+from threading import Barrier
 
 import pytest
 from pydantic import BaseModel
@@ -16,6 +18,7 @@ from bast_agent.adapters.llm.throttled import (
     failure_wait_seconds,
 )
 from bast_agent.ports.llm_provider import (
+    LlmProvider,
     LlmRequest,
     LlmResponse,
     LlmUnavailableError,
@@ -184,3 +187,54 @@ def test_a_success_resets_the_failure_backoff() -> None:
 
 def test_failure_wait_is_capped() -> None:
     assert failure_wait_seconds(50) == 60.0
+
+
+def test_key_pool_fails_over_to_next_key_and_cools_down_failed_key() -> None:
+    clock = _Clock()
+    broken = _Scripted("key-1", [False, True], clock)
+    healthy = _Scripted("key-2", [True, True], clock)
+    pool = KeyPool([broken, healthy], clock=clock.monotonic, sleep=clock.sleep, utc_day=_day)
+
+    resp = pool.generate_structured(_request())
+    assert resp.model == "key-2"
+    assert (broken.calls, healthy.calls) == (1, 1)
+
+    # Next call should still prefer healthy key-2 while key-1 is on cooldown.
+    resp2 = pool.generate_structured(_request())
+    assert resp2.model == "key-2"
+    assert (broken.calls, healthy.calls) == (1, 2)
+
+
+def test_distinct_keys_can_start_without_global_spacing() -> None:
+    clock = _Clock()
+    providers = [_Scripted(f"key-{i}", [True], clock) for i in range(3)]
+    keys: list[LlmProvider] = list(providers)
+    pool = KeyPool(keys, clock=clock.monotonic, sleep=clock.sleep, utc_day=_day)
+    outer = ThrottledProvider(
+        pool, clock=clock.monotonic, sleep=clock.sleep, min_interval_seconds=0.0
+    )
+    for _ in range(3):
+        outer.generate_structured(_request())
+    assert [provider.calls for provider in providers] == [1, 1, 1]
+    assert clock.sleeps == []
+
+
+def test_three_workers_reach_three_distinct_keys_together() -> None:
+    barrier = Barrier(3, timeout=5)
+
+    class BlockingProvider:
+        def generate_structured[T: BaseModel](self, request: LlmRequest[T]) -> LlmResponse[T]:
+            barrier.wait()
+            return LlmResponse(
+                parsed=request.response_schema.model_validate({"value": 1}),
+                raw_text="{}",
+                model="fake",
+                model_version="1",
+                duration_ms=0,
+            )
+
+    pool = KeyPool([BlockingProvider() for _ in range(3)])
+    provider = ThrottledProvider(pool, min_interval_seconds=0.0)
+    with ThreadPoolExecutor(max_workers=3) as executor:
+        futures = [executor.submit(provider.generate_structured, _request()) for _ in range(3)]
+        assert all(future.result().parsed.value == 1 for future in futures)

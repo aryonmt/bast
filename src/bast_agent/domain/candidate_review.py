@@ -38,6 +38,7 @@ class CandidateReviewAudit(BaseModel):
     ]
     batch_id: int | None = None
     omitted_context: tuple[str, ...] = ()
+    downgraded_by_omitted_context: bool = False
     assessment: CandidateAssessment | None = None
     source_spans: tuple[EvidenceSpan, ...] = ()
     model: str | None = None

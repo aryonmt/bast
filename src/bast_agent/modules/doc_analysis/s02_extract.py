@@ -43,7 +43,7 @@ from bast_agent.modules.doc_analysis.prompts import (
 from bast_agent.modules.doc_analysis.role_hints import declared_role_names
 from bast_agent.modules.doc_analysis.stage_state import Collected
 from bast_agent.modules.doc_analysis.validation import normalize_and_validate_payload
-from bast_agent.modules.doc_analysis.vocabulary import VOCABULARY_ORDER, run_vocabulary_patch
+from bast_agent.modules.doc_analysis.vocabulary_concurrent import consolidate_vocabulary
 from bast_agent.ports.llm_provider import (
     LlmFailureLimitError,
     LlmProvider,
@@ -205,23 +205,10 @@ class ExtractStage:
                 meta = last_meta
         else:
             meta = last_meta
-        # Vocabulary passes: one small call per kind merges duplicates document-wide. Each call
-        # sees the result of the previous one, so a field merge follows the entity merges.
-        # Same-name entities and roles are one item by definition; merging them first lets the
-        # field pass see the merged entities.
         combined = merge_sections([("all", combined)])
-        for kind in VOCABULARY_ORDER:
-            vocab = run_vocabulary_patch(
-                self._caller, doc_blocks, [("all", combined)], raw_calls, errors, kind
-            )
-            if vocab is None:
-                continue
-            try:
-                combined, skipped = apply_patch(combined, vocab)
-                errors.extend(f"vocabulary {kind}: {message}" for message in skipped)
-            except PatchError as exc:
-                errors.append(f"vocabulary {kind} patch rejected: {exc}")
-        # Limit links get their own small call: in the big patch they were often left empty.
+        combined = consolidate_vocabulary(
+            self._caller, doc_blocks, combined, raw_calls=raw_calls, errors=errors
+        )
         links = run_card_link_patch(self._caller, doc_blocks, combined, raw_calls, errors)
         if links is not None:
             try:

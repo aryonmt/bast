@@ -4,6 +4,7 @@ import json
 from collections import Counter
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
+from typing import Literal
 
 from bast_agent.domain.blocks import Block
 from bast_agent.domain.document_review import (
@@ -14,6 +15,7 @@ from bast_agent.domain.document_review import (
 )
 from bast_agent.kernel.hashing import sha256_hex
 from bast_agent.modules.doc_analysis.review_windows import review_windows
+from bast_agent.modules.doc_analysis.source_review_scheduler import review_batches
 from bast_agent.ports.clock import Clock
 from bast_agent.ports.llm_provider import (
     LlmError,
@@ -40,24 +42,34 @@ universe and allowed arrays. Do not encode an allow or deny without a stated act
 to every role. Keep unresolved actor, ownership, conditions, exceptions, fields, and state
 restrictions provisional with encoding_status unresolved and policy_draft null. An example is
 not authority to grant access. Cite the text establishing every constraint. Preserve missing
-conditions and unclear fields as provisional or residual. Never
-invent values to fill a policy. Use policy_draft=null for non-permission claims. Use context_only
-only when the target contains no claims, and uncertain when the meaning remains unclear. Return
-exactly one items entry for every window_id in the request. Each entry has window_id and answer;
-keep the answer for each window separate and do not omit windows whose meaning is unclear.
+conditions and unclear fields as provisional or residual. Never invent values to fill a policy.
+Classify pure cross-references, table/list lead-in lines ending in ":" whose rules appear in
+following rows, out-of-system manual/offline procedures, and global default-deny meta-statements
+as relevance="other" with policy_draft=null.
+Use policy_draft=null for non-permission claims. Use context_only only when the target contains no
+claims, and uncertain when the meaning remains unclear. Return exactly one items entry for every
+window_id in the request. Each entry has window_id and answer; keep the answer for each window
+separate and do not omit windows whose meaning is unclear.
 """
-_MAX_CALLS = 16
 
 
 @dataclass(frozen=True, slots=True)
 class _ReviewJob:
-    """A source target, its accepted context and its stable response identifier."""
-
     index: int
     window_id: str
     target: EvidenceSpan
     context: tuple[EvidenceSpan, ...]
     payload: dict[str, object]
+
+    def audit(
+        self,
+        outcome: Literal["invalid_answer", "provider_error", "not_sent", "input_budget"],
+        *,
+        batch_id: int | None = None,
+    ) -> WindowAudit:
+        return WindowAudit(
+            target=self.target, context=self.context, outcome=outcome, batch_id=batch_id
+        )
 
 
 def _contains(outer: EvidenceSpan, inner: EvidenceSpan) -> bool:
@@ -85,6 +97,13 @@ def _excerpt(block: Block, span: EvidenceSpan) -> dict[str, object]:
     }
 
 
+def _batch_payload(jobs: Sequence[_ReviewJob]) -> str:
+    return json.dumps(
+        {"windows": [{"window_id": j.window_id, "review": j.payload} for j in jobs]},
+        ensure_ascii=False,
+    )
+
+
 class SourceReviewer:
     """Review all source windows without supplying stage 2 candidates."""
 
@@ -109,13 +128,30 @@ class SourceReviewer:
             raise ValueError(msg)
         self.provider, self.clock = provider, clock
         self.max_chars, self.max_input_bytes = max_chars, max_input_bytes
-        self.batch_size = batch_size
-        self.max_seconds = max_seconds
+        self.batch_size, self.max_seconds = batch_size, max_seconds
 
     def review(
         self, blocks: Sequence[Block], *, cancelled: Callable[[], bool] | None = None
     ) -> tuple[WindowAudit, ...]:
         """Review primary spans and keep failures and unsent spans visible."""
+        jobs, audits = self._prepare_jobs(blocks)
+        batches = _batches(jobs, self.batch_size, self.max_input_bytes)
+        review_batches(
+            batches,
+            audits,
+            self.clock,
+            self.max_seconds,
+            cancelled=cancelled,
+            call_batch=self._call_batch,
+        )
+        if any(item is None for item in audits):
+            msg = "Every source window must have an audit outcome"
+            raise RuntimeError(msg)
+        return tuple(item for item in audits if item is not None)
+
+    def _prepare_jobs(
+        self, blocks: Sequence[Block]
+    ) -> tuple[list[_ReviewJob], list[WindowAudit | None]]:
         index = {block.id: block for block in blocks}
         if len(index) != len(blocks):
             msg = "Duplicate block IDs"
@@ -134,35 +170,10 @@ class SourceReviewer:
                 payload=json.loads(payload),
             )
             if not _fits((job,), self.max_input_bytes):
-                audits[position] = WindowAudit(
-                    target=target, context=context, outcome="input_budget"
-                )
+                audits[position] = job.audit("input_budget")
             else:
                 jobs.append(job)
-        batches = _batches(jobs, self.batch_size, self.max_input_bytes)
-        started = self.clock.monotonic()
-        calls = 0
-        stopped = False
-        for batch in batches:
-            if (
-                stopped
-                or (cancelled and cancelled())
-                or calls >= _MAX_CALLS
-                or self.clock.monotonic() - started >= self.max_seconds
-            ):
-                stopped = True
-                for job in batch:
-                    audits[job.index] = WindowAudit(
-                        target=job.target, context=job.context, outcome="not_sent"
-                    )
-                continue
-            calls += 1
-            for job, audit in zip(batch, self._call_batch(batch, batch_id=calls), strict=True):
-                audits[job.index] = audit
-        if any(item is None for item in audits):
-            msg = "Every source window must have an audit outcome"
-            raise RuntimeError(msg)
-        return tuple(item for item in audits if item is not None)
+        return jobs, audits
 
     def _payload(
         self, index: dict[str, Block], target: EvidenceSpan, refs: tuple[str, ...]
@@ -195,46 +206,24 @@ class SourceReviewer:
                 context.pop()
         return json.dumps(payload, ensure_ascii=False), tuple(accepted)
 
-    def _call_batch(self, jobs: Sequence[_ReviewJob], *, batch_id: int) -> tuple[WindowAudit, ...]:
-        payload = json.dumps(
-            {"windows": [{"window_id": job.window_id, "review": job.payload} for job in jobs]},
-            ensure_ascii=False,
-        )
+    def _call_batch(self, jobs: Sequence[_ReviewJob], batch_id: int) -> tuple[WindowAudit, ...]:
         request = LlmRequest(
             system_prompt=_PROMPT,
-            user_prompt=payload,
+            user_prompt=_batch_payload(jobs),
             response_schema=WindowBatchAnswer,
             purpose="review_business_document_source",
         )
         try:
             result = self.provider.generate_structured(request)
         except LlmOutputInvalidError:
-            return tuple(
-                WindowAudit(
-                    target=job.target,
-                    context=job.context,
-                    outcome="invalid_answer",
-                    batch_id=batch_id,
-                )
-                for job in jobs
-            )
+            return tuple(job.audit("invalid_answer", batch_id=batch_id) for job in jobs)
         except LlmError:
-            return tuple(
-                WindowAudit(
-                    target=job.target,
-                    context=job.context,
-                    outcome="provider_error",
-                    batch_id=batch_id,
-                )
-                for job in jobs
-            )
+            return tuple(job.audit("provider_error", batch_id=batch_id) for job in jobs)
         counts = Counter(item.window_id for item in result.parsed.items)
         by_id = {item.window_id: item.answer for item in result.parsed.items}
         return tuple(
-            self._audit(
-                job, by_id.get(job.window_id), counts[job.window_id], result, batch_id=batch_id
-            )
-            for job in jobs
+            self._audit(j, by_id.get(j.window_id), counts[j.window_id], result, batch_id=batch_id)
+            for j in jobs
         )
 
     @staticmethod
@@ -265,11 +254,9 @@ class SourceReviewer:
 
 
 def _fits(jobs: Sequence[_ReviewJob], max_input_bytes: int) -> bool:
-    payload = json.dumps(
-        {"windows": [{"window_id": job.window_id, "review": job.payload} for job in jobs]},
-        ensure_ascii=False,
+    return (
+        len(_batch_payload(jobs).encode("utf-8")) + len(_PROMPT.encode("utf-8")) <= max_input_bytes
     )
-    return len(payload.encode("utf-8")) + len(_PROMPT.encode("utf-8")) <= max_input_bytes
 
 
 def _batches(

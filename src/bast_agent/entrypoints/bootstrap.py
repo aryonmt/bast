@@ -101,6 +101,12 @@ def build_runner(
                     "gemini_api_key",
                     "gemini_api_key_2",
                     "gemini_api_key_3",
+                    "gemini_api_key_4",
+                    "gemini_api_key_5",
+                    "gemini_api_key_6",
+                    "gemini_api_key_7",
+                    "gemini_api_key_8",
+                    "gemini_api_key_9",
                     "service_token",
                 },
             ),
@@ -126,7 +132,8 @@ def build_runner(
 def _gemini_pool(settings: Settings) -> LlmProvider:
     keys = _gemini_keys(settings)
     providers: list[LlmProvider] = [_gemini_provider(settings, key) for key in dict.fromkeys(keys)]
-    return ThrottledProvider(KeyPool(providers))
+    # KeyPool enforces each key's rate limit; retain backoff without serialising distinct keys.
+    return ThrottledProvider(KeyPool(providers), min_interval_seconds=0.0)
 
 
 def _gemini_keys(settings: Settings) -> list[str]:
@@ -136,6 +143,12 @@ def _gemini_keys(settings: Settings) -> list[str]:
             settings.gemini_api_key,
             settings.gemini_api_key_2,
             settings.gemini_api_key_3,
+            settings.gemini_api_key_4,
+            settings.gemini_api_key_5,
+            settings.gemini_api_key_6,
+            settings.gemini_api_key_7,
+            settings.gemini_api_key_8,
+            settings.gemini_api_key_9,
         )
         if secret is not None and secret.get_secret_value()
     ]

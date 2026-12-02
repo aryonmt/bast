@@ -1,0 +1,205 @@
+{
+  "schema_version": "1.0",
+  "system_id": "04-land-survey",
+  "document_path": "test-systems/04-land-survey/docs/ba/land_survey_ba_full.md",
+  "document_hash": "sha256:6a4cadce01bf5c7fe6db7f5439ba6ecdc0a618e775e69ec29f49afc9cd2c1b05",
+  "role_universe": ["نقشه‌بردار", "بازبین شهرداری", "مالک زمین"],
+  "rules": [
+    {
+      "rule_id": "BR-LS-01",
+      "block_id": "B-01-09",
+      "source_text": "قاعدهٔ BR-LS-01: نقشهٔ عمومی اطلاعات تماس یا شناسهٔ مالک را نشان نمی‌دهد.",
+      "category": "data_privacy",
+      "expected_relevance": "permission",
+      "expected_effect": "deny",
+      "resource_names": ["قطعه", "قطعه زمین"],
+      "fields": ["اطلاعات تماس مالک", "شناسه مالک"],
+      "actions": ["view_public"],
+      "critical_queries": [
+        {
+          "case_id": "ls_01_public_map_owner_pii_deny",
+          "actor_roles": ["نقشه‌بردار"],
+          "action": "view_public",
+          "field": "اطلاعات تماس مالک",
+          "facts": {},
+          "expected": "deny"
+        }
+      ]
+    },
+    {
+      "rule_id": "BR-LS-02",
+      "block_id": "B-01-10",
+      "source_text": "قاعدهٔ BR-LS-02: نقشه‌بردار فقط پیش‌نویس‌های خودش را تغییر یا ارسال می‌کند.",
+      "category": "ownership_and_state",
+      "expected_relevance": "permission",
+      "expected_effect": "deny_non_owner_or_wrong_state",
+      "resource_names": ["اندازه‌گیری میدانی"],
+      "actions": ["update", "submit"],
+      "allowed_roles": ["نقشه‌بردار"],
+      "conditions": [
+        {"fact": "actor_is_owner", "expected": true},
+        {"fact": "status", "expected": "draft"}
+      ],
+      "critical_queries": [
+        {
+          "case_id": "ls_02_surveyor_other_draft_update_deny",
+          "actor_roles": ["نقشه‌بردار"],
+          "action": "update",
+          "facts": {"actor_is_owner": false, "status": "draft"},
+          "expected": "deny"
+        },
+        {
+          "case_id": "ls_02_surveyor_submitted_update_deny",
+          "actor_roles": ["نقشه‌بردار"],
+          "action": "update",
+          "facts": {"actor_is_owner": true, "status": "submitted"},
+          "expected": "deny"
+        },
+        {
+          "case_id": "ls_02_surveyor_missing_owner_unknown",
+          "actor_roles": ["نقشه‌بردار"],
+          "action": "submit",
+          "facts": {"status": "draft"},
+          "expected": "unknown"
+        }
+      ]
+    },
+    {
+      "rule_id": "BR-LS-03",
+      "block_id": "B-01-11",
+      "source_text": "قاعدهٔ BR-LS-03: شناسهٔ قطعه در پاسخ عمومی، مالک را مشخص نمی‌کند.",
+      "category": "data_privacy",
+      "expected_relevance": "permission",
+      "expected_effect": "deny",
+      "resource_names": ["قطعه", "قطعه زمین"],
+      "fields": ["مالک"],
+      "actions": ["view_public"],
+      "critical_queries": [
+        {
+          "case_id": "ls_03_public_response_owner_deny",
+          "actor_roles": ["نقشه‌بردار"],
+          "action": "view_public",
+          "field": "مالک",
+          "facts": {},
+          "expected": "deny"
+        }
+      ]
+    },
+    {
+      "rule_id": "BR-LS-04",
+      "block_id": "B-02-04",
+      "source_text": "قاعدهٔ BR-LS-04: نقشه‌بردار گزارش خودش را تأیید نمی‌کند.",
+      "category": "separation_of_duties",
+      "expected_relevance": "permission",
+      "expected_effect": "deny",
+      "resource_names": ["اندازه‌گیری میدانی"],
+      "actions": ["approve"],
+      "denied_roles": ["نقشه‌بردار"],
+      "conditions": [{"fact": "actor_is_owner", "expected": true}],
+      "critical_queries": [
+        {
+          "case_id": "ls_04_surveyor_self_approve_deny",
+          "actor_roles": ["نقشه‌بردار"],
+          "action": "approve",
+          "facts": {"actor_is_owner": true, "status": "submitted"},
+          "expected": "deny"
+        }
+      ]
+    },
+    {
+      "rule_id": "BR-LS-05",
+      "block_id": "B-02-05",
+      "source_text": "قاعدهٔ BR-LS-05: فقط گزارش‌های ارسال‌شده قابل تأیید هستند.",
+      "category": "workflow_precondition",
+      "expected_relevance": "permission",
+      "expected_effect": "deny_if_not_submitted",
+      "resource_names": ["اندازه‌گیری میدانی"],
+      "actions": ["approve"],
+      "conditions": [{"fact": "status", "expected": "submitted"}],
+      "critical_queries": [
+        {
+          "case_id": "ls_05_approve_draft_deny",
+          "actor_roles": ["بازبین شهرداری"],
+          "action": "approve",
+          "facts": {"status": "draft"},
+          "expected": "deny"
+        },
+        {
+          "case_id": "ls_05_approve_submitted_allow",
+          "actor_roles": ["بازبین شهرداری"],
+          "action": "approve",
+          "facts": {"status": "submitted"},
+          "expected": "allow"
+        }
+      ]
+    },
+    {
+      "rule_id": "BR-LS-06",
+      "block_id": "B-02-06",
+      "source_text": "قاعدهٔ BR-LS-06: نقشه‌بردار به پیش‌نویس همکار دسترسی ندارد.",
+      "category": "ownership_scope",
+      "expected_relevance": "permission",
+      "expected_effect": "deny",
+      "resource_names": ["اندازه‌گیری میدانی"],
+      "actions": ["view", "update", "submit"],
+      "denied_roles": ["نقشه‌بردار"],
+      "conditions": [
+        {"fact": "actor_is_owner", "expected": false},
+        {"fact": "status", "expected": "draft"}
+      ],
+      "critical_queries": [
+        {
+          "case_id": "ls_06_surveyor_colleague_draft_view_deny",
+          "actor_roles": ["نقشه‌بردار"],
+          "action": "view",
+          "facts": {"actor_is_owner": false, "status": "draft"},
+          "expected": "deny"
+        }
+      ]
+    },
+    {
+      "rule_id": "BR-LS-07",
+      "block_id": "B-02-07",
+      "source_text": "قاعدهٔ BR-LS-07: اطلاعات تماس و شناسهٔ ملی مالک فقط برای خود مالک و بازبین مجاز است.",
+      "category": "data_privacy_or_condition",
+      "expected_relevance": "permission",
+      "expected_effect": "allow_disjunction",
+      "resource_names": ["قطعه", "قطعه زمین"],
+      "fields": ["اطلاعات تماس مالک", "شناسه ملی مالک"],
+      "actions": ["view"],
+      "allowed_roles": ["مالک زمین", "بازبین شهرداری"],
+      "conditions": [
+        {"or": [
+          {"role": "مالک زمین", "fact": "actor_is_owner", "expected": true},
+          {"role": "بازبین شهرداری"}
+        ]}
+      ],
+      "critical_queries": [
+        {
+          "case_id": "ls_07_surveyor_owner_pii_deny",
+          "actor_roles": ["نقشه‌بردار"],
+          "action": "view",
+          "field": "شناسه ملی مالک",
+          "facts": {},
+          "expected": "deny"
+        },
+        {
+          "case_id": "ls_07_other_landowner_pii_deny",
+          "actor_roles": ["مالک زمین"],
+          "action": "view",
+          "field": "شناسه ملی مالک",
+          "facts": {"actor_is_owner": false},
+          "expected": "deny"
+        },
+        {
+          "case_id": "ls_07_inspector_owner_pii_allow",
+          "actor_roles": ["بازبین شهرداری"],
+          "action": "view",
+          "field": "شناسه ملی مالک",
+          "facts": {},
+          "expected": "allow"
+        }
+      ]
+    }
+  ]
+}

@@ -100,7 +100,7 @@ class _RunStarter:
 
     def _abort_orphan(self, run_id: str) -> str:
         path = self._store.path_for(run_id, _STATUS_FILE)
-        status = _read_status(path)
+        status = read_status(path)
         if status.get("state") not in {"RUNNING", "QUEUED"}:
             return "not_running"
         status["state"] = "ABORTED"
@@ -112,7 +112,10 @@ class _RunStarter:
     def _record_startup_failure(self, run_id: str, exc: Exception) -> None:
         """Write an ERROR status and trace entry when setup fails before the pipeline starts."""
         status_path = self._store.path_for(run_id, _STATUS_FILE)
-        if status_path.exists() and _read_status(status_path).get("state") != "QUEUED":
+        if (
+            status_path.exists()
+            and read_status(status_path).get("state") not in _INTERRUPTED_STATES
+        ):
             return
         now = datetime.now(UTC).isoformat()
         error_code = type(exc).__name__
@@ -173,7 +176,8 @@ def _default_runner_factory(target: TargetInputs | None = None) -> StageRunner:
     return build_runner(build_runtime(Settings()), target=target)
 
 
-def _read_status(path: Path) -> dict[str, Any]:
+def read_status(path: Path) -> dict[str, Any]:
+    """Read a run status or return an empty mapping when it is unavailable."""
     try:
         value = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError):
@@ -189,7 +193,7 @@ def recover_interrupted_runs(runs_root: Path) -> None:
         if not run_dir.is_dir():
             continue
         status_path = console_path(run_dir, _STATUS_FILE)
-        status = _read_status(status_path)
+        status = read_status(status_path)
         if status.get("state") not in _INTERRUPTED_STATES:
             continue
         status["state"] = "ABORTED"

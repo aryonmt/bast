@@ -7,6 +7,7 @@ from collections.abc import Callable, Mapping, Sequence
 from bast_agent.domain.blocks import Block
 from bast_agent.domain.document_review import EvidenceSpan
 from bast_agent.domain.global_review import (
+    GlobalIssue,
     GlobalReviewAnswer,
     GlobalReviewAudit,
     PolicyConfirmation,
@@ -23,11 +24,13 @@ duplicate concepts, omissions, exceptions and conflicting assertions; do not sil
 discard roles or rules. Give alternatives where ambiguous. Cite source spans and candidate IDs
 only from this request. A suggested issue is not itself a verified change. Return no issue only
 when this group provides no basis for one. Missing cross-group context remains unresolved.
-When policy_claims are present, verify their actor, resource, action, field, effect, every
-condition and exception against the complete supplied document. An explicit confirmation must
-refer to the exact claim_id and revision and cite the source spans supporting the whole draft.
-Do not confirm a narrower, broader, missing, conflicting, or otherwise uncertain interpretation.
-Omit unverified drafts from policy_confirmations. Silence does not confirm a draft.
+When policy_claims are present, check each claim's actor, resource, action, field, effect,
+predicates, closed_roles, and exceptions against the complete supplied sources. For every
+policy_claim that faithfully captures the source rule, add a PolicyConfirmation entry with its
+exact claim_id, revision, and supporting source spans to policy_confirmations. Only omit a draft
+from policy_confirmations if it contradicts the document, misses a material condition or
+exception, or uses an ungrounded actor, resource, action, or effect. Silence does not confirm a
+draft.
 """
 
 
@@ -65,14 +68,16 @@ def _review_payload(
     return json.dumps(payload, ensure_ascii=False), spans
 
 
-def _valid_confirmations(
+def _filter_confirmations(
     confirmations: tuple[PolicyConfirmation, ...],
     claims: Mapping[str, SemanticClaim],
     spans: tuple[EvidenceSpan, ...],
-) -> bool:
-    if len({item.claim_id for item in confirmations}) != len(confirmations):
-        return False
+) -> tuple[PolicyConfirmation, ...]:
+    seen: set[str] = set()
+    accepted: list[PolicyConfirmation] = []
     for item in confirmations:
+        if item.claim_id in seen:
+            continue
         claim = claims.get(item.claim_id)
         if (
             claim is None
@@ -82,21 +87,36 @@ def _valid_confirmations(
                 any(_contains(cited, ref) for cited in item.evidence) for ref in claim.evidence
             )
         ):
-            return False
-    return True
+            continue
+        seen.add(item.claim_id)
+        accepted.append(item)
+    return tuple(accepted)
+
+
+def _issue_blocks_confirmation(
+    issue: GlobalIssue,
+    confirmation: PolicyConfirmation,
+) -> bool:
+    issue_blocks = {span.block_id for span in issue.evidence}
+    conf_blocks = {span.block_id for span in confirmation.evidence}
+    return bool(issue_blocks & conf_blocks)
 
 
 def confirmed_policy_revisions(
     reviews: Sequence[GlobalReviewAudit],
 ) -> set[tuple[str, int]]:
-    """Return exact revisions explicitly confirmed by a complete conflict-free review."""
-    return {
-        (item.claim_id, item.revision)
-        for review in reviews
-        if review.outcome == "reviewed" and not review.cross_group_pending and not review.issues
-        for item in review.policy_confirmations
-        if item.claim_id in review.policy_confirmation_ids
-    }
+    """Return exact revisions explicitly confirmed without overlapping unresolved issues."""
+    confirmed: set[tuple[str, int]] = set()
+    for review in reviews:
+        if review.outcome != "reviewed" or review.cross_group_pending:
+            continue
+        for item in review.policy_confirmations:
+            if item.claim_id not in review.policy_confirmation_ids:
+                continue
+            if any(_issue_blocks_confirmation(issue, item) for issue in review.issues):
+                continue
+            confirmed.add((item.claim_id, item.revision))
+    return confirmed
 
 
 class GlobalReviewer:
@@ -235,24 +255,25 @@ class GlobalReviewer:
                 cross_group_pending=partitioned,
                 policy_confirmation_ids=tuple(sent_policies),
             )
-        valid = (
-            not response.dropped
-            and all(
-                set(issue.candidate_ids).issubset(ids)
-                and all(any(_contains(sent, cited) for sent in spans) for cited in issue.evidence)
-                for issue in response.parsed.issues
-            )
-            and _valid_confirmations(response.parsed.policy_confirmations, sent_policies, spans)
+        issues_valid = not response.dropped and all(
+            set(issue.candidate_ids).issubset(ids)
+            and all(any(_contains(sent, cited) for sent in spans) for cited in issue.evidence)
+            for issue in response.parsed.issues
+        )
+        confirmations = (
+            _filter_confirmations(response.parsed.policy_confirmations, sent_policies, spans)
+            if issues_valid
+            else ()
         )
         return GlobalReviewAudit(
             candidate_ids=ids,
             batch_id=batch_id,
             source_spans=spans,
-            outcome="reviewed" if valid else "invalid_answer",
-            issues=response.parsed.issues if valid else (),
+            outcome="reviewed" if issues_valid else "invalid_answer",
+            issues=response.parsed.issues if issues_valid else (),
             cross_group_pending=partitioned,
             model=response.model,
             model_version=response.model_version,
             policy_confirmation_ids=tuple(sent_policies),
-            policy_confirmations=response.parsed.policy_confirmations if valid else (),
+            policy_confirmations=confirmations,
         )

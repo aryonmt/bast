@@ -37,6 +37,8 @@ def failure_wait_seconds(consecutive_failures: int) -> float:
 
 
 MIN_KEY_INTERVAL_SECONDS = 6.0  # 10 requests per minute per key
+KEY_COOLDOWN_SECONDS = 30.0  # cooldown for a key that returned LlmUnavailableError
+MAX_KEY_FAILOVERS = 3  # max distinct keys tried for one request before giving up
 DAILY_REQUEST_LIMIT = 500  # requests per key per UTC day
 TOKENS_PER_MINUTE_LIMIT = 250_000  # per key
 TOKEN_BUDGET_FRACTION = 0.9  # keep a margin under the per-minute token limit
@@ -89,14 +91,26 @@ class KeyPool:
         self._lock = threading.Lock()
 
     def generate_structured[T: BaseModel](self, request: LlmRequest[T]) -> LlmResponse[T]:
-        """Reserve a start on the best key, wait for it, then call that key."""
+        """Reserve a start on the best key, wait for it, and fail over on unavailability."""
         tokens = estimate_tokens(request)
-        with self._lock:
-            key, start = self._reserve(tokens)
-        wait = start - self._clock()
-        if wait > 0:
-            self._sleep(wait)
-        return key.provider.generate_structured(request)
+        attempts = min(len(self._keys), MAX_KEY_FAILOVERS)
+        last_error: LlmUnavailableError | None = None
+        for _ in range(attempts):
+            with self._lock:
+                key, start = self._reserve(tokens)
+            wait = start - self._clock()
+            if wait > 0:
+                self._sleep(wait)
+            try:
+                return key.provider.generate_structured(request)
+            except LlmUnavailableError as exc:
+                last_error = exc
+                with self._lock:
+                    key.next_start = max(key.next_start, self._clock() + KEY_COOLDOWN_SECONDS)
+        if last_error is not None:
+            raise last_error
+        msg = "KeyPool must allow at least one request attempt"
+        raise RuntimeError(msg)
 
     def _reserve(self, tokens: int) -> tuple[_KeyState, float]:
         today = self._utc_day()
@@ -157,11 +171,13 @@ class ThrottledProvider:
         *,
         clock: Callable[[], float] = time.monotonic,
         sleep: Callable[[float], None] = time.sleep,
+        min_interval_seconds: float = MIN_INTERVAL_SECONDS,
     ) -> None:
         """Wrap ``inner``; ``clock`` and ``sleep`` are injectable for tests."""
         self._inner = inner
         self._clock = clock
         self._sleep = sleep
+        self._min_interval_seconds = min_interval_seconds
         self._lock = threading.Lock()
         self._next_start = 0.0
         self._failures = 0
@@ -170,7 +186,7 @@ class ThrottledProvider:
         """Reserve the next start, wait for it, then call the inner provider."""
         with self._lock:
             start = max(self._clock(), self._next_start)
-            self._next_start = start + MIN_INTERVAL_SECONDS
+            self._next_start = start + self._min_interval_seconds
         wait = start - self._clock()
         if wait > 0:
             self._sleep(wait)

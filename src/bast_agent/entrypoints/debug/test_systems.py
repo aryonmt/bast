@@ -179,15 +179,17 @@ class TargetSystemManager:
                 "--port",
                 str(system.port),
             ]
+            log_path = data_dir / f"{system.id}.log"
             try:
-                process = self._popen(
-                    command,
-                    cwd=service_dir,
-                    env=process_env,
-                    stdin=subprocess.DEVNULL,
-                    stdout=subprocess.DEVNULL,
-                    stderr=subprocess.STDOUT,
-                )
+                with log_path.open("wb") as log_file:
+                    process = self._popen(
+                        command,
+                        cwd=service_dir,
+                        env=process_env,
+                        stdin=subprocess.DEVNULL,
+                        stdout=log_file,
+                        stderr=subprocess.STDOUT,
+                    )
             except OSError as exc:
                 raise TargetSystemStartError from exc
             self._processes[system_id] = process

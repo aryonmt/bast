@@ -1,7 +1,7 @@
 """Bounded candidate reconciliation with original source and citation validation."""
 
 import json
-from collections import Counter, deque
+from collections import Counter
 from collections.abc import Callable, Mapping, Sequence
 from typing import Any, Literal
 
@@ -11,6 +11,7 @@ from bast_agent.domain.candidate_review import CandidateReviewAnswer, CandidateR
 from bast_agent.domain.document_review import EvidenceSpan
 from bast_agent.domain.semantic_model import SemanticSnapshot
 from bast_agent.kernel.hashing import sha256_hex
+from bast_agent.modules.doc_analysis.candidate_review_scheduler import review_candidate_groups
 from bast_agent.ports.clock import Clock
 from bast_agent.ports.llm_provider import LlmError, LlmProvider, LlmRequest
 
@@ -124,51 +125,17 @@ class CandidateReviewer:
         active = tuple(
             candidate for candidate in candidates if candidate.candidate_id not in overridden
         )
-        started = self.clock.monotonic()
-        calls = 0
-        groups = deque(
-            active[offset : offset + self.batch_size]
-            for offset in range(0, len(active), self.batch_size)
+        review_candidate_groups(
+            self,
+            active,
+            audits,
+            candidates_model=candidates_model,
+            index=index,
+            claims=claims,
+            related_sources=related_sources,
+            cancelled=cancelled,
+            prompt=_PROMPT,
         )
-        while groups:
-            group = groups.popleft()
-            payload, spans, eligible = self._prepare(
-                group, candidates_model, index, claims, related_sources or {}
-            )
-            if not eligible or (cancelled and cancelled()) or calls >= self.max_calls:
-                continue
-            if self.clock.monotonic() - started >= self.max_seconds:
-                continue
-            if len(payload.encode("utf-8")) + len(_PROMPT.encode("utf-8")) > self.max_input_bytes:
-                if len(group) > 1:
-                    middle = len(group) // 2
-                    groups.appendleft(group[middle:])
-                    groups.appendleft(group[:middle])
-                continue
-            calls += 1
-            sent_block_ids = {span.block_id for span in spans}
-            sent_claim_ids = {
-                key
-                for key, claim in claims.items()
-                if any(ref.block_id in sent_block_ids for ref in claim.evidence)
-            }
-            responses = self._call(payload, spans, eligible, sent_claim_ids, batch_id=calls)
-            for candidate in group:
-                if candidate.candidate_id not in responses:
-                    continue
-                omitted = tuple(
-                    ref
-                    for ref in (related_sources or {}).get(candidate.candidate_id, ())
-                    if ref not in candidate.source_blocks
-                )[_MAX_RELATED_SOURCES:]
-                audit = responses[candidate.candidate_id]
-                assessment = audit.assessment
-                if omitted and assessment is not None:
-                    assessment = assessment.model_copy(update={"status": "uncertain"})
-                responses[candidate.candidate_id] = audit.model_copy(
-                    update={"assessment": assessment, "omitted_context": omitted}
-                )
-            audits.update(responses)
         return tuple(audits[candidate.candidate_id] for candidate in candidates)
 
     def _prepare(  # noqa: PLR0917 - bounded batch requires each distinct source index

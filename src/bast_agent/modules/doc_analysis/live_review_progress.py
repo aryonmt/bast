@@ -1,5 +1,7 @@
 """Record each stage 4 model request in the existing live console artifact."""
 
+from threading import Lock
+
 from pydantic import BaseModel
 
 from bast_agent.modules.doc_analysis.call_progress import CallProgress
@@ -20,11 +22,14 @@ class ProgressProvider:
         self.provider = provider
         self.progress = progress
         self.counter = 0
+        self._counter_lock = Lock()
 
     def generate_structured[T: BaseModel](self, request: LlmRequest[T]) -> LlmResponse[T]:
         """Record an attempt and its outcome without storing document prompts."""
-        self.counter += 1
-        index = self.progress.start(f"s04-{self.counter:03d}", request.purpose, 1)
+        with self._counter_lock:
+            self.counter += 1
+            call_id = self.counter
+        index = self.progress.start(f"s04-{call_id:03d}", request.purpose, 1)
         try:
             response = self.provider.generate_structured(request)
         except LlmOutputInvalidError as exc:

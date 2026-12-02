@@ -18,7 +18,6 @@ from pydantic import BaseModel
 
 from bast_agent.adapters.llm.answers import parse_answer
 from bast_agent.ports.llm_provider import (
-    STAGE4_PURPOSES,
     LlmOutputInvalidError,
     LlmRequest,
     LlmResponse,
@@ -133,11 +132,7 @@ class GeminiProvider:
         retries = 0
         while True:
             result = self._call_once(request)
-            if (
-                request.purpose in STAGE4_PURPOSES
-                or result.status not in _TRANSIENT_STATUSES
-                or retries >= self._max_rate_limit_retries
-            ):
+            if result.status not in _TRANSIENT_STATUSES or retries >= self._max_rate_limit_retries:
                 return result
             retries += 1
             self._sleep(result.retry_after)
