@@ -33,8 +33,8 @@ Offsets are Unicode code point offsets in the original full block. Copy IDs and 
 For every claim, decide whether it is supported, provisional, or unsupported; whether it is a
 permission rule, other business meaning, or unknown; and whether it can be structured. For a
 supported permission rule, include policy_draft with scope(resource_id, action, optional
-field_id), effect(allow or deny), predicates, and closed_roles when the source defines a closed
-role universe. The predicates list uses objects of these forms: roles_required with roles and mode
+field_id), effect(allow, deny, or require), predicates, and closed_roles when the source defines
+a closed role universe. Predicates use these forms: roles_required with roles and mode
 (any or all); fact_equals with fact and expected; quantity_compare with fact, operator (lt, lte,
 eq, gte, gt), and threshold containing numeric value and unit. Set closed_roles to null unless
 the evidence establishes the complete role universe and permitted subset; otherwise provide
@@ -43,6 +43,8 @@ to every role. Keep unresolved actor, ownership, conditions, exceptions, fields,
 restrictions provisional with encoding_status unresolved and policy_draft null. An example is
 not authority to grant access. Cite the text establishing every constraint. Preserve missing
 conditions and unclear fields as provisional or residual. Never invent values to fill a policy.
+Use require only for a necessary fact that limits the operation regardless of actor, such as
+"only submitted reports can be approved". Include the stated fact and no role predicates.
 Classify pure cross-references, table/list lead-in lines ending in ":" whose rules appear in
 following rows, out-of-system manual/offline procedures, and global default-deny meta-statements
 as relevance="other" with policy_draft=null.

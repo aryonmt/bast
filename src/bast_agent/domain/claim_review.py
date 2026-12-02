@@ -6,9 +6,9 @@ from pydantic import BaseModel, ConfigDict
 
 from bast_agent.domain.policy import (
     ClosedRoles,
-    Effect,
     FactEquals,
     PolicyClaim,
+    PolicyEffect,
     PolicyScope,
     Predicate,
     QuantityCompare,
@@ -20,7 +20,7 @@ class PolicyDraft(BaseModel):
 
     model_config = ConfigDict(frozen=True, extra="forbid")
     scope: PolicyScope
-    effect: Effect
+    effect: PolicyEffect
     predicates: tuple[Predicate, ...] = ()
     closed_roles: ClosedRoles | None = None
 
@@ -30,7 +30,7 @@ class PolicyDraftItem(BaseModel):
 
     model_config = ConfigDict(frozen=True, extra="forbid")
     claim_id: str
-    effect: Literal["allow", "deny", "unresolved"]
+    effect: Literal["allow", "deny", "require", "unresolved"]
     resource_id: str = ""
     action: str = ""
     field_id: str | None = None

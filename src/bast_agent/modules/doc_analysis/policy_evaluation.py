@@ -16,6 +16,7 @@ if TYPE_CHECKING:
     from bast_agent.domain.blocks import DocumentBlocks
     from bast_agent.domain.document_review import EvidenceSpan
     from bast_agent.domain.policy import (
+        ClosedRoles,
         Effect,
         PolicyClaim,
         PolicyProjection,
@@ -60,6 +61,7 @@ class _Match:
     effect: Effect
     missing: frozenset[str]
     implicit: bool = False
+    prerequisite: bool = False
 
 
 def _matches(claim: PolicyClaim, query: PolicyQuery) -> tuple[_Match, ...]:
@@ -78,11 +80,21 @@ def _matches(claim: PolicyClaim, query: PolicyQuery) -> tuple[_Match, ...]:
             )
         )
     checked = [_check(predicate, query) for predicate in predicates]
+    missing = frozenset(fact for truth, fact in checked if truth is None)
+    if claim.effect == "require":
+        if any(truth is False for truth, _ in checked):
+            return (_Match(claim, "deny", frozenset(), prerequisite=True),)
+        return (_Match(claim, "deny", missing, prerequisite=True),) if missing else ()
     if any(truth is False for truth, _ in checked):
         return ()
-    missing = frozenset(fact for truth, fact in checked if truth is None)
     if closed is None:
         return (_Match(claim, claim.effect, missing),)
+    return _closed_matches(claim, closed, query, missing)
+
+
+def _closed_matches(
+    claim: PolicyClaim, closed: ClosedRoles, query: PolicyQuery, missing: frozenset[str]
+) -> tuple[_Match, ...]:
     if query.actor_roles is None:
         needed = missing | {_ROLES}
         return (_Match(claim, "allow", needed), _Match(claim, "deny", needed, implicit=True))
@@ -101,6 +113,11 @@ def _support(matches: Iterable[_Match]) -> tuple[PolicyClaim, ...]:
 
 def _combine(matches: list[_Match]) -> PolicyDecision:
     definite = [match for match in matches if not match.missing]
+    blockers = [match for match in definite if match.prerequisite]
+    if blockers:
+        return PolicyDecision(
+            value="deny", reason="violated_precondition", claims=_support(blockers)
+        )
     explicit = [match for match in definite if not match.implicit]
     effects = {match.effect for match in explicit}
     if effects == {"allow", "deny"}:

@@ -7,6 +7,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 from bast_agent.domain.evidence import EvidenceSpan
 
 Effect = Literal["allow", "deny"]
+PolicyEffect = Literal["allow", "deny", "require"]
 
 
 class _Frozen(BaseModel):
@@ -76,7 +77,7 @@ class PolicyClaim(_Frozen):
     claim_id: str = Field(min_length=1)
     revision: int = Field(ge=1)
     scope: PolicyScope
-    effect: Effect
+    effect: PolicyEffect
     evidence: tuple[EvidenceSpan, ...] = Field(min_length=1)
     predicates: tuple[Predicate, ...] = ()
     closed_roles: ClosedRoles | None = None
@@ -85,6 +86,11 @@ class PolicyClaim(_Frozen):
     def _closed_is_allow(self) -> "PolicyClaim":
         if self.closed_roles is not None and self.effect != "allow":
             msg = "Closed role restriction must describe an allow"
+            raise ValueError(msg)
+        if self.effect == "require" and (
+            not self.predicates or any(isinstance(p, RolesRequired) for p in self.predicates)
+        ):
+            msg = "A necessary condition must describe facts, without role predicates"
             raise ValueError(msg)
         return self
 

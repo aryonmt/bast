@@ -31,6 +31,8 @@ exact claim_id, revision, and supporting source spans to policy_confirmations. O
 from policy_confirmations if it contradicts the document, misses a material condition or
 exception, or uses an ungrounded actor, resource, action, or effect. Silence does not confirm a
 draft.
+Confirm require only when that fact is necessary for the operation across actors. A statement
+of a necessary fact does not grant permission to everyone who satisfies the fact.
 """
 
 

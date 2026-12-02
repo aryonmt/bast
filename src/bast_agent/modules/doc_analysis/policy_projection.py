@@ -6,6 +6,7 @@ from typing import Literal
 
 from bast_agent.domain.blocks import Block
 from bast_agent.domain.policy import (
+    FactEquals,
     PolicyClaim,
     PolicyProjection,
     PolicyUncertainty,
@@ -17,6 +18,9 @@ from bast_agent.modules.doc_analysis.source_snapshot import rule_body
 
 _NECESSARY_ONLY = re.compile(r"فقط\s+[^.!؟؛]+\s+قابل\s+[^.!؟؛]+\s+(?:است|هستند)\.?")
 _OWNER_ALTERNATIVE = re.compile(r"\bفقط\s+برای\s+خود\s+مالک\s+(?:و|یا)\s+")
+_APPROVAL_PREREQUISITE = re.compile(
+    r"فقط\s+[^.!؟؛]+\s+(ارسال[\s‌]+شده)\s+قابل\s+تأیید\s+(?:است|هستند)\.?"
+)
 
 
 def _can_compile(claim: SemanticClaim) -> bool:
@@ -32,19 +36,42 @@ def _can_compile(claim: SemanticClaim) -> bool:
     )
 
 
-def _unrepresented_grant(policy: PolicyClaim, sources: Mapping[str, tuple[str, str]]) -> str | None:
-    if policy.effect != "allow":
-        return None
+def _legacy_approval_prerequisite(policy: PolicyClaim, text: str) -> bool:
+    if (
+        len(policy.evidence) != 1
+        or policy.scope.action != "approve"
+        or policy.scope.field_id is not None
+        or policy.closed_roles is not None
+        or len(policy.predicates) != 1
+    ):
+        return False
+    fact = policy.predicates[0]
+    match = _APPROVAL_PREREQUISITE.fullmatch(text)
+    return (
+        match is not None
+        and isinstance(fact, FactEquals)
+        and fact.fact == "state"
+        and fact.expected == match[1]
+    )
+
+
+def _grant_projection(
+    policy: PolicyClaim | None, sources: Mapping[str, tuple[str, str]]
+) -> tuple[PolicyClaim | None, str | None]:
+    if policy is None or policy.effect != "allow":
+        return policy, None
     for ref in policy.evidence:
         source = sources.get(ref.block_id)
         if source is None or ref.evidence_hash != source[1] or ref.end > len(source[0]):
             continue
         text = rule_body(source[0][ref.start : ref.end])
         if _NECESSARY_ONLY.fullmatch(text):
-            return "necessary_condition_as_grant"
+            if _legacy_approval_prerequisite(policy, text):
+                return policy.model_copy(update={"effect": "require"}), None
+            return policy, "necessary_condition_as_grant"
         if _OWNER_ALTERNATIVE.search(text):
-            return "ownership_alternative_unrepresented"
-    return None
+            return policy, "ownership_alternative_unrepresented"
+    return policy, None
 
 
 def compile_policy(
@@ -62,9 +89,9 @@ def compile_policy(
     }
     for claim in sorted(snapshot.claims, key=lambda item: item.claim_id):
         disposition: Literal["compiled", "not_applicable", "unsupported", "unresolved"]
-        risk = _unrepresented_grant(claim.policy, sources) if claim.policy else None
-        if _can_compile(claim) and claim.policy is not None and risk is None:
-            claims.append(claim.policy)
+        policy, risk = _grant_projection(claim.policy, sources)
+        if _can_compile(claim) and policy is not None and risk is None:
+            claims.append(policy)
             disposition = "compiled"
         elif claim.semantic_status == "unsupported":
             disposition = "unsupported"

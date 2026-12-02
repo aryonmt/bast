@@ -29,7 +29,9 @@ Use canonical IDs from symbols (business_roles, entities, business_fields) for r
 role_universe, resource_id, and field_id, and canonical action verbs from operations whenever a
 matching entry exists.
 Put actor roles in roles; choose any or all only as stated. Fill resource_id, action, field_id
-and effect (allow or deny) directly.
+and effect (allow, deny, or require) directly. Use require only for a necessary fact
+limiting the operation regardless of actor. Include the fact or limit and leave roles and
+role_universe empty. Satisfying a necessary condition does not grant permission.
 Represent ownership, assignment, independence/separation-of-duties, and resource states in facts
 as {fact, expected} (for example actor_is_owner=true/false, actor_is_property_owner=false,
 state="published") rather than inventing compound role names.

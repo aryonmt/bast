@@ -186,3 +186,32 @@ def test_incomplete_global_source_blocks_otherwise_definite_result() -> None:
     result = policy.decide(PolicyQuery(scope=SCOPE))
     assert result.value == "unknown"
     assert result.reason == "incomplete_source_review"
+
+
+@pytest.mark.parametrize(
+    ("roles", "facts", "value", "reason"),
+    [
+        (("manager",), {"state": "draft"}, "deny", "violated_precondition"),
+        (("manager",), {"state": "submitted"}, "allow", "explicit_allow"),
+        (("manager",), {}, "unknown", "missing_facts"),
+        (("staff",), {"state": "submitted"}, "unknown", "no_applicable_rule"),
+    ],
+)
+def test_necessary_state_restricts_grants_without_creating_one(
+    roles: tuple[str, ...], facts: dict[str, bool | int | str | Quantity], value: str, reason: str
+) -> None:
+    grant = claim("a", "allow").model_copy(
+        update={"predicates": (RolesRequired(roles=("manager",), mode="any"),)}
+    )
+    guard = PolicyClaim(
+        claim_id="state",
+        revision=1,
+        scope=SCOPE,
+        effect="require",
+        evidence=EVIDENCE,
+        predicates=(FactEquals(fact="state", expected="submitted"),),
+    )
+    result = PermissionPolicy((grant, guard), source=SOURCE).decide(
+        PolicyQuery(scope=SCOPE, actor_roles=roles, facts=facts)
+    )
+    assert (result.value, result.reason) == (value, reason)

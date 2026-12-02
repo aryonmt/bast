@@ -154,6 +154,44 @@ def test_projection_holds_incomplete_grants_even_after_review(
     assert not projection.global_incomplete
 
 
+def test_projection_restores_necessary_approval_from_a_cited_legacy_draft() -> None:
+    text = "قاعدهٔ BR-X-01: فقط گزارش‌های ارسال‌شده قابل تأیید هستند."
+    block = SOURCE.blocks[0].model_copy(update={"text": text})
+    evidence = (
+        EvidenceSpan(
+            block_id="b", start=0, end=len(text), evidence_hash=f"sha256:{sha256_hex(text)}"
+        ),
+    )
+    policy = PolicyClaim(
+        claim_id="a",
+        revision=1,
+        scope=PolicyScope(resource_id="report", action="approve"),
+        effect="allow",
+        evidence=evidence,
+        predicates=(FactEquals(fact="state", expected="ارسال‌شده"),),
+    )
+    snapshot = SemanticSnapshot(
+        snapshot_id="test",
+        claims=(
+            SemanticClaim(
+                claim_id="a",
+                revision=1,
+                text=text,
+                evidence=evidence,
+                semantic_status="supported",
+                encoding_status="structured",
+                relevance="permission",
+                policy=policy,
+            ),
+        ),
+    )
+
+    projection = compile_policy(snapshot, source_complete=True, source_blocks=(block,))
+
+    assert projection.claims == (policy.model_copy(update={"effect": "require"}),)
+    assert not projection.uncertainties
+
+
 def test_evaluator_from_projection_respects_global_incompleteness() -> None:
     snapshot = SemanticSnapshot(snapshot_id="s", claims=())
     projection = compile_policy(snapshot, source_complete=False)
