@@ -122,6 +122,37 @@ def test_gemini_logs_transport_timeout_without_exception_details(
     assert "private transport detail" not in caplog.text
 
 
+def test_gemini_records_only_normalized_quota_categories(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    def handler(_request: httpx.Request) -> httpx.Response:
+        return httpx.Response(
+            429,
+            json={
+                "error": {
+                    "message": "secret provider message",
+                    "details": [
+                        {
+                            "@type": "type.googleapis.com/google.rpc.QuotaFailure",
+                            "violations": [
+                                {"quotaId": "GenerateRequestsPerDayPerProjectPerModel-FreeTier"},
+                                {"quotaId": "GenerateContentInputTokensPerModelPerMinute-FreeTier"},
+                                {"quotaId": "unknown-quota-id", "subject": "private-project-id"},
+                            ],
+                        }
+                    ],
+                }
+            },
+        )
+
+    with pytest.raises(LlmUnavailableError, match=r"HTTP 429 \(quota=rpd,tpm,unknown\)"):
+        provider(handler).generate_structured(request())
+
+    assert "quota=rpd,tpm,unknown" in caplog.text
+    for private in ("secret provider message", "unknown-quota-id", "private-project-id"):
+        assert private not in caplog.text
+
+
 def test_gemini_uses_default_wait_for_nonfinite_retry_after(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
