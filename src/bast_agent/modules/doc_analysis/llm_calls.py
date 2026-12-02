@@ -91,10 +91,10 @@ class BatchCaller:
                 msg = "stopped: the failure limit was reached by another batch"
                 raise LlmFailureLimitError(msg)
             attempts += 1
-            index = self._progress.start(plan.batch_id, plan.pass_name, attempts)
+            index, call_ref = self._progress.start(plan.batch_id, plan.pass_name, attempts)
             request = self._build_request(plan, schema, attempts, last_invalid_error)
             try:
-                resp = self._llm.generate_structured(request)
+                resp = self._llm.generate_structured(replace(request, call_ref=call_ref))
                 resp, notes = _clean_references(resp, post_validate)
                 errors.extend(notes)
                 errors.extend(resp.dropped)

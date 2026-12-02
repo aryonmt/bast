@@ -518,9 +518,10 @@ class _AlwaysFails:
     def __init__(self, error: Exception) -> None:
         self._error = error
         self.calls = 0
+        self.call_refs: list[str | None] = []
 
     def generate_structured(self, request: LlmRequest[T]) -> LlmResponse[T]:
-        del request
+        self.call_refs.append(request.call_ref)
         self.calls += 1
         raise self._error
 
@@ -557,6 +558,8 @@ def test_timeouts_are_retried_then_the_stage_fails_with_live_progress_kept() -> 
     progress = json.loads(store.read_text("r17", "llm_progress.json"))["calls"]
     assert {c["state"] for c in progress} == {"unavailable"}
     assert [c["attempt"] for c in progress] == [1, 2, 3]
+    assert [c["call_ref"] for c in progress] == ["r17/s02-001", "r17/s02-002", "r17/s02-003"]
+    assert set(llm.call_refs) == {c["call_ref"] for c in progress}
 
 
 @pytest.mark.integration

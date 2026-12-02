@@ -1,4 +1,4 @@
-"""Live status of the model calls of stage 2, written to ``llm_progress.json`` in the run folder.
+"""Live status of stages 2 and 4 model calls in the run's ``llm_progress.json``.
 
 The file is an artifact, not a trace event: the console reads it while the stage is running, so
 a person can see each request as it is sent, answered, retried or failed.
@@ -56,24 +56,29 @@ class CallProgress:
             default=0,
         )
 
-    def start(self, batch_id: str, pass_name: str, attempt: int) -> int:
-        """Record that an attempt was sent; return its index for :meth:`finish`."""
+    def start(self, batch_id: str, pass_name: str, attempt: int) -> tuple[int, str]:
+        """Record an extraction attempt and return its index and log reference."""
         with self._lock:
-            return self._append(batch_id, pass_name, attempt)
+            call_id = f"s02-{len(self._calls) + 1:03d}"
+            return self._append(batch_id, pass_name, attempt, call_id=call_id)
 
     def start_review(self, pass_name: str) -> tuple[int, str]:
         """Allocate one run-wide review ID and return its index and log reference."""
         with self._lock:
             self._review_count += 1
             batch_id = f"s04-{self._review_count:03d}"
-            return self._append(batch_id, pass_name, 1), f"{self._run_id}/{batch_id}"
+            return self._append(batch_id, pass_name, 1, call_id=batch_id)
 
-    def _append(self, batch_id: str, pass_name: str, attempt: int) -> int:
+    def _append(
+        self, batch_id: str, pass_name: str, attempt: int, *, call_id: str
+    ) -> tuple[int, str]:
+        call_ref = f"{self._run_id}/{call_id}"
         self._calls.append(
             {
                 "batch_id": batch_id,
                 "pass": pass_name,
                 "attempt": attempt,
+                "call_ref": call_ref,
                 "state": "running",
                 "started_at": _now(),
                 "ended_at": None,
@@ -81,7 +86,7 @@ class CallProgress:
             }
         )
         self._flush()
-        return len(self._calls) - 1
+        return len(self._calls) - 1, call_ref
 
     def finish(
         self,
