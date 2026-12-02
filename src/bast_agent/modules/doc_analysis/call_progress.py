@@ -108,6 +108,15 @@ class CallProgress:
                 entry["raw_output"] = self._redact(raw_output)
             self._flush()
 
+    def key_error(self, index: int, description: str) -> None:
+        """Record a local key label and error while the logical call is still running."""
+        with self._lock:
+            errors = self._calls[index].setdefault("key_errors", [])
+            safe = self._redact(description)
+            if safe not in errors:
+                errors.append(safe)
+                self._flush()
+
     def _flush(self) -> None:
         self._store.write_json(self._run_id, PROGRESS_FILE, {"calls": self._calls})
 

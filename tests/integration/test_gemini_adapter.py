@@ -33,6 +33,8 @@ class Answer(BaseModel):
 def provider(
     handler: Callable[[httpx.Request], httpx.Response],
     waits: list[float] | None = None,
+    *,
+    key_label: str | None = None,
 ) -> GeminiProvider:
     client = httpx.Client(
         base_url="https://gemini.test/v1beta",
@@ -41,6 +43,7 @@ def provider(
     recorded = waits if waits is not None else []
     return GeminiProvider(
         api_key=FAKE_KEY,
+        key_label=key_label,
         model="model-x",
         client=client,
         sleep=recorded.append,
@@ -83,6 +86,7 @@ def test_gemini_logs_each_transient_error_without_request_or_response_data(
     waits: list[float] = []
 
     call_ref = "20261130T100000Z-000001/s04-011"
+    key_errors: list[str] = []
 
     def handler(http_request: httpx.Request) -> httpx.Response:
         assert call_ref.encode() not in http_request.content
@@ -95,7 +99,9 @@ def test_gemini_logs_each_transient_error_without_request_or_response_data(
             json={"error": {"message": "provider-secret-detail"}},
         )
 
-    provider(handler, waits).generate_structured(replace(request(), call_ref=call_ref))
+    provider(handler, waits, key_label="BAST_GEMINI_API_KEY_2").generate_structured(
+        replace(request(), call_ref=call_ref, on_key_error=key_errors.append)
+    )
 
     assert waits == [9, 9]
     assert "purpose=pass1_section attempt=1 status=429" in caplog.text
@@ -103,6 +109,8 @@ def test_gemini_logs_each_transient_error_without_request_or_response_data(
     assert "elapsed_ms=" in caplog.text
     assert "retry_in_seconds=9 retry_delay_source=header" in caplog.text
     assert caplog.text.count(f"call_ref={call_ref}") == 2
+    assert key_errors == ["BAST_GEMINI_API_KEY_2 · HTTP 429", "BAST_GEMINI_API_KEY_2 · HTTP 503"]
+    assert caplog.text.count("key_slot=BAST_GEMINI_API_KEY_2") == 2
     for private in (FAKE_KEY, "system text", "user text", "provider-secret-detail"):
         assert private not in caplog.text
 

@@ -70,6 +70,7 @@ class GeminiProvider:
 
     Args:
         api_key: Gemini API key (kept in memory only; never logged).
+        key_label: Non-secret configuration name for local diagnostics.
         model: Model name, for example ``gemini-3.5-flash-lite``.
         client: HTTP client; a default one is created when omitted (tests inject a mock).
         max_rate_limit_retries: How many times an HTTP 429 is retried before giving up.
@@ -81,12 +82,14 @@ class GeminiProvider:
         *,
         api_key: str,
         model: str,
+        key_label: str | None = None,
         client: httpx.Client | None = None,
         max_rate_limit_retries: int = 2,
         sleep: Callable[[float], None] = time.sleep,
     ) -> None:
         """Store the key, the model name, the HTTP client and the retry policy."""
         self._api_key = api_key
+        self._key_label = key_label
         self._model = model
         self._client = client or httpx.Client(base_url=GEMINI_BASE_URL, timeout=300.0)
         self._max_rate_limit_retries = max_rate_limit_retries
@@ -146,12 +149,14 @@ class GeminiProvider:
                 result = self._call_once(request)
             except LlmUnavailableError as exc:
                 logger.warning(
-                    "Gemini purpose=%s attempt=%d transport_error=%s elapsed_ms=%d call_ref=%s",
+                    "Gemini purpose=%s attempt=%d transport_error=%s elapsed_ms=%d "
+                    "call_ref=%s key_slot=%s",
                     request.purpose,
                     attempt,
                     type(exc.__cause__).__name__,
                     _elapsed_ms(started),
                     request.call_ref,
+                    self._key_label,
                 )
                 raise
             retrying = (
@@ -164,7 +169,7 @@ class GeminiProvider:
             if result.status != _HTTP_OK or elapsed_ms >= _SLOW_REQUEST_MS:
                 logger.warning(
                     "Gemini purpose=%s attempt=%d status=%d elapsed_ms=%d "
-                    "retry_in_seconds=%s retry_delay_source=%s call_ref=%s quota=%s",
+                    "retry_in_seconds=%s retry_delay_source=%s call_ref=%s quota=%s key_slot=%s",
                     request.purpose,
                     attempt,
                     result.status,
@@ -173,6 +178,7 @@ class GeminiProvider:
                     ("default" if result.retry_after is None else "header") if retrying else None,
                     request.call_ref,
                     result.quota,
+                    self._key_label,
                 )
             if not retrying:
                 return result
@@ -187,9 +193,13 @@ class GeminiProvider:
                 json=self._body(request),
             )
         except httpx.HTTPError as exc:
+            if self._key_label and request.on_key_error:
+                request.on_key_error(f"{self._key_label} · {type(exc).__name__}")
             msg = f"gemini request failed: {type(exc).__name__}"
             raise LlmUnavailableError(msg) from exc
         if response.status_code != _HTTP_OK:
+            if self._key_label and request.on_key_error:
+                request.on_key_error(f"{self._key_label} · HTTP {response.status_code}")
             return _Answer(
                 status=response.status_code,
                 retry_after=_retry_after_seconds(response),

@@ -14,17 +14,18 @@ pytestmark = pytest.mark.unit
 def test_extraction_and_review_share_the_same_gemini_provider(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    made: list[GeminiProvider] = []
+    labels: list[str] = []
 
-    def record(settings: Settings, api_key: str) -> GeminiProvider:
-        provider = GeminiProvider(api_key=api_key, model=settings.gemini_model)
-        made.append(provider)
-        return provider
+    def record(settings: Settings, api_key: str, *, key_label: str) -> GeminiProvider:
+        labels.append(key_label)
+        return GeminiProvider(api_key=api_key, model=settings.gemini_model)
 
     monkeypatch.setattr(bootstrap, "_gemini_provider", record)
     settings = Settings(
         _env_file=None,
-        gemini_api_key=SecretStr("fake-key"),
+        gemini_api_key_2=SecretStr("fake-key"),
+        gemini_api_key_4=SecretStr("fake-key"),
+        gemini_api_key_7=SecretStr("another-fake-key"),
     )
 
     def check_providers(**kwargs):
@@ -33,5 +34,4 @@ def test_extraction_and_review_share_the_same_gemini_provider(
 
     monkeypatch.setattr(bootstrap, "build_default_stages", check_providers)
     bootstrap.build_runner(bootstrap.build_runtime(settings))
-    assert len(made) == 1
-    assert isinstance(made[0], GeminiProvider)
+    assert labels == ["BAST_GEMINI_API_KEY_2", "BAST_GEMINI_API_KEY_7"]

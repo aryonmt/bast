@@ -1,6 +1,7 @@
 """Record each stage 4 model request in the existing live console artifact."""
 
 from dataclasses import replace
+from functools import partial
 from threading import Lock
 
 from pydantic import BaseModel
@@ -31,7 +32,11 @@ class ProgressProvider:
             self.counter += 1
         index, call_ref = self.progress.start_review(request.purpose)
         try:
-            response = self.provider.generate_structured(replace(request, call_ref=call_ref))
+            response = self.provider.generate_structured(
+                replace(
+                    request, call_ref=call_ref, on_key_error=partial(self.progress.key_error, index)
+                )
+            )
         except LlmOutputInvalidError as exc:
             self.progress.finish(index, "invalid", str(exc))
             raise

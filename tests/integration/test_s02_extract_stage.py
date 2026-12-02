@@ -522,6 +522,8 @@ class _AlwaysFails:
 
     def generate_structured(self, request: LlmRequest[T]) -> LlmResponse[T]:
         self.call_refs.append(request.call_ref)
+        if request.on_key_error:
+            request.on_key_error("BAST_GEMINI_API_KEY_7 · ReadTimeout")
         self.calls += 1
         raise self._error
 
@@ -560,6 +562,7 @@ def test_timeouts_are_retried_then_the_stage_fails_with_live_progress_kept() -> 
     assert [c["attempt"] for c in progress] == [1, 2, 3]
     assert [c["call_ref"] for c in progress] == ["r17/s02-001", "r17/s02-002", "r17/s02-003"]
     assert set(llm.call_refs) == {c["call_ref"] for c in progress}
+    assert all(c["key_errors"] == ["BAST_GEMINI_API_KEY_7 · ReadTimeout"] for c in progress)
 
 
 @pytest.mark.integration

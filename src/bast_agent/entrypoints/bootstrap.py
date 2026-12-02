@@ -131,35 +131,37 @@ def build_runner(
 
 def _gemini_pool(settings: Settings) -> LlmProvider:
     keys = _gemini_keys(settings)
-    providers: list[LlmProvider] = [_gemini_provider(settings, key) for key in dict.fromkeys(keys)]
+    providers: list[LlmProvider] = [
+        _gemini_provider(settings, key, key_label=label) for key, label in keys.items()
+    ]
     # KeyPool enforces each key's rate limit; retain backoff without serialising distinct keys.
     return ThrottledProvider(KeyPool(providers), min_interval_seconds=0.0)
 
 
-def _gemini_keys(settings: Settings) -> list[str]:
-    keys = [
-        secret.get_secret_value()
-        for secret in (
-            settings.gemini_api_key,
-            settings.gemini_api_key_2,
-            settings.gemini_api_key_3,
-            settings.gemini_api_key_4,
-            settings.gemini_api_key_5,
-            settings.gemini_api_key_6,
-            settings.gemini_api_key_7,
-            settings.gemini_api_key_8,
-            settings.gemini_api_key_9,
-        )
-        if secret is not None and secret.get_secret_value()
-    ]
+def _gemini_keys(settings: Settings) -> dict[str, str]:
+    keys: dict[str, str] = {}
+    for field in (
+        "gemini_api_key",
+        "gemini_api_key_2",
+        "gemini_api_key_3",
+        "gemini_api_key_4",
+        "gemini_api_key_5",
+        "gemini_api_key_6",
+        "gemini_api_key_7",
+        "gemini_api_key_8",
+        "gemini_api_key_9",
+    ):
+        secret = getattr(settings, field)
+        if secret is not None and (key := secret.get_secret_value()):
+            keys.setdefault(key, f"BAST_{field.upper()}")
     if not keys:
         msg = "Configure BAST_GEMINI_API_KEY or another Gemini key for extraction and review"
         raise PipelineConfigurationError(msg)
     return keys
 
 
-def _gemini_provider(settings: Settings, api_key: str) -> GeminiProvider:
-    return GeminiProvider(api_key=api_key, model=settings.gemini_model)
+def _gemini_provider(settings: Settings, api_key: str, *, key_label: str) -> GeminiProvider:
+    return GeminiProvider(api_key=api_key, model=settings.gemini_model, key_label=key_label)
 
 
 def _redactor(settings: Settings) -> Callable[[object], object]:

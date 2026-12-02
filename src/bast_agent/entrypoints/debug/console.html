@@ -2067,7 +2067,8 @@ function renderLlmCalls(llmCalls) {
     const st = String(c.state || "running");
     const label = LLM_STATE_LABELS[st] || st;
     const dot = st === "running" ? `<span class="pulse-dot" aria-hidden="true"></span>` : "";
-    const errText = c.error ? esc(c.error) : "—";
+    const keyErrors = Array.isArray(c.key_errors) ? c.key_errors : [];
+    const errText = [c.error, ...keyErrors].filter(Boolean).map(esc).join("<br>") || "—";
     const stage = STAGE_TITLES[c.stage] || c.stage || "—";
     const operation = REVIEW_CALL_LABELS[c.pass] || c.pass || "—";
     return `

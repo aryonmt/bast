@@ -27,6 +27,9 @@ class Provider:
     def generate_structured[T: BaseModel](self, request: LlmRequest[T]) -> LlmResponse[T]:
         calls = json.loads(self.store.read_text(RUN_ID, "llm_progress.json"))["calls"]
         assert calls[-1]["state"] == "running"
+        assert request.on_key_error is not None
+        request.on_key_error("BAST_GEMINI_API_KEY_2 · HTTP 429")
+        request.on_key_error("BAST_GEMINI_API_KEY_2 · HTTP 429")
         msg = "offline"
         raise LlmUnavailableError(msg)
 
@@ -45,6 +48,7 @@ def test_live_review_preserves_previous_stage_and_records_failure() -> None:
     assert calls[0]["batch_id"] == "old"
     assert calls[1]["pass"] == "reconcile_candidates"
     assert calls[1]["state"] == "unavailable"
+    assert calls[1]["key_errors"] == ["BAST_GEMINI_API_KEY_2 · HTTP 429"]
     assert provider.counter == 1
 
 

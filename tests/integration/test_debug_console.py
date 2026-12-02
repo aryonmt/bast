@@ -143,8 +143,13 @@ def test_timeline_resolves_numbered_outputs_by_logical_name(runs_root: Path) -> 
 
 
 def test_timeline_attributes_live_document_review_calls_to_their_stage(runs_root: Path) -> None:
-    calls = [
-        {"batch_id": "batch-001", "pass": "extract", "state": "ok"},
+    calls: list[dict[str, object]] = [
+        {
+            "batch_id": "batch-001",
+            "pass": "extract",
+            "state": "ok",
+            "key_errors": ["BAST_GEMINI_API_KEY_2 · HTTP 429"],
+        },
         {"batch_id": "s04-001", "pass": "review_business_document_source", "state": "running"},
     ]
     (runs_root / RUN_ID / "llm_progress.json").write_text(
