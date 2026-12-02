@@ -42,6 +42,14 @@ def _check_identity(
                 raise ValueError(msg)
 
 
+def _relevance_status(expected: str | None, observed: list[str], *, has_evidence: bool) -> str:
+    if expected is None:
+        return "not_labeled"
+    if not has_evidence:
+        return "missing_evidence"
+    return "matched" if expected in observed else "mismatch"
+
+
 def evaluate_run(run_dir: Path, golden_path: Path) -> dict[str, Any]:
     """Compare local analysis artifacts with the golden rules."""
     golden = json.loads(golden_path.read_text(encoding="utf-8"))
@@ -69,6 +77,10 @@ def evaluate_run(run_dir: Path, golden_path: Path) -> dict[str, Any]:
         structured = [c for c in matched if c.get("encoding_status") == "structured"]
         supported = [c for c in matched if c.get("semantic_status") == "supported"]
         compiled = [c for c in matched if c.get("claim_id") in compiled_ids]
+        expected_relevance = rule.get("expected_relevance")
+        observed_relevance = sorted(
+            {value for c in matched if isinstance(value := c.get("relevance"), str)}
+        )
         rule_rows.append(
             {
                 "rule_id": rule["rule_id"],
@@ -78,6 +90,11 @@ def evaluate_run(run_dir: Path, golden_path: Path) -> dict[str, Any]:
                 "structured_drafts": len(structured),
                 "supported_claims": len(supported),
                 "compiled_in_matrix": len(compiled),
+                "expected_relevance": expected_relevance,
+                "observed_relevance": observed_relevance,
+                "relevance_status": _relevance_status(
+                    expected_relevance, observed_relevance, has_evidence=bool(matched)
+                ),
                 "critical_queries_defined": len(rule.get("critical_queries", [])),
             }
         )
@@ -99,6 +116,9 @@ def evaluate_run(run_dir: Path, golden_path: Path) -> dict[str, Any]:
             "rules_with_structured_draft": sum(r["structured_drafts"] > 0 for r in rule_rows),
             "rules_supported_by_review": sum(r["supported_claims"] > 0 for r in rule_rows),
             "rules_compiled_in_matrix": sum(r["compiled_in_matrix"] > 0 for r in rule_rows),
+            "rules_with_relevance_mismatch": sum(
+                r["relevance_status"] == "mismatch" for r in rule_rows
+            ),
             "total_critical_queries": sum(r["critical_queries_defined"] for r in rule_rows),
         },
         "rules": rule_rows,
@@ -132,12 +152,16 @@ def main() -> None:
     print(f"  Structured drafts : {s['rules_with_structured_draft']} / {s['total_golden_rules']}")
     print(f"  Supported (S4)    : {s['rules_supported_by_review']} / {s['total_golden_rules']}")
     print(f"  Compiled (S5)     : {s['rules_compiled_in_matrix']} / {s['total_golden_rules']}")
-    print(f"  Critical queries  : {s['total_critical_queries']}")
+    print(
+        f"  Critical queries listed: {s['total_critical_queries']}\n"
+        f"  Relevance mismatches   : {s['rules_with_relevance_mismatch']}"
+    )
     for r in result["rules"]:
         print(
             f"    {r['rule_id']} ({r['block_id']}): "
             f"claims={r['claim_count']} structured={r['structured_drafts']} "
-            f"supported={r['supported_claims']} compiled={r['compiled_in_matrix']}"
+            f"supported={r['supported_claims']} compiled={r['compiled_in_matrix']} "
+            f"relevance={r['relevance_status']}"
         )
     if args.out:
         args.out.write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8")
