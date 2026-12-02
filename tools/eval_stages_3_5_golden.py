@@ -28,11 +28,26 @@ def _load_artifact(run_dir: Path, logical_name: str) -> tuple[dict[str, Any] | N
     return None, None
 
 
+def _check_identity(
+    document_hash: str, model: dict[str, Any] | None, matrix: dict[str, Any] | None
+) -> None:
+    for name, artifact in (("semantic model", model), ("matrix", matrix)):
+        if artifact is not None and artifact.get("document_hash") != document_hash:
+            msg = f"{name} document_hash differs from the golden labels"
+            raise ValueError(msg)
+    if model is not None and matrix is not None:
+        for field in ("run_id", "snapshot_id"):
+            if not model.get(field) or model[field] != matrix.get(field):
+                msg = f"semantic model and matrix do not share the same {field}"
+                raise ValueError(msg)
+
+
 def evaluate_run(run_dir: Path, golden_path: Path) -> dict[str, Any]:
     """Compare local analysis artifacts with the golden rules."""
     golden = json.loads(golden_path.read_text(encoding="utf-8"))
     semantic_model, sm_path = _load_artifact(run_dir, "semantic_model.json")
     matrix, mx_path = _load_artifact(run_dir, "matrix.json")
+    _check_identity(golden["document_hash"], semantic_model, matrix)
 
     claims = (
         semantic_model.get("snapshot", {}).get("claims", []) if semantic_model is not None else []
@@ -45,8 +60,8 @@ def evaluate_run(run_dir: Path, golden_path: Path) -> dict[str, Any]:
 
     by_block: dict[str, list[dict[str, Any]]] = {}
     for claim in claims:
-        for ref in claim.get("evidence", []):
-            by_block.setdefault(ref["block_id"], []).append(claim)
+        for block_id in dict.fromkeys(ref["block_id"] for ref in claim.get("evidence", [])):
+            by_block.setdefault(block_id, []).append(claim)
 
     rule_rows: list[dict[str, Any]] = []
     for rule in golden["rules"]:
@@ -100,7 +115,10 @@ def main() -> None:
     parser.add_argument("--out", type=Path, default=None)
     args = parser.parse_args()
 
-    result = evaluate_run(args.run_dir, args.golden)
+    try:
+        result = evaluate_run(args.run_dir, args.golden)
+    except ValueError as exc:
+        parser.error(str(exc))
     s = result["summary"]
     print(f"System: {result['system_id']}")
     if not result["has_semantic_model"]:
