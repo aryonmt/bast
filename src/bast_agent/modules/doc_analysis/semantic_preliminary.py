@@ -67,6 +67,11 @@ def run_preliminary_review(
         else ()
     )
     literal_ids = tuple(item.claim_id for item in literal)
+    field_entities = {
+        str(f["local_id"]): str(f["entity_ref"])
+        for f in inputs.model.get("business_fields", ())
+        if isinstance(f, dict) and f.get("local_id") and f.get("entity_ref")
+    }
     encoding = (
         encode_policy_drafts(
             source,
@@ -75,6 +80,7 @@ def run_preliminary_review(
             cancelled=ctx.is_cancelled,
             exclude=frozenset(literal_ids),
             vocabulary=(symbols, operations),
+            field_entities=field_entities,
         )
         if policy_provider is not None and not inputs.intake.override_directives
         else ()

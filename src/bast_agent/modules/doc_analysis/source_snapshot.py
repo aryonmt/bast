@@ -39,6 +39,7 @@ def _policy(item: SourceClaim, claim_id: str) -> PolicyClaim | None:
             claim_id=claim_id,
             revision=1,
             scope=draft.scope,
+            field_ids=draft.field_ids,
             effect=draft.effect,
             predicates=draft.predicates,
             closed_roles=draft.closed_roles,

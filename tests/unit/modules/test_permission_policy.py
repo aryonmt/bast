@@ -261,3 +261,25 @@ def test_exclusive_alternatives_keep_ownership_tied_to_its_role(
     assert decision.value == value
     if roles == ("owner",) and not facts:
         assert decision.missing_facts == ("owner",)
+
+
+def test_one_rule_can_cover_two_fields_without_covering_the_whole_resource() -> None:
+    record = PolicyClaim(
+        claim_id="two-fields",
+        revision=1,
+        scope=SCOPE,
+        field_ids=("email", "phone"),
+        effect="deny",
+        evidence=EVIDENCE,
+    )
+    saved = PolicyClaim.model_validate_json(record.model_dump_json())
+    policy = PermissionPolicy((saved,), source=SOURCE)
+
+    for field in ("email", "phone", "address", None):
+        query = PolicyQuery(scope=SCOPE.model_copy(update={"field_id": field}))
+        decision = policy.decide(query)
+        if field in {"email", "phone"}:
+            assert decision.value == "deny"
+            assert decision.claims == (record,)
+        else:
+            assert decision.value == "unknown"

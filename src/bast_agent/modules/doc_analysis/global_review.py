@@ -25,12 +25,13 @@ discard roles or rules. Give alternatives where ambiguous. Cite source spans and
 only from this request. A suggested issue is not itself a verified change. Return no issue only
 when this group provides no basis for one. Missing cross-group context remains unresolved.
 When policy_claims are present, check each claim's actor, resource, action, field, effect,
-predicates, closed_roles, and exceptions against the complete supplied sources. For every
-policy_claim that faithfully captures the source rule, add a PolicyConfirmation entry with its
-exact claim_id, revision, and supporting source spans to policy_confirmations. Only omit a draft
-from policy_confirmations if it contradicts the document, misses a material condition or
-exception, or uses an ungrounded actor, resource, action, or effect. Silence does not confirm a
-draft.
+predicates, closed_roles, and exceptions against the complete supplied sources. Evaluate ALL
+policy_claims in the request—never stop after only a few items. For EVERY
+policy_claim (allow, deny, require, or allow_only) that faithfully captures its source rule, add
+a PolicyConfirmation entry with its exact claim_id, revision, and supporting source spans to
+policy_confirmations. Omit a draft only if it contradicts the document, misses a material
+condition or exception, or uses an ungrounded actor, resource, action, or effect. Silence does
+not confirm a draft.
 Confirm require only when that fact is necessary for the operation across actors. A statement
 of a necessary fact does not grant permission to everyone who satisfies the fact.
 For allow_only, verify the exclusivity, every alternative and its actor-specific conditions,
@@ -97,18 +98,13 @@ def _filter_confirmations(
     return tuple(accepted)
 
 
-def _issue_blocks_confirmation(
-    issue: GlobalIssue,
-    confirmation: PolicyConfirmation,
-) -> bool:
+def _issue_blocks_confirmation(issue: GlobalIssue, confirmation: PolicyConfirmation) -> bool:
     issue_blocks = {span.block_id for span in issue.evidence}
     conf_blocks = {span.block_id for span in confirmation.evidence}
     return bool(issue_blocks & conf_blocks)
 
 
-def confirmed_policy_revisions(
-    reviews: Sequence[GlobalReviewAudit],
-) -> set[tuple[str, int]]:
+def confirmed_policy_revisions(reviews: Sequence[GlobalReviewAudit]) -> set[tuple[str, int]]:
     """Return exact revisions explicitly confirmed without overlapping unresolved issues."""
     confirmed: set[tuple[str, int]] = set()
     for review in reviews:
@@ -140,13 +136,10 @@ class GlobalReviewer:
             msg = "Review budgets must be positive"
             raise ValueError(msg)
         self.provider, self.clock = provider, clock
-        self.max_input_bytes, self.max_calls, self.max_seconds = (
-            max_input_bytes,
-            max_calls,
-            max_seconds,
-        )
+        self.max_input_bytes, self.max_calls = max_input_bytes, max_calls
+        self.max_seconds = max_seconds
 
-    def review(
+    def review(  # noqa: C901, PLR0912, PLR0915 - coordinates bounded cross-group review
         self,
         symbols: Sequence[SymbolOccurrence],
         blocks: Sequence[Block],
@@ -156,22 +149,51 @@ class GlobalReviewer:
     ) -> tuple[GlobalReviewAudit, ...]:
         """Return evidenced issues and explicitly record incomplete cross-group review."""
         if policy_claims and not (cancelled and cancelled()):
-            payload, spans = _review_payload(symbols, blocks, policy_claims)
-            if (
-                spans
-                and len(payload.encode("utf-8")) + len(_PROMPT.encode("utf-8"))
-                <= self.max_input_bytes
-            ):
-                return (
-                    self._call(
-                        payload,
-                        tuple(symbol.candidate_id for symbol in symbols),
-                        spans,
-                        partitioned=False,
-                        batch_id=1,
-                        policy_claims=policy_claims,
-                    ),
-                )
+            chunk_size = 25 if self.max_calls > 1 else len(policy_claims)
+            chunks = [
+                policy_claims[i : i + chunk_size] for i in range(0, len(policy_claims), chunk_size)
+            ]
+            if len(chunks) <= self.max_calls:
+                ids = tuple(symbol.candidate_id for symbol in symbols)
+                built = [_review_payload(symbols, blocks, chunk) for chunk in chunks]
+                prompt_len = len(_PROMPT.encode("utf-8"))
+                if all(
+                    s and len(p.encode("utf-8")) + prompt_len <= self.max_input_bytes
+                    for p, s in built
+                ):
+                    results: list[GlobalReviewAudit] = []
+                    omitted: list[SemanticClaim] = []
+                    for idx, ((p, spans), chunk) in enumerate(
+                        zip(built, chunks, strict=True), start=1
+                    ):
+                        audit = self._call(
+                            p, ids, spans, partitioned=False, batch_id=idx, policy_claims=chunk
+                        )
+                        if audit.outcome == "invalid_answer" and self.max_calls > len(chunks):
+                            retry = self._call(
+                                p, ids, spans, partitioned=False, batch_id=idx, policy_claims=chunk
+                            )
+                            if retry.outcome == "reviewed":
+                                audit = retry
+                        results.append(audit)
+                        if audit.outcome == "reviewed" and not audit.issues:
+                            done = {c.claim_id for c in audit.policy_confirmations}
+                            if done and len(done) < len(chunk):
+                                omitted.extend(c for c in chunk if c.claim_id not in done)
+                    if omitted and len(results) < self.max_calls:
+                        p2, s2 = _review_payload(symbols, blocks, omitted)
+                        if len(p2.encode("utf-8")) + prompt_len <= self.max_input_bytes:
+                            results.append(
+                                self._call(
+                                    p2,
+                                    ids,
+                                    s2,
+                                    partitioned=False,
+                                    batch_id=len(results) + 1,
+                                    policy_claims=omitted,
+                                )
+                            )
+                    return tuple(results)
         if not symbols:
             return ()
         index = {block.id: block for block in blocks}

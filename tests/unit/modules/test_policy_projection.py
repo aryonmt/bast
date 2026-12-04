@@ -2,14 +2,17 @@
 
 import pytest
 
+from bast_agent.domain.business_model import BusinessField
 from bast_agent.domain.document_review import EvidenceSpan
 from bast_agent.domain.policy import (
+    AnyOf,
     FactEquals,
     PolicyClaim,
     PolicyProjection,
     PolicyQuery,
     PolicyScope,
     PolicyUncertainty,
+    PredicateGroup,
     RolesRequired,
 )
 from bast_agent.domain.semantic_model import SemanticClaim, SemanticSnapshot
@@ -192,6 +195,52 @@ def test_projection_restores_necessary_approval_from_a_cited_legacy_draft() -> N
     assert not projection.uncertainties
 
 
+@pytest.mark.parametrize("second_entity", ["order", "shipment"])
+def test_projection_checks_every_field_against_the_frozen_entity(second_entity: str) -> None:
+    policy = PolicyClaim(
+        claim_id="a",
+        revision=1,
+        scope=SCOPE,
+        effect="deny",
+        evidence=(SPAN,),
+        field_ids=("description", "comment"),
+    )
+    fields = {
+        field_id: BusinessField(
+            local_id=field_id,
+            entity_ref=entity,
+            name=field_id,
+            description="",
+            source_blocks=["b"],
+        )
+        for field_id, entity in (("description", "order"), ("comment", second_entity))
+    }
+    snapshot = SemanticSnapshot(
+        snapshot_id="test",
+        claims=(
+            SemanticClaim(
+                claim_id="a",
+                revision=1,
+                text="Rule for two fields",
+                evidence=(SPAN,),
+                semantic_status="supported",
+                encoding_status="structured",
+                relevance="permission",
+                policy=policy,
+            ),
+        ),
+    )
+
+    projection = compile_policy(snapshot, source_complete=True, field_inventory=fields)
+
+    if second_entity == "order":
+        assert projection.claims == (policy,)
+        assert not projection.uncertainties
+    else:
+        assert not projection.claims
+        assert projection.uncertainties[0].reason == "unverified_field_scope"
+
+
 def test_evaluator_from_projection_respects_global_incompleteness() -> None:
     snapshot = SemanticSnapshot(snapshot_id="s", claims=())
     projection = compile_policy(snapshot, source_complete=False)
@@ -230,3 +279,243 @@ def test_family_readiness_has_one_row_for_multiple_field_scopes(source_complete:
             "reasons": expected_reasons,
         }
     ]
+
+
+def test_projection_accepts_allow_only_with_possessive_multi_field_names() -> None:
+    text = "قاعدهٔ BR-LS-07: اطلاعات تماس و شناسهٔ ملی مالک فقط برای خود مالک و بازبین مجاز است."
+    block = SOURCE.blocks[0].model_copy(update={"text": text})
+    evidence = (
+        EvidenceSpan(
+            block_id="b", start=0, end=len(text), evidence_hash=f"sha256:{sha256_hex(text)}"
+        ),
+    )
+    fields = {
+        "f1": BusinessField(
+            local_id="f1",
+            entity_ref="parcel",
+            name="اطلاعات تماس",
+            description="",
+            source_blocks=["b"],
+        ),
+        "f2": BusinessField(
+            local_id="f2",
+            entity_ref="parcel",
+            name="شناسهٔ ملی",
+            description="",
+            source_blocks=["b"],
+        ),
+    }
+    policy = PolicyClaim(
+        claim_id="a",
+        revision=1,
+        scope=PolicyScope(resource_id="parcel", action="view"),
+        field_ids=("f1", "f2"),
+        effect="allow_only",
+        evidence=evidence,
+        predicates=(
+            AnyOf(
+                alternatives=(
+                    PredicateGroup(
+                        predicates=(
+                            RolesRequired(roles=("owner",), mode="any"),
+                            FactEquals(fact="actor_is_owner", expected=True),
+                        )
+                    ),
+                    PredicateGroup(predicates=(RolesRequired(roles=("reviewer",), mode="any"),)),
+                )
+            ),
+        ),
+    )
+    snapshot = SemanticSnapshot(
+        snapshot_id="test",
+        claims=(
+            SemanticClaim(
+                claim_id="a",
+                revision=1,
+                text=text,
+                evidence=evidence,
+                semantic_status="supported",
+                encoding_status="structured",
+                relevance="permission",
+                policy=policy,
+            ),
+        ),
+    )
+    projection = compile_policy(
+        snapshot, source_complete=True, source_blocks=(block,), field_inventory=fields
+    )
+    assert projection.claims == (policy,)
+    assert not projection.uncertainties
+
+
+def test_projection_rejects_multi_role_allow_with_owner_fact() -> None:
+    text = "قاعدهٔ BR-RE-08: سند مالکیت و مدارک هویتی فقط برای مالک همان ملک و بازبین مجاز است."
+    block = SOURCE.blocks[0].model_copy(update={"text": text})
+    evidence = (
+        EvidenceSpan(
+            block_id="b", start=0, end=len(text), evidence_hash=f"sha256:{sha256_hex(text)}"
+        ),
+    )
+    policy = PolicyClaim(
+        claim_id="a",
+        revision=1,
+        scope=PolicyScope(resource_id="deed", action="access"),
+        effect="allow",
+        evidence=evidence,
+        predicates=(
+            FactEquals(fact="actor_is_property_owner", expected=True),
+            RolesRequired(roles=("owner", "reviewer"), mode="any"),
+        ),
+    )
+    snapshot = SemanticSnapshot(
+        snapshot_id="test",
+        claims=(
+            SemanticClaim(
+                claim_id="a",
+                revision=1,
+                text=text,
+                evidence=evidence,
+                semantic_status="supported",
+                encoding_status="structured",
+                relevance="permission",
+                policy=policy,
+            ),
+        ),
+    )
+    projection = compile_policy(snapshot, source_complete=True, source_blocks=(block,))
+    assert not projection.claims
+    assert projection.uncertainties[0].reason == "ownership_alternative_unrepresented"
+
+
+def test_projection_accepts_whole_entity_allow_only_when_entity_equals_subject_fields() -> None:
+    text = "قاعدهٔ BR-LS-07: اطلاعات تماس و شناسهٔ ملی مالک فقط برای خود مالک و بازبین مجاز است."
+    block = SOURCE.blocks[0].model_copy(update={"text": text})
+    evidence = (
+        EvidenceSpan(
+            block_id="b", start=0, end=len(text), evidence_hash=f"sha256:{sha256_hex(text)}"
+        ),
+    )
+    fields = {
+        "f1": BusinessField(
+            local_id="f1",
+            entity_ref="contact_entity",
+            name="اطلاعات تماس",
+            description="",
+            source_blocks=["b"],
+        ),
+        "f2": BusinessField(
+            local_id="f2",
+            entity_ref="contact_entity",
+            name="شناسه ملی",
+            aliases=["شناسهٔ ملی مالک"],
+            description="",
+            source_blocks=["b"],
+        ),
+    }
+    policy = PolicyClaim(
+        claim_id="a",
+        revision=1,
+        scope=PolicyScope(resource_id="contact_entity", action="read"),
+        effect="allow_only",
+        evidence=evidence,
+        predicates=(
+            AnyOf(
+                alternatives=(
+                    PredicateGroup(
+                        predicates=(
+                            RolesRequired(roles=("owner",), mode="any"),
+                            FactEquals(fact="actor_is_owner", expected=True),
+                        )
+                    ),
+                    PredicateGroup(predicates=(RolesRequired(roles=("reviewer",), mode="any"),)),
+                )
+            ),
+        ),
+    )
+    snapshot = SemanticSnapshot(
+        snapshot_id="test",
+        claims=(
+            SemanticClaim(
+                claim_id="a",
+                revision=1,
+                text=text,
+                evidence=evidence,
+                semantic_status="supported",
+                encoding_status="structured",
+                relevance="permission",
+                policy=policy,
+            ),
+        ),
+    )
+    projection = compile_policy(
+        snapshot, source_complete=True, source_blocks=(block,), field_inventory=fields
+    )
+    assert projection.claims == (policy,)
+    assert not projection.uncertainties
+
+
+def test_projection_accepts_allow_only_when_field_name_has_possessive_suffix() -> None:
+    text = "قاعدهٔ BR-LS-07: اطلاعات تماس و شناسهٔ ملی مالک فقط برای خود مالک و بازبین مجاز است."
+    block = SOURCE.blocks[0].model_copy(update={"text": text})
+    evidence = (
+        EvidenceSpan(
+            block_id="b", start=0, end=len(text), evidence_hash=f"sha256:{sha256_hex(text)}"
+        ),
+    )
+    fields = {
+        "f1": BusinessField(
+            local_id="f1",
+            entity_ref="parcel",
+            name="اطلاعات تماس مالک",
+            description="",
+            source_blocks=["b"],
+        ),
+        "f2": BusinessField(
+            local_id="f2",
+            entity_ref="parcel",
+            name="شناسهٔ ملی مالک",
+            description="",
+            source_blocks=["b"],
+        ),
+    }
+    policy = PolicyClaim(
+        claim_id="a",
+        revision=1,
+        scope=PolicyScope(resource_id="parcel", action="read"),
+        field_ids=("f1", "f2"),
+        effect="allow_only",
+        evidence=evidence,
+        predicates=(
+            AnyOf(
+                alternatives=(
+                    PredicateGroup(
+                        predicates=(
+                            RolesRequired(roles=("owner",), mode="any"),
+                            FactEquals(fact="actor_is_owner", expected=True),
+                        )
+                    ),
+                    PredicateGroup(predicates=(RolesRequired(roles=("reviewer",), mode="any"),)),
+                )
+            ),
+        ),
+    )
+    snapshot = SemanticSnapshot(
+        snapshot_id="test",
+        claims=(
+            SemanticClaim(
+                claim_id="a",
+                revision=1,
+                text=text,
+                evidence=evidence,
+                semantic_status="supported",
+                encoding_status="structured",
+                relevance="permission",
+                policy=policy,
+            ),
+        ),
+    )
+    projection = compile_policy(
+        snapshot, source_complete=True, source_blocks=(block,), field_inventory=fields
+    )
+    assert projection.claims == (policy,)
+    assert not projection.uncertainties

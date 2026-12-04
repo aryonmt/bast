@@ -15,9 +15,10 @@ if TYPE_CHECKING:
 
 _MAX_CALLS = 16
 _MAX_WORKERS = 3
+_RETRY_BATCH_SIZE = 20
 
 
-def review_batches(
+def review_batches(  # noqa: C901 - coordinates cancellation and bounded dispatch
     prepared_batches: Sequence[tuple[ReviewJob, ...]],
     audits: list[WindowAudit | None],
     clock: Clock,
@@ -62,8 +63,14 @@ def review_batches(
                     batches.appendleft(batch[mid:])
                     batches.appendleft(batch[:mid])
                     continue
+                retry_jobs: list[ReviewJob] = []
                 for job, audit in zip(batch, batch_audits, strict=True):
                     audits[job.index] = audit
+                    if audit.outcome == "invalid_answer":
+                        retry_jobs.append(job)
+                if _can_send() and 0 < len(retry_jobs) < len(batch):
+                    for offset in range(0, len(retry_jobs), _RETRY_BATCH_SIZE):
+                        batches.append(tuple(retry_jobs[offset : offset + _RETRY_BATCH_SIZE]))
 
 
 def _should_split(audits: Sequence[WindowAudit]) -> bool:

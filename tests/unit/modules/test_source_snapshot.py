@@ -107,7 +107,7 @@ def test_source_response_schema_names_the_fields_of_a_permission_draft() -> None
     options = schema["properties"]["policy_draft"]["anyOf"]
     assert {"$ref": "#/$defs/PolicyDraft"} in options
     fields = schema["$defs"]["PolicyDraft"]["properties"]
-    assert set(fields) == {"scope", "effect", "predicates", "closed_roles"}
+    assert set(fields) == {"scope", "field_ids", "effect", "predicates", "closed_roles"}
 
 
 @pytest.mark.parametrize("suffix", ["", " مگر در وضعیت بایگانی"])

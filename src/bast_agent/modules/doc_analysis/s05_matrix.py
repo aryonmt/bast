@@ -5,6 +5,9 @@ from collections import defaultdict
 from collections.abc import Callable
 from typing import Any
 
+from pydantic import ValidationError
+
+from bast_agent.domain.business_model import BusinessField
 from bast_agent.domain.policy import PolicyProjection
 from bast_agent.domain.run import StageResult
 from bast_agent.domain.semantic_model import SemanticSnapshot
@@ -54,7 +57,10 @@ class MatrixStage:
             review.get("coverage_complete") is True and review.get("semantic_complete") is True
         )
         projection = compile_policy(
-            snapshot, source_complete=source_complete, source_blocks=inputs.blocks.blocks
+            snapshot,
+            source_complete=source_complete,
+            source_blocks=inputs.blocks.blocks,
+            field_inventory=_field_inventory(inputs.model.get("business_fields")),
         )
         families = _family_readiness(projection, source_complete=source_complete)
         matrix = {
@@ -85,6 +91,21 @@ class MatrixStage:
                 "global_incomplete": projection.global_incomplete,
             },
         )
+
+
+def _field_inventory(raw: object) -> dict[str, BusinessField]:
+    fields: dict[str, BusinessField] = {}
+    duplicates: set[str] = set()
+    if isinstance(raw, list):
+        for item in raw:
+            try:
+                field = BusinessField.model_validate(item)
+            except ValidationError:
+                continue
+            if field.local_id in fields:
+                duplicates.add(field.local_id)
+            fields[field.local_id] = field
+    return {key: value for key, value in fields.items() if key not in duplicates}
 
 
 def _family_readiness(

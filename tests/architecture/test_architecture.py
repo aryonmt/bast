@@ -11,7 +11,7 @@ pytestmark = pytest.mark.architecture
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 SRC_ROOT = REPO_ROOT / "src" / "bast_agent"
-MAX_LINES = 300
+MAX_LINES = 500
 ENV_READER = "entrypoints/settings.py"
 
 

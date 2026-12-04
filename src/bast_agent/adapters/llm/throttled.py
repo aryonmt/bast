@@ -39,8 +39,8 @@ def failure_wait_seconds(consecutive_failures: int) -> float:
     return min(wait, MAX_FAILURE_WAIT_SECONDS)
 
 
-MIN_KEY_INTERVAL_SECONDS = 6.0  # 10 requests per minute per key
-KEY_COOLDOWN_SECONDS = 30.0  # cooldown for a key that returned LlmUnavailableError
+MIN_KEY_INTERVAL_SECONDS = 8.0  # 7.5 requests per minute per key
+KEY_COOLDOWN_SECONDS = 62.0  # full minute cooldown for a key after 429/unavailable
 MAX_KEY_FAILOVERS = 3  # max distinct keys tried for one request before giving up
 DAILY_REQUEST_LIMIT = 500  # requests per key per UTC day
 TOKENS_PER_MINUTE_LIMIT = 250_000  # per key

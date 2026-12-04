@@ -174,8 +174,10 @@ class SemanticJudgeStage:
         reviewer = ProgressProvider(self.reviewer, progress)
         proposer = ProgressProvider(self.proposer, progress)
         source_reviewer = SourceReviewer(reviewer, self.clock)
-        candidate_reviewer = CandidateReviewer(reviewer, self.clock)
-        global_reviewer = GlobalReviewer(reviewer, self.clock)
+        candidate_reviewer = CandidateReviewer(
+            reviewer, self.clock, batch_size=40, max_calls=60, max_seconds=1200.0
+        )
+        global_reviewer = GlobalReviewer(reviewer, self.clock, max_calls=16, max_seconds=600.0)
         reconciliation = run_preliminary_review(
             ctx,
             source_reviewer,

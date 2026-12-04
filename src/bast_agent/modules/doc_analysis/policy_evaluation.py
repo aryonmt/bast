@@ -248,7 +248,12 @@ class PermissionPolicy:
                 raise ValueError(msg)
             _verify_evidence(claim.evidence, block_index)
             seen.add(claim.claim_id)
-            self._index[claim.scope].append(claim)
+            if claim.field_ids:
+                for field_id in claim.field_ids:
+                    scope = claim.scope.model_copy(update={"field_id": field_id})
+                    self._index[scope].append(claim)
+            else:
+                self._index[claim.scope].append(claim)
         for uncertainty in uncertainties:
             _verify_evidence(uncertainty.evidence, block_index)
             self._uncertainties[uncertainty.scope].append(uncertainty)

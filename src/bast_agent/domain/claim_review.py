@@ -21,6 +21,7 @@ class PolicyDraft(BaseModel):
 
     model_config = ConfigDict(frozen=True, extra="forbid")
     scope: PolicyScope
+    field_ids: tuple[str, ...] = ()
     effect: PolicyEffect
     predicates: tuple[Predicate, ...] = ()
     closed_roles: ClosedRoles | None = None
@@ -35,6 +36,7 @@ class PolicyDraftItem(BaseModel):
     resource_id: str = ""
     action: str = ""
     field_id: str | None = None
+    field_ids: tuple[str, ...] = ()
     roles: tuple[str, ...] = ()
     role_mode: Literal["any", "all"] = "any"
     role_universe: tuple[str, ...] = ()

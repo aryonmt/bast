@@ -8,6 +8,7 @@ from bast_agent.domain.evidence import EvidenceSpan
 
 Effect = Literal["allow", "deny"]
 PolicyEffect = Literal["allow", "deny", "require", "allow_only"]
+_MIN_FIELDS_FOR_GROUP = 2
 
 
 class _Frozen(BaseModel):
@@ -95,6 +96,7 @@ class PolicyClaim(_Frozen):
     claim_id: str = Field(min_length=1)
     revision: int = Field(ge=1)
     scope: PolicyScope
+    field_ids: tuple[str, ...] = ()
     effect: PolicyEffect
     evidence: tuple[EvidenceSpan, ...] = Field(min_length=1)
     predicates: tuple[Predicate, ...] = ()
@@ -102,6 +104,14 @@ class PolicyClaim(_Frozen):
 
     @model_validator(mode="after")
     def _validate_effect(self) -> "PolicyClaim":
+        if self.field_ids and (
+            self.scope.field_id is not None
+            or len(self.field_ids) < _MIN_FIELDS_FOR_GROUP
+            or len(set(self.field_ids)) != len(self.field_ids)
+            or any(not item.strip() for item in self.field_ids)
+        ):
+            msg = "A multi-field claim must list at least two unique fields and no single field"
+            raise ValueError(msg)
         if self.closed_roles is not None and self.effect != "allow":
             msg = "Closed role restriction must describe an allow"
             raise ValueError(msg)

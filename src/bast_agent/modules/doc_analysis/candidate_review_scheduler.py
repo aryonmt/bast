@@ -16,9 +16,10 @@ if TYPE_CHECKING:
 
 REVIEW_WORKERS = 3
 MAX_RELATED_SOURCES = 4
+_RETRY_BATCH_SIZE = 20
 
 
-def review_candidate_groups(  # noqa: C901, PLR0913, PLR0915 - scheduler coordinates bounded queues
+def review_candidate_groups(  # noqa: C901, PLR0912, PLR0913, PLR0915 - coordinates bounded review queues
     reviewer: CandidateReviewer,
     active: tuple[IntakeCandidate, ...],
     audits: dict[str, CandidateReviewAudit],
@@ -113,3 +114,19 @@ def review_candidate_groups(  # noqa: C901, PLR0913, PLR0915 - scheduler coordin
                         }
                     )
                 audits.update(responses)
+                missed = tuple(
+                    c
+                    for c in group
+                    if c.candidate_id in responses
+                    and responses[c.candidate_id].outcome == "not_answered"
+                )
+                if (
+                    missed
+                    and len(missed) < len(group)
+                    and any(a.outcome == "assessed" for a in responses.values())
+                    and calls < reviewer.max_calls
+                    and reviewer.clock.monotonic() - started < reviewer.max_seconds
+                    and not (cancelled and cancelled())
+                ):
+                    for offset in range(0, len(missed), _RETRY_BATCH_SIZE):
+                        groups.append(missed[offset : offset + _RETRY_BATCH_SIZE])

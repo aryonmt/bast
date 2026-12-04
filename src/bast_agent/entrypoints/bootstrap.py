@@ -19,6 +19,7 @@ from bast_agent.entrypoints.settings import Settings
 from bast_agent.kernel.errors import PipelineConfigurationError
 from bast_agent.kernel.redaction import redact
 from bast_agent.modules.default_stages import TargetInputs, build_default_stages
+from bast_agent.modules.doc_analysis.extract_limits import ExtractLimits
 from bast_agent.modules.doc_analysis.s01_ingest import IngestLimits
 from bast_agent.modules.pipeline import PipelineRunner, RunnerDeps
 from bast_agent.ports.clock import Clock
@@ -124,6 +125,7 @@ def build_runner(
         reviewer=reviewer or provider,
         clock=runtime.clock,
         target=target,
+        extract_limits=ExtractLimits(unavailable_retries=5, max_failed_attempts=12),
         model_name=runtime.settings.gemini_model,
     )
     return PipelineRunner(stages, deps)
@@ -135,7 +137,7 @@ def _gemini_pool(settings: Settings) -> LlmProvider:
         _gemini_provider(settings, key, key_label=label) for key, label in keys.items()
     ]
     # KeyPool enforces each key's rate limit; retain backoff without serialising distinct keys.
-    return ThrottledProvider(KeyPool(providers), min_interval_seconds=0.0)
+    return ThrottledProvider(KeyPool(providers), min_interval_seconds=2.5)
 
 
 def _gemini_keys(settings: Settings) -> dict[str, str]:

@@ -222,3 +222,104 @@ def test_encode_policy_drafts_includes_table_headers_and_cells_for_table_rows() 
     row = claims[0]
     assert row["table_headers"] == ["عملیات", "مشتری", "مدیر سیستم"]
     assert row["table_cells"][2] == {"column": 2, "header": "مدیر سیستم", "text": "بله"}
+
+
+def test_encode_policy_drafts_normalizes_multi_field_and_allow_only_roles() -> None:
+    text = "قاعدهٔ BR-LS-07: اطلاعات تماس و شناسهٔ ملی مالک فقط برای خود مالک و بازبین مجاز است."
+    block = Block(
+        id="B-02-07",
+        type="list_item",
+        text=text,
+        section_no="2",
+        block_no="7",
+        line_start=7,
+        line_end=7,
+        source_start_byte=0,
+        source_end_byte=len(text.encode()),
+    )
+    span = EvidenceSpan(
+        block_id="B-02-07",
+        start=0,
+        end=len(text),
+        evidence_hash=f"sha256:{sha256_hex(text)}",
+    )
+    claim = SemanticClaim(
+        claim_id="C-alt",
+        revision=1,
+        text=text,
+        evidence=(span,),
+        semantic_status="provisional",
+        relevance="permission",
+        encoding_status="unresolved",
+    )
+    source = SourceReviewAudit(
+        run_id="r1",
+        document_hash="doc1",
+        intake_digest="d1",
+        prompt_hash="p1",
+        coverage_complete=True,
+        windows=(),
+        candidate_dispositions=(),
+        source_snapshot=SemanticSnapshot(snapshot_id="S-1", claims=(claim,)),
+        encodable_policy_ids=("C-alt",),
+    )
+
+    class Provider:
+        def generate_structured[T: BaseModel](self, request: LlmRequest[T]) -> LlmResponse[T]:
+            parsed = request.response_schema.model_validate(
+                {
+                    "items": [
+                        {
+                            "claim_id": "C-alt",
+                            "effect": "allow_only",
+                            "resource_id": "parcel",
+                            "action": "view",
+                            "field_id": "f1",
+                            "field_ids": ["f1", "f2"],
+                            "roles": ["owner", "reviewer"],
+                            "role_mode": "any",
+                            "role_universe": [],
+                            "facts": [],
+                            "limits": [],
+                            "alternatives": [
+                                {
+                                    "predicates": [
+                                        {
+                                            "kind": "roles_required",
+                                            "roles": ["owner"],
+                                            "mode": "any",
+                                        },
+                                        {
+                                            "kind": "fact_equals",
+                                            "fact": "actor_is_owner",
+                                            "expected": True,
+                                        },
+                                    ]
+                                },
+                                {
+                                    "predicates": [
+                                        {
+                                            "kind": "roles_required",
+                                            "roles": ["reviewer"],
+                                            "mode": "any",
+                                        }
+                                    ]
+                                },
+                            ],
+                            "unrepresented": [],
+                        }
+                    ]
+                }
+            )
+            return LlmResponse(
+                parsed=parsed, raw_text="", model="gemini-fake", model_version="v1", duration_ms=0
+            )
+
+    batches = encode_policy_drafts(source, (block,), Provider())
+    assert len(batches) == 1
+    assert batches[0].outcome == "answered"
+    proposal = batches[0].proposals[0]
+    assert proposal.scope.field_id is None
+    assert proposal.field_ids == ("f1", "f2")
+    assert len(proposal.predicates) == 1
+    assert proposal.predicates[0].kind == "any_of"
