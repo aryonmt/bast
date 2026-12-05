@@ -1,0 +1,16 @@
+{
+  "schema_version": "1.1",
+  "run_id": "20261205T122228Z-d8ffc7",
+  "document_hash": "sha256:a269d5b5e90c54b1eeffbab38d4405df4c0e97ce45efe1e3b7ef985ddd4a20b4",
+  "snapshot_id": "S-d474103935926b69cc9e5fb570041f2442f9a226c53d1bab95f8c3f6c5161f4a",
+  "complete": false,
+  "files": {
+    "blocks.json": "sha256:f25506a1f5b2a1625d2a6f889ded14f85cadee34bc69c4583917445403021561",
+    "model.json": "sha256:e46c573abda16e2e11ee528f2ebf09b90549e6452130428a228a5a3d284e480b",
+    "analysis_intake.json": "sha256:8084b50631824cd5a3a7974b28b7701322b1d5c51c74fc4fa403d5fcf894a0d9",
+    "semantic_model.json": "sha256:03f41265cbc7203ad62ef2457a6a72e42b50d21b8b67d95574d438badd73ca71",
+    "semantic_review.json": "sha256:8073bc8a535ba90ebd145223d7b592cb300da4c2ffa8f3aac5dac40484d2fb3e",
+    "matrix.json": "sha256:023cce70433fadeca83f1a811474304f929e831fbd79f2b2590d967d120e3ea9",
+    "source_review.json": "sha256:3cdd44479dc70180815bb374923fc7022479fff7aec39c0d1852eb79b5e2480e"
+  }
+}

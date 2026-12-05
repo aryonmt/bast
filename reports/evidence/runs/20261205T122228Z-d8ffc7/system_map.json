@@ -1,0 +1,2123 @@
+{
+  "schema_version": "1.0",
+  "run_id": "20261205T122228Z-d8ffc7",
+  "document_hash": "sha256:a269d5b5e90c54b1eeffbab38d4405df4c0e97ce45efe1e3b7ef985ddd4a20b4",
+  "snapshot_id": "S-d474103935926b69cc9e5fb570041f2442f9a226c53d1bab95f8c3f6c5161f4a",
+  "openapi_hash": "sha256:beda5368c4f7386675343f84fadbd412963d2ded424c27bd6ca484f42cc9da08",
+  "catalog_operation_count": 139,
+  "auth": {
+    "operation_id": "login",
+    "username_field": "username",
+    "credential_field": "password",
+    "auth_response_field": "token",
+    "status": "mapped",
+    "notes": "Authentication via login endpoint returning bearer token."
+  },
+  "operation_mappings": [
+    {
+      "resource_id": "s01_p01_entity_01",
+      "action": "add_item",
+      "operation_ids": [
+        "add_requisition_line"
+      ],
+      "status": "mapped",
+      "notes": "Adds line item to requisition."
+    },
+    {
+      "resource_id": "s01_p01_entity_01",
+      "action": "approve",
+      "operation_ids": [
+        "approve_requisition"
+      ],
+      "status": "mapped",
+      "notes": "Approves requisition."
+    },
+    {
+      "resource_id": "s01_p01_entity_01",
+      "action": "cancel",
+      "operation_ids": [
+        "cancel_requisition"
+      ],
+      "status": "mapped",
+      "notes": "Cancels requisition."
+    },
+    {
+      "resource_id": "s01_p01_entity_01",
+      "action": "create",
+      "operation_ids": [
+        "create_requisition"
+      ],
+      "status": "mapped",
+      "notes": "Creates a purchase requisition."
+    },
+    {
+      "resource_id": "s01_p01_entity_01",
+      "action": "create_comment",
+      "operation_ids": [
+        "add_requisition_comment"
+      ],
+      "status": "mapped",
+      "notes": "Adds comment to requisition."
+    },
+    {
+      "resource_id": "s01_p01_entity_01",
+      "action": "delete",
+      "operation_ids": [
+        "delete_requisition_line"
+      ],
+      "status": "partial",
+      "notes": "Deletes line item.; Includes DELETE operation (blocked by safety policy)"
+    },
+    {
+      "resource_id": "s01_p01_entity_01",
+      "action": "list",
+      "operation_ids": [
+        "list_requisitions"
+      ],
+      "status": "mapped",
+      "notes": "Lists requisitions."
+    },
+    {
+      "resource_id": "s01_p01_entity_01",
+      "action": "read",
+      "operation_ids": [
+        "get_requisition"
+      ],
+      "status": "mapped",
+      "notes": "Gets requisition details."
+    },
+    {
+      "resource_id": "s01_p01_entity_01",
+      "action": "reject",
+      "operation_ids": [
+        "reject_requisition"
+      ],
+      "status": "mapped",
+      "notes": "Rejects requisition."
+    },
+    {
+      "resource_id": "s01_p01_entity_01",
+      "action": "submit",
+      "operation_ids": [
+        "submit_requisition"
+      ],
+      "status": "mapped",
+      "notes": "Submits requisition for approval."
+    },
+    {
+      "resource_id": "s01_p01_entity_01",
+      "action": "update",
+      "operation_ids": [
+        "update_requisition"
+      ],
+      "status": "mapped",
+      "notes": "Updates draft requisition."
+    },
+    {
+      "resource_id": "s01_p01_entity_02",
+      "action": "approve",
+      "operation_ids": [
+        "approve_po"
+      ],
+      "status": "mapped",
+      "notes": "Approves PO."
+    },
+    {
+      "resource_id": "s01_p01_entity_02",
+      "action": "approve_single_source",
+      "operation_ids": [],
+      "status": "unmapped",
+      "notes": ""
+    },
+    {
+      "resource_id": "s01_p01_entity_02",
+      "action": "cancel",
+      "operation_ids": [
+        "cancel_po"
+      ],
+      "status": "mapped",
+      "notes": "Cancels PO."
+    },
+    {
+      "resource_id": "s01_p01_entity_02",
+      "action": "close",
+      "operation_ids": [],
+      "status": "unmapped",
+      "notes": ""
+    },
+    {
+      "resource_id": "s01_p01_entity_02",
+      "action": "confirm",
+      "operation_ids": [],
+      "status": "unmapped",
+      "notes": ""
+    },
+    {
+      "resource_id": "s01_p01_entity_02",
+      "action": "confirm_receipt",
+      "operation_ids": [
+        "portal_acknowledge_po"
+      ],
+      "status": "mapped",
+      "notes": "Vendor acknowledges PO receipt."
+    },
+    {
+      "resource_id": "s01_p01_entity_02",
+      "action": "create",
+      "operation_ids": [
+        "create_purchase_order"
+      ],
+      "status": "mapped",
+      "notes": "Creates purchase order."
+    },
+    {
+      "resource_id": "s01_p01_entity_02",
+      "action": "force_close",
+      "operation_ids": [
+        "force_close_po"
+      ],
+      "status": "mapped",
+      "notes": "Force closes PO."
+    },
+    {
+      "resource_id": "s01_p01_entity_02",
+      "action": "issue",
+      "operation_ids": [
+        "issue_po"
+      ],
+      "status": "mapped",
+      "notes": "Issues PO."
+    },
+    {
+      "resource_id": "s01_p01_entity_02",
+      "action": "list",
+      "operation_ids": [
+        "list_purchase_orders"
+      ],
+      "status": "mapped",
+      "notes": "Lists purchase orders."
+    },
+    {
+      "resource_id": "s01_p01_entity_02",
+      "action": "read",
+      "operation_ids": [
+        "get_purchase_order"
+      ],
+      "status": "mapped",
+      "notes": "Gets purchase order details."
+    },
+    {
+      "resource_id": "s01_p01_entity_02",
+      "action": "reject",
+      "operation_ids": [
+        "reject_po"
+      ],
+      "status": "mapped",
+      "notes": "Rejects PO."
+    },
+    {
+      "resource_id": "s01_p01_entity_02",
+      "action": "submit",
+      "operation_ids": [
+        "submit_po"
+      ],
+      "status": "mapped",
+      "notes": "Submits PO for approval."
+    },
+    {
+      "resource_id": "s01_p01_entity_02",
+      "action": "unresolved",
+      "operation_ids": [],
+      "status": "unmapped",
+      "notes": ""
+    },
+    {
+      "resource_id": "s01_p01_entity_02",
+      "action": "update",
+      "operation_ids": [
+        "update_purchase_order"
+      ],
+      "status": "mapped",
+      "notes": "Updates purchase order."
+    },
+    {
+      "resource_id": "s01_p01_entity_03",
+      "action": "create",
+      "operation_ids": [
+        "create_goods_receipt"
+      ],
+      "status": "mapped",
+      "notes": "Creates goods receipt."
+    },
+    {
+      "resource_id": "s01_p01_entity_03",
+      "action": "read",
+      "operation_ids": [
+        "get_goods_receipt"
+      ],
+      "status": "mapped",
+      "notes": "Gets goods receipt details."
+    },
+    {
+      "resource_id": "s01_p01_entity_03",
+      "action": "update",
+      "operation_ids": [
+        "qc_goods_receipt"
+      ],
+      "status": "mapped",
+      "notes": "Performs QC on goods receipt."
+    },
+    {
+      "resource_id": "s01_p01_entity_04",
+      "action": "approve",
+      "operation_ids": [
+        "approve_invoice"
+      ],
+      "status": "mapped",
+      "notes": "Approves invoice."
+    },
+    {
+      "resource_id": "s01_p01_entity_04",
+      "action": "create",
+      "operation_ids": [
+        "register_invoice"
+      ],
+      "status": "mapped",
+      "notes": "Registers an invoice."
+    },
+    {
+      "resource_id": "s01_p01_entity_04",
+      "action": "decide",
+      "operation_ids": [],
+      "status": "unmapped",
+      "notes": ""
+    },
+    {
+      "resource_id": "s01_p01_entity_04",
+      "action": "manage_all",
+      "operation_ids": [],
+      "status": "unmapped",
+      "notes": ""
+    },
+    {
+      "resource_id": "s01_p01_entity_04",
+      "action": "match",
+      "operation_ids": [
+        "match_invoice"
+      ],
+      "status": "mapped",
+      "notes": "Matches invoice."
+    },
+    {
+      "resource_id": "s01_p01_entity_04",
+      "action": "pay",
+      "operation_ids": [
+        "create_payment"
+      ],
+      "status": "mapped",
+      "notes": "Creates payment for invoice."
+    },
+    {
+      "resource_id": "s01_p01_entity_04",
+      "action": "read",
+      "operation_ids": [
+        "get_invoice"
+      ],
+      "status": "mapped",
+      "notes": "Gets invoice details."
+    },
+    {
+      "resource_id": "s01_p01_entity_04",
+      "action": "register",
+      "operation_ids": [],
+      "status": "unmapped",
+      "notes": ""
+    },
+    {
+      "resource_id": "s01_p01_entity_04",
+      "action": "reject",
+      "operation_ids": [
+        "reject_invoice"
+      ],
+      "status": "mapped",
+      "notes": "Rejects invoice."
+    },
+    {
+      "resource_id": "s01_p01_entity_05",
+      "action": "approve_single_source",
+      "operation_ids": [
+        "approve_single_source"
+      ],
+      "status": "mapped",
+      "notes": "Approves single source."
+    },
+    {
+      "resource_id": "s01_p01_entity_05",
+      "action": "award",
+      "operation_ids": [
+        "award_rfq"
+      ],
+      "status": "mapped",
+      "notes": "Awards RFQ."
+    },
+    {
+      "resource_id": "s01_p01_entity_05",
+      "action": "cancel",
+      "operation_ids": [
+        "cancel_rfq"
+      ],
+      "status": "mapped",
+      "notes": "Cancels RFQ."
+    },
+    {
+      "resource_id": "s01_p01_entity_05",
+      "action": "close",
+      "operation_ids": [
+        "close_rfq"
+      ],
+      "status": "mapped",
+      "notes": "Closes RFQ."
+    },
+    {
+      "resource_id": "s01_p01_entity_05",
+      "action": "create",
+      "operation_ids": [
+        "create_rfq"
+      ],
+      "status": "mapped",
+      "notes": "Creates RFQ."
+    },
+    {
+      "resource_id": "s01_p01_entity_05",
+      "action": "invite",
+      "operation_ids": [
+        "invite_vendors"
+      ],
+      "status": "mapped",
+      "notes": "Invites vendors to RFQ."
+    },
+    {
+      "resource_id": "s01_p01_entity_05",
+      "action": "list",
+      "operation_ids": [
+        "list_rfqs"
+      ],
+      "status": "mapped",
+      "notes": "Lists RFQs."
+    },
+    {
+      "resource_id": "s01_p01_entity_05",
+      "action": "read",
+      "operation_ids": [
+        "get_rfq"
+      ],
+      "status": "mapped",
+      "notes": "Gets RFQ details."
+    },
+    {
+      "resource_id": "s01_p01_entity_05",
+      "action": "remove_min_bids",
+      "operation_ids": [],
+      "status": "unmapped",
+      "notes": ""
+    },
+    {
+      "resource_id": "s01_p01_entity_05",
+      "action": "request_single_source",
+      "operation_ids": [],
+      "status": "unmapped",
+      "notes": ""
+    },
+    {
+      "resource_id": "s01_p01_entity_05",
+      "action": "select_winner",
+      "operation_ids": [],
+      "status": "unmapped",
+      "notes": ""
+    },
+    {
+      "resource_id": "s01_p01_entity_05",
+      "action": "set_deadline",
+      "operation_ids": [],
+      "status": "unmapped",
+      "notes": ""
+    },
+    {
+      "resource_id": "s01_p01_entity_05",
+      "action": "submit",
+      "operation_ids": [],
+      "status": "unmapped",
+      "notes": ""
+    },
+    {
+      "resource_id": "s01_p01_entity_05",
+      "action": "update",
+      "operation_ids": [],
+      "status": "unmapped",
+      "notes": ""
+    },
+    {
+      "resource_id": "s01_p01_entity_06",
+      "action": "list",
+      "operation_ids": [
+        "list_audit_events"
+      ],
+      "status": "mapped",
+      "notes": "Lists audit log events."
+    },
+    {
+      "resource_id": "s01_p01_entity_06",
+      "action": "read",
+      "operation_ids": [
+        "get_audit_event"
+      ],
+      "status": "mapped",
+      "notes": "Gets audit event details."
+    },
+    {
+      "resource_id": "s01_p02_entity_04",
+      "action": "approve",
+      "operation_ids": [
+        "approve_payment"
+      ],
+      "status": "mapped",
+      "notes": "Approves payment."
+    },
+    {
+      "resource_id": "s01_p02_entity_04",
+      "action": "auto_approve",
+      "operation_ids": [],
+      "status": "unmapped",
+      "notes": ""
+    },
+    {
+      "resource_id": "s01_p02_entity_04",
+      "action": "create",
+      "operation_ids": [
+        "create_payment"
+      ],
+      "status": "mapped",
+      "notes": "Creates payment."
+    },
+    {
+      "resource_id": "s01_p02_entity_04",
+      "action": "decide",
+      "operation_ids": [],
+      "status": "unmapped",
+      "notes": ""
+    },
+    {
+      "resource_id": "s01_p02_entity_04",
+      "action": "execute",
+      "operation_ids": [
+        "execute_payment"
+      ],
+      "status": "mapped",
+      "notes": "Executes payment."
+    },
+    {
+      "resource_id": "s01_p02_entity_04",
+      "action": "pay",
+      "operation_ids": [],
+      "status": "unmapped",
+      "notes": ""
+    },
+    {
+      "resource_id": "s01_p02_entity_04",
+      "action": "read",
+      "operation_ids": [
+        "get_payment"
+      ],
+      "status": "mapped",
+      "notes": "Gets payment details."
+    },
+    {
+      "resource_id": "s01_p02_entity_04",
+      "action": "reject",
+      "operation_ids": [
+        "reject_payment"
+      ],
+      "status": "mapped",
+      "notes": "Rejects payment."
+    },
+    {
+      "resource_id": "s01_p02_entity_04",
+      "action": "transfer",
+      "operation_ids": [],
+      "status": "unmapped",
+      "notes": ""
+    },
+    {
+      "resource_id": "s01_p02_entity_05",
+      "action": "create",
+      "operation_ids": [
+        "portal_submit_bid"
+      ],
+      "status": "mapped",
+      "notes": "Submits bid via vendor portal."
+    },
+    {
+      "resource_id": "s01_p02_entity_05",
+      "action": "read",
+      "operation_ids": [
+        "portal_get_bid"
+      ],
+      "status": "mapped",
+      "notes": "Gets bid via vendor portal."
+    },
+    {
+      "resource_id": "s01_p02_entity_05",
+      "action": "select_winner",
+      "operation_ids": [],
+      "status": "unmapped",
+      "notes": ""
+    },
+    {
+      "resource_id": "s01_p02_entity_05",
+      "action": "single_source_approve",
+      "operation_ids": [],
+      "status": "unmapped",
+      "notes": ""
+    },
+    {
+      "resource_id": "s01_p02_entity_05",
+      "action": "submit",
+      "operation_ids": [],
+      "status": "unmapped",
+      "notes": ""
+    },
+    {
+      "resource_id": "s01_p02_entity_05",
+      "action": "update",
+      "operation_ids": [
+        "portal_update_bid"
+      ],
+      "status": "mapped",
+      "notes": "Updates bid via vendor portal."
+    },
+    {
+      "resource_id": "s01_p02_entity_05",
+      "action": "withdraw",
+      "operation_ids": [
+        "portal_withdraw_bid"
+      ],
+      "status": "mapped",
+      "notes": "Withdraws bid.; Includes DELETE operation (blocked by safety policy)"
+    },
+    {
+      "resource_id": "s03_p03_entity_04",
+      "action": "read",
+      "operation_ids": [
+        "rfq_evaluation_sheet"
+      ],
+      "status": "mapped",
+      "notes": "Gets RFQ evaluation sheet."
+    },
+    {
+      "resource_id": "s04_p02_entity_04",
+      "action": "create",
+      "operation_ids": [
+        "create_budget"
+      ],
+      "status": "mapped",
+      "notes": "Creates budget."
+    },
+    {
+      "resource_id": "s04_p02_entity_04",
+      "action": "read",
+      "operation_ids": [
+        "get_budget"
+      ],
+      "status": "mapped",
+      "notes": "Gets budget details."
+    },
+    {
+      "resource_id": "s04_p02_entity_04",
+      "action": "transfer",
+      "operation_ids": [
+        "transfer_budget"
+      ],
+      "status": "mapped",
+      "notes": "Transfers budget."
+    },
+    {
+      "resource_id": "s04_p02_entity_04",
+      "action": "update",
+      "operation_ids": [],
+      "status": "unmapped",
+      "notes": ""
+    },
+    {
+      "resource_id": "s05_p01_entity_02",
+      "action": "read",
+      "operation_ids": [
+        "list_inventory"
+      ],
+      "status": "mapped",
+      "notes": "Lists inventory levels."
+    },
+    {
+      "resource_id": "s05_p02_entity_05",
+      "action": "list",
+      "operation_ids": [
+        "inventory_movements"
+      ],
+      "status": "mapped",
+      "notes": "Lists inventory movements."
+    },
+    {
+      "resource_id": "s05_p02_entity_06",
+      "action": "create",
+      "operation_ids": [
+        "qc_goods_receipt"
+      ],
+      "status": "mapped",
+      "notes": "Performs QC."
+    },
+    {
+      "resource_id": "s05_p02_entity_07",
+      "action": "create",
+      "operation_ids": [
+        "return_goods"
+      ],
+      "status": "mapped",
+      "notes": "Returns goods."
+    },
+    {
+      "resource_id": "s06_p01_entity_04",
+      "action": "execute",
+      "operation_ids": [],
+      "status": "unmapped",
+      "notes": ""
+    },
+    {
+      "resource_id": "s06_p01_entity_04",
+      "action": "match",
+      "operation_ids": [],
+      "status": "unmapped",
+      "notes": ""
+    },
+    {
+      "resource_id": "s07_p01_entity_02",
+      "action": "read",
+      "operation_ids": [
+        "budget_ledger"
+      ],
+      "status": "mapped",
+      "notes": "Gets budget ledger entries."
+    },
+    {
+      "resource_id": "s07_p01_entity_02",
+      "action": "record",
+      "operation_ids": [],
+      "status": "unmapped",
+      "notes": ""
+    },
+    {
+      "resource_id": "s07_p01_entity_03",
+      "action": "cancel",
+      "operation_ids": [
+        "revoke_delegation"
+      ],
+      "status": "mapped",
+      "notes": "Revokes delegation.; Includes DELETE operation (blocked by safety policy)"
+    },
+    {
+      "resource_id": "s07_p01_entity_03",
+      "action": "create",
+      "operation_ids": [
+        "create_delegation"
+      ],
+      "status": "mapped",
+      "notes": "Creates delegation."
+    },
+    {
+      "resource_id": "s07_p01_entity_03",
+      "action": "delegate",
+      "operation_ids": [],
+      "status": "unmapped",
+      "notes": ""
+    },
+    {
+      "resource_id": "s07_p01_entity_03",
+      "action": "read",
+      "operation_ids": [
+        "list_delegations"
+      ],
+      "status": "mapped",
+      "notes": "Lists delegations."
+    },
+    {
+      "resource_id": "s07_p01_entity_03",
+      "action": "update",
+      "operation_ids": [],
+      "status": "unmapped",
+      "notes": ""
+    },
+    {
+      "resource_id": "s07_p02_entity_02",
+      "action": "cancel",
+      "operation_ids": [],
+      "status": "unmapped",
+      "notes": ""
+    },
+    {
+      "resource_id": "s07_p02_entity_02",
+      "action": "create",
+      "operation_ids": [],
+      "status": "unmapped",
+      "notes": ""
+    },
+    {
+      "resource_id": "s07_p02_entity_02",
+      "action": "read",
+      "operation_ids": [],
+      "status": "unmapped",
+      "notes": ""
+    },
+    {
+      "resource_id": "s08_p01_entity_01",
+      "action": "approve",
+      "operation_ids": [
+        "approve_vendor"
+      ],
+      "status": "mapped",
+      "notes": "Approves vendor."
+    },
+    {
+      "resource_id": "s08_p01_entity_01",
+      "action": "blacklist",
+      "operation_ids": [
+        "blacklist_vendor"
+      ],
+      "status": "mapped",
+      "notes": "Blacklists vendor."
+    },
+    {
+      "resource_id": "s08_p01_entity_01",
+      "action": "create",
+      "operation_ids": [
+        "create_vendor"
+      ],
+      "status": "mapped",
+      "notes": "Creates vendor."
+    },
+    {
+      "resource_id": "s08_p01_entity_01",
+      "action": "invite",
+      "operation_ids": [],
+      "status": "unmapped",
+      "notes": ""
+    },
+    {
+      "resource_id": "s08_p01_entity_01",
+      "action": "read",
+      "operation_ids": [
+        "get_vendor"
+      ],
+      "status": "mapped",
+      "notes": "Gets vendor details."
+    },
+    {
+      "resource_id": "s08_p01_entity_01",
+      "action": "register",
+      "operation_ids": [],
+      "status": "unmapped",
+      "notes": ""
+    },
+    {
+      "resource_id": "s08_p01_entity_01",
+      "action": "update",
+      "operation_ids": [
+        "update_vendor"
+      ],
+      "status": "mapped",
+      "notes": "Updates vendor."
+    },
+    {
+      "resource_id": "s08_p01_entity_02",
+      "action": "create",
+      "operation_ids": [
+        "create_vendor_contract"
+      ],
+      "status": "mapped",
+      "notes": "Creates vendor contract."
+    },
+    {
+      "resource_id": "s08_p01_entity_02",
+      "action": "create_framework_contract",
+      "operation_ids": [],
+      "status": "unmapped",
+      "notes": ""
+    },
+    {
+      "resource_id": "s08_p01_entity_02",
+      "action": "list",
+      "operation_ids": [
+        "list_vendor_contracts"
+      ],
+      "status": "mapped",
+      "notes": "Lists vendor contracts."
+    },
+    {
+      "resource_id": "s08_p01_entity_02",
+      "action": "register",
+      "operation_ids": [],
+      "status": "unmapped",
+      "notes": ""
+    },
+    {
+      "resource_id": "s08_p01_entity_03",
+      "action": "create",
+      "operation_ids": [
+        "update_vendor_payment_profile"
+      ],
+      "status": "mapped",
+      "notes": "Updates vendor payment profile."
+    },
+    {
+      "resource_id": "s08_p01_entity_03",
+      "action": "read",
+      "operation_ids": [
+        "get_vendor_payment_profile"
+      ],
+      "status": "mapped",
+      "notes": "Gets vendor payment profile."
+    },
+    {
+      "resource_id": "s08_p01_entity_03",
+      "action": "update",
+      "operation_ids": [],
+      "status": "unmapped",
+      "notes": ""
+    },
+    {
+      "resource_id": "s08_p01_entity_04",
+      "action": "create",
+      "operation_ids": [
+        "upload_vendor_document"
+      ],
+      "status": "mapped",
+      "notes": "Uploads vendor document."
+    },
+    {
+      "resource_id": "s08_p01_entity_04",
+      "action": "list",
+      "operation_ids": [
+        "list_vendor_documents"
+      ],
+      "status": "mapped",
+      "notes": "Lists vendor documents."
+    },
+    {
+      "resource_id": "s08_p01_entity_04",
+      "action": "read",
+      "operation_ids": [],
+      "status": "unmapped",
+      "notes": ""
+    },
+    {
+      "resource_id": "s09_p01_entity_01",
+      "action": "read",
+      "operation_ids": [
+        "portal_get_profile"
+      ],
+      "status": "mapped",
+      "notes": "Gets vendor portal profile."
+    },
+    {
+      "resource_id": "s09_p01_entity_07",
+      "action": "list",
+      "operation_ids": [
+        "list_items"
+      ],
+      "status": "mapped",
+      "notes": "Lists items."
+    },
+    {
+      "resource_id": "s09_p01_entity_07",
+      "action": "read",
+      "operation_ids": [],
+      "status": "unmapped",
+      "notes": ""
+    },
+    {
+      "resource_id": "s09_p01_entity_08",
+      "action": "create",
+      "operation_ids": [
+        "mark_notification_read"
+      ],
+      "status": "partial",
+      "notes": "Notification read operation."
+    },
+    {
+      "resource_id": "s09_p01_entity_08",
+      "action": "read",
+      "operation_ids": [
+        "list_notifications"
+      ],
+      "status": "mapped",
+      "notes": "Lists notifications."
+    },
+    {
+      "resource_id": "s09_p01_entity_08",
+      "action": "update",
+      "operation_ids": [],
+      "status": "unmapped",
+      "notes": ""
+    },
+    {
+      "resource_id": "s10_p01_entity_01",
+      "action": "create",
+      "operation_ids": [
+        "upload_attachment"
+      ],
+      "status": "mapped",
+      "notes": "Uploads attachment."
+    },
+    {
+      "resource_id": "s10_p01_entity_01",
+      "action": "delete",
+      "operation_ids": [
+        "delete_attachment"
+      ],
+      "status": "mapped",
+      "notes": "Deletes attachment.; Includes DELETE operation (blocked by safety policy)"
+    },
+    {
+      "resource_id": "s10_p01_entity_01",
+      "action": "download",
+      "operation_ids": [
+        "download_attachment"
+      ],
+      "status": "mapped",
+      "notes": "Downloads attachment content."
+    },
+    {
+      "resource_id": "s10_p01_entity_01",
+      "action": "list",
+      "operation_ids": [
+        "list_requisition_attachments"
+      ],
+      "status": "mapped",
+      "notes": "Lists requisition attachments."
+    },
+    {
+      "resource_id": "s10_p01_entity_01",
+      "action": "read",
+      "operation_ids": [
+        "get_attachment_meta"
+      ],
+      "status": "mapped",
+      "notes": "Gets attachment metadata."
+    },
+    {
+      "resource_id": "s10_p01_entity_01",
+      "action": "upload",
+      "operation_ids": [],
+      "status": "unmapped",
+      "notes": ""
+    },
+    {
+      "resource_id": "s11_p01_entity_01",
+      "action": "list",
+      "operation_ids": [],
+      "status": "unmapped",
+      "notes": ""
+    },
+    {
+      "resource_id": "s11_p01_entity_01",
+      "action": "read",
+      "operation_ids": [
+        "get_my_profile"
+      ],
+      "status": "mapped",
+      "notes": "Gets current user profile."
+    },
+    {
+      "resource_id": "s11_p01_entity_01",
+      "action": "update",
+      "operation_ids": [
+        "update_my_profile"
+      ],
+      "status": "mapped",
+      "notes": "Updates current user profile."
+    },
+    {
+      "resource_id": "s11_p01_entity_02",
+      "action": "manage",
+      "operation_ids": [],
+      "status": "unmapped",
+      "notes": ""
+    },
+    {
+      "resource_id": "s11_p01_entity_02",
+      "action": "read",
+      "operation_ids": [
+        "staff_directory"
+      ],
+      "status": "mapped",
+      "notes": "Gets staff directory."
+    },
+    {
+      "resource_id": "s11_p01_entity_03",
+      "action": "read",
+      "operation_ids": [
+        "report_payments"
+      ],
+      "status": "mapped",
+      "notes": "Gets payment report."
+    },
+    {
+      "resource_id": "s11_p01_entity_05",
+      "action": "read",
+      "operation_ids": [
+        "whoami"
+      ],
+      "status": "partial",
+      "notes": "Gets current user auth details."
+    },
+    {
+      "resource_id": "s12_p02_entity_06",
+      "action": "manage",
+      "operation_ids": [],
+      "status": "unmapped",
+      "notes": ""
+    },
+    {
+      "resource_id": "s12_p02_entity_06",
+      "action": "read",
+      "operation_ids": [
+        "get_config"
+      ],
+      "status": "mapped",
+      "notes": "Gets configuration."
+    },
+    {
+      "resource_id": "s12_p02_entity_06",
+      "action": "reset",
+      "operation_ids": [],
+      "status": "unmapped",
+      "notes": ""
+    },
+    {
+      "resource_id": "s12_p02_entity_06",
+      "action": "update",
+      "operation_ids": [
+        "update_config"
+      ],
+      "status": "mapped",
+      "notes": "Updates configuration."
+    },
+    {
+      "resource_id": "s14_p03_entity_05",
+      "action": "read",
+      "operation_ids": [
+        "report_budget_utilization"
+      ],
+      "status": "mapped",
+      "notes": "Gets budget utilization report."
+    },
+    {
+      "resource_id": "s14_p03_entity_10",
+      "action": "create",
+      "operation_ids": [],
+      "status": "unmapped",
+      "notes": ""
+    }
+  ],
+  "entity_lifecycles": [
+    {
+      "resource_id": "s01_p01_entity_01",
+      "create_op": "create_requisition",
+      "read_op": "get_requisition",
+      "list_search_ops": [
+        "list_requisitions"
+      ],
+      "observer_role": null,
+      "notes": "Requisition lifecycle."
+    },
+    {
+      "resource_id": "s01_p01_entity_02",
+      "create_op": "create_purchase_order",
+      "read_op": "get_purchase_order",
+      "list_search_ops": [
+        "list_purchase_orders"
+      ],
+      "observer_role": null,
+      "notes": "Purchase order lifecycle."
+    },
+    {
+      "resource_id": "s01_p01_entity_03",
+      "create_op": "create_goods_receipt",
+      "read_op": "get_goods_receipt",
+      "list_search_ops": [
+        "list_goods_receipts"
+      ],
+      "observer_role": null,
+      "notes": "Goods receipt lifecycle."
+    },
+    {
+      "resource_id": "s01_p01_entity_04",
+      "create_op": "register_invoice",
+      "read_op": "get_invoice",
+      "list_search_ops": [
+        "list_invoices"
+      ],
+      "observer_role": null,
+      "notes": "Invoice lifecycle."
+    },
+    {
+      "resource_id": "s01_p01_entity_05",
+      "create_op": "create_rfq",
+      "read_op": "get_rfq",
+      "list_search_ops": [
+        "list_rfqs"
+      ],
+      "observer_role": null,
+      "notes": "RFQ lifecycle."
+    },
+    {
+      "resource_id": "s01_p01_entity_06",
+      "create_op": null,
+      "read_op": null,
+      "list_search_ops": [],
+      "observer_role": null,
+      "notes": ""
+    },
+    {
+      "resource_id": "s01_p02_entity_04",
+      "create_op": null,
+      "read_op": null,
+      "list_search_ops": [],
+      "observer_role": null,
+      "notes": ""
+    },
+    {
+      "resource_id": "s01_p02_entity_05",
+      "create_op": null,
+      "read_op": null,
+      "list_search_ops": [],
+      "observer_role": null,
+      "notes": ""
+    },
+    {
+      "resource_id": "s01_p02_entity_06",
+      "create_op": null,
+      "read_op": null,
+      "list_search_ops": [],
+      "observer_role": null,
+      "notes": ""
+    },
+    {
+      "resource_id": "s01_p03_entity_02",
+      "create_op": null,
+      "read_op": null,
+      "list_search_ops": [],
+      "observer_role": null,
+      "notes": ""
+    },
+    {
+      "resource_id": "s02_p01_entity_02",
+      "create_op": null,
+      "read_op": null,
+      "list_search_ops": [],
+      "observer_role": null,
+      "notes": ""
+    },
+    {
+      "resource_id": "s03_p01_entity_04",
+      "create_op": null,
+      "read_op": null,
+      "list_search_ops": [],
+      "observer_role": null,
+      "notes": ""
+    },
+    {
+      "resource_id": "s03_p03_entity_04",
+      "create_op": null,
+      "read_op": null,
+      "list_search_ops": [],
+      "observer_role": null,
+      "notes": ""
+    },
+    {
+      "resource_id": "s04_p02_entity_04",
+      "create_op": null,
+      "read_op": null,
+      "list_search_ops": [],
+      "observer_role": null,
+      "notes": ""
+    },
+    {
+      "resource_id": "s05_p01_entity_02",
+      "create_op": null,
+      "read_op": null,
+      "list_search_ops": [],
+      "observer_role": null,
+      "notes": ""
+    },
+    {
+      "resource_id": "s05_p02_entity_05",
+      "create_op": null,
+      "read_op": null,
+      "list_search_ops": [],
+      "observer_role": null,
+      "notes": ""
+    },
+    {
+      "resource_id": "s05_p02_entity_06",
+      "create_op": null,
+      "read_op": null,
+      "list_search_ops": [],
+      "observer_role": null,
+      "notes": ""
+    },
+    {
+      "resource_id": "s05_p02_entity_07",
+      "create_op": null,
+      "read_op": null,
+      "list_search_ops": [],
+      "observer_role": null,
+      "notes": ""
+    },
+    {
+      "resource_id": "s06_p01_entity_04",
+      "create_op": null,
+      "read_op": null,
+      "list_search_ops": [],
+      "observer_role": null,
+      "notes": ""
+    },
+    {
+      "resource_id": "s07_p01_entity_02",
+      "create_op": null,
+      "read_op": null,
+      "list_search_ops": [],
+      "observer_role": null,
+      "notes": ""
+    },
+    {
+      "resource_id": "s07_p01_entity_03",
+      "create_op": null,
+      "read_op": null,
+      "list_search_ops": [],
+      "observer_role": null,
+      "notes": ""
+    },
+    {
+      "resource_id": "s07_p02_entity_02",
+      "create_op": null,
+      "read_op": null,
+      "list_search_ops": [],
+      "observer_role": null,
+      "notes": ""
+    },
+    {
+      "resource_id": "s08_p01_entity_01",
+      "create_op": "create_vendor",
+      "read_op": "get_vendor",
+      "list_search_ops": [
+        "list_vendors"
+      ],
+      "observer_role": null,
+      "notes": "Vendor lifecycle."
+    },
+    {
+      "resource_id": "s08_p01_entity_02",
+      "create_op": null,
+      "read_op": null,
+      "list_search_ops": [],
+      "observer_role": null,
+      "notes": ""
+    },
+    {
+      "resource_id": "s08_p01_entity_03",
+      "create_op": null,
+      "read_op": null,
+      "list_search_ops": [],
+      "observer_role": null,
+      "notes": ""
+    },
+    {
+      "resource_id": "s08_p01_entity_04",
+      "create_op": null,
+      "read_op": null,
+      "list_search_ops": [],
+      "observer_role": null,
+      "notes": ""
+    },
+    {
+      "resource_id": "s09_p01_entity_01",
+      "create_op": null,
+      "read_op": null,
+      "list_search_ops": [],
+      "observer_role": null,
+      "notes": ""
+    },
+    {
+      "resource_id": "s09_p01_entity_07",
+      "create_op": null,
+      "read_op": null,
+      "list_search_ops": [],
+      "observer_role": null,
+      "notes": ""
+    },
+    {
+      "resource_id": "s09_p01_entity_08",
+      "create_op": null,
+      "read_op": null,
+      "list_search_ops": [],
+      "observer_role": null,
+      "notes": ""
+    },
+    {
+      "resource_id": "s10_p01_entity_01",
+      "create_op": null,
+      "read_op": null,
+      "list_search_ops": [],
+      "observer_role": null,
+      "notes": ""
+    },
+    {
+      "resource_id": "s11_p01_entity_01",
+      "create_op": null,
+      "read_op": null,
+      "list_search_ops": [],
+      "observer_role": null,
+      "notes": ""
+    },
+    {
+      "resource_id": "s11_p01_entity_02",
+      "create_op": null,
+      "read_op": null,
+      "list_search_ops": [],
+      "observer_role": null,
+      "notes": ""
+    },
+    {
+      "resource_id": "s11_p01_entity_03",
+      "create_op": null,
+      "read_op": null,
+      "list_search_ops": [],
+      "observer_role": null,
+      "notes": ""
+    },
+    {
+      "resource_id": "s11_p01_entity_05",
+      "create_op": null,
+      "read_op": null,
+      "list_search_ops": [],
+      "observer_role": null,
+      "notes": ""
+    },
+    {
+      "resource_id": "s12_p02_entity_06",
+      "create_op": null,
+      "read_op": null,
+      "list_search_ops": [],
+      "observer_role": null,
+      "notes": ""
+    },
+    {
+      "resource_id": "s14_p02_entity_01",
+      "create_op": null,
+      "read_op": null,
+      "list_search_ops": [],
+      "observer_role": null,
+      "notes": ""
+    },
+    {
+      "resource_id": "s14_p02_entity_03",
+      "create_op": null,
+      "read_op": null,
+      "list_search_ops": [],
+      "observer_role": null,
+      "notes": ""
+    },
+    {
+      "resource_id": "s14_p03_entity_05",
+      "create_op": null,
+      "read_op": null,
+      "list_search_ops": [],
+      "observer_role": null,
+      "notes": ""
+    },
+    {
+      "resource_id": "s14_p03_entity_06",
+      "create_op": null,
+      "read_op": null,
+      "list_search_ops": [],
+      "observer_role": null,
+      "notes": ""
+    },
+    {
+      "resource_id": "s14_p03_entity_10",
+      "create_op": null,
+      "read_op": null,
+      "list_search_ops": [],
+      "observer_role": null,
+      "notes": ""
+    },
+    {
+      "resource_id": "s14_p04_entity_06",
+      "create_op": null,
+      "read_op": null,
+      "list_search_ops": [],
+      "observer_role": null,
+      "notes": ""
+    }
+  ],
+  "field_mappings": [
+    {
+      "resource_id": "s01_p01_entity_01",
+      "field_id": "s02_p01_field_01",
+      "api_field": "title",
+      "field_role": "other",
+      "status": "mapped",
+      "notes": "Title field."
+    },
+    {
+      "resource_id": "s01_p01_entity_01",
+      "field_id": "s02_p01_field_02",
+      "api_field": "justification",
+      "field_role": "other",
+      "status": "mapped",
+      "notes": "Justification field."
+    },
+    {
+      "resource_id": "s01_p01_entity_01",
+      "field_id": "s02_p01_field_03",
+      "api_field": "priority",
+      "field_role": "other",
+      "status": "mapped",
+      "notes": "Priority field."
+    },
+    {
+      "resource_id": "s01_p01_entity_01",
+      "field_id": "s02_p01_field_06",
+      "api_field": null,
+      "field_role": "other",
+      "status": "unmapped",
+      "notes": ""
+    },
+    {
+      "resource_id": "s01_p01_entity_01",
+      "field_id": "s02_p02_field_01",
+      "api_field": "status",
+      "field_role": "state",
+      "status": "mapped",
+      "notes": "Status field."
+    },
+    {
+      "resource_id": "s01_p01_entity_01",
+      "field_id": "s02_p02_field_03",
+      "api_field": null,
+      "field_role": "other",
+      "status": "unmapped",
+      "notes": ""
+    },
+    {
+      "resource_id": "s01_p01_entity_01",
+      "field_id": "s13_p01_field_02",
+      "api_field": null,
+      "field_role": "other",
+      "status": "unmapped",
+      "notes": ""
+    },
+    {
+      "resource_id": "s01_p01_entity_02",
+      "field_id": "s04_p01_field_01",
+      "api_field": null,
+      "field_role": "other",
+      "status": "unmapped",
+      "notes": ""
+    },
+    {
+      "resource_id": "s01_p01_entity_02",
+      "field_id": "s04_p02_field_02",
+      "api_field": null,
+      "field_role": "other",
+      "status": "unmapped",
+      "notes": ""
+    },
+    {
+      "resource_id": "s01_p01_entity_02",
+      "field_id": "s05_p02_field_01",
+      "api_field": null,
+      "field_role": "other",
+      "status": "unmapped",
+      "notes": ""
+    },
+    {
+      "resource_id": "s01_p01_entity_02",
+      "field_id": "s05_p02_field_02",
+      "api_field": null,
+      "field_role": "other",
+      "status": "unmapped",
+      "notes": ""
+    },
+    {
+      "resource_id": "s01_p01_entity_03",
+      "field_id": "s05_p02_field_03",
+      "api_field": null,
+      "field_role": "other",
+      "status": "unmapped",
+      "notes": ""
+    },
+    {
+      "resource_id": "s01_p01_entity_03",
+      "field_id": "s06_p02_field_01",
+      "api_field": null,
+      "field_role": "other",
+      "status": "unmapped",
+      "notes": ""
+    },
+    {
+      "resource_id": "s01_p01_entity_05",
+      "field_id": "s03_p03_field_01",
+      "api_field": null,
+      "field_role": "other",
+      "status": "unmapped",
+      "notes": ""
+    },
+    {
+      "resource_id": "s01_p01_entity_05",
+      "field_id": "s03_p03_field_02",
+      "api_field": null,
+      "field_role": "other",
+      "status": "unmapped",
+      "notes": ""
+    },
+    {
+      "resource_id": "s01_p01_entity_05",
+      "field_id": "s13_p01_field_01",
+      "api_field": null,
+      "field_role": "other",
+      "status": "unmapped",
+      "notes": ""
+    },
+    {
+      "resource_id": "s01_p02_entity_05",
+      "field_id": "s01_p02_field_01",
+      "api_field": null,
+      "field_role": "other",
+      "status": "unmapped",
+      "notes": ""
+    },
+    {
+      "resource_id": "s01_p02_entity_05",
+      "field_id": "s01_p02_field_02",
+      "api_field": null,
+      "field_role": "other",
+      "status": "unmapped",
+      "notes": ""
+    },
+    {
+      "resource_id": "s01_p02_entity_05",
+      "field_id": "s03_p03_field_03",
+      "api_field": null,
+      "field_role": "other",
+      "status": "unmapped",
+      "notes": ""
+    },
+    {
+      "resource_id": "s01_p02_entity_05",
+      "field_id": "s03_p03_field_04",
+      "api_field": null,
+      "field_role": "other",
+      "status": "unmapped",
+      "notes": ""
+    },
+    {
+      "resource_id": "s01_p02_entity_05",
+      "field_id": "s03_p03_field_05",
+      "api_field": null,
+      "field_role": "other",
+      "status": "unmapped",
+      "notes": ""
+    },
+    {
+      "resource_id": "s01_p02_entity_05",
+      "field_id": "s09_p02_field_01",
+      "api_field": null,
+      "field_role": "other",
+      "status": "unmapped",
+      "notes": ""
+    },
+    {
+      "resource_id": "s01_p02_entity_05",
+      "field_id": "s09_p02_field_02",
+      "api_field": null,
+      "field_role": "other",
+      "status": "unmapped",
+      "notes": ""
+    },
+    {
+      "resource_id": "s01_p02_entity_05",
+      "field_id": "s11_p01_field_08",
+      "api_field": null,
+      "field_role": "other",
+      "status": "unmapped",
+      "notes": ""
+    },
+    {
+      "resource_id": "s01_p02_entity_05",
+      "field_id": "s11_p01_field_09",
+      "api_field": null,
+      "field_role": "other",
+      "status": "unmapped",
+      "notes": ""
+    },
+    {
+      "resource_id": "s01_p02_entity_05",
+      "field_id": "s11_p01_field_10",
+      "api_field": null,
+      "field_role": "other",
+      "status": "unmapped",
+      "notes": ""
+    },
+    {
+      "resource_id": "s02_p01_entity_02",
+      "field_id": "s02_p01_field_04",
+      "api_field": null,
+      "field_role": "other",
+      "status": "unmapped",
+      "notes": ""
+    },
+    {
+      "resource_id": "s02_p01_entity_02",
+      "field_id": "s02_p01_field_05",
+      "api_field": null,
+      "field_role": "other",
+      "status": "unmapped",
+      "notes": ""
+    },
+    {
+      "resource_id": "s04_p02_entity_04",
+      "field_id": "s02_p02_field_04",
+      "api_field": "balance",
+      "field_role": "amount",
+      "status": "mapped",
+      "notes": "Budget balance.; Unverified in OpenAPI (untyped response schema)"
+    },
+    {
+      "resource_id": "s04_p02_entity_04",
+      "field_id": "s07_p01_field_01",
+      "api_field": null,
+      "field_role": "other",
+      "status": "unmapped",
+      "notes": ""
+    },
+    {
+      "resource_id": "s04_p02_entity_04",
+      "field_id": "s07_p01_field_02",
+      "api_field": null,
+      "field_role": "other",
+      "status": "unmapped",
+      "notes": ""
+    },
+    {
+      "resource_id": "s04_p02_entity_04",
+      "field_id": "s07_p01_field_03",
+      "api_field": null,
+      "field_role": "other",
+      "status": "unmapped",
+      "notes": ""
+    },
+    {
+      "resource_id": "s04_p02_entity_04",
+      "field_id": "s07_p02_field_01",
+      "api_field": null,
+      "field_role": "other",
+      "status": "unmapped",
+      "notes": ""
+    },
+    {
+      "resource_id": "s04_p02_entity_04",
+      "field_id": "s07_p02_field_04",
+      "api_field": null,
+      "field_role": "other",
+      "status": "unmapped",
+      "notes": ""
+    },
+    {
+      "resource_id": "s07_p02_entity_02",
+      "field_id": "s07_p02_field_05",
+      "api_field": null,
+      "field_role": "other",
+      "status": "unmapped",
+      "notes": ""
+    },
+    {
+      "resource_id": "s08_p01_entity_01",
+      "field_id": "s08_p01_field_01",
+      "api_field": null,
+      "field_role": "other",
+      "status": "unmapped",
+      "notes": ""
+    },
+    {
+      "resource_id": "s08_p01_entity_01",
+      "field_id": "s08_p01_field_04",
+      "api_field": null,
+      "field_role": "other",
+      "status": "unmapped",
+      "notes": ""
+    },
+    {
+      "resource_id": "s08_p01_entity_01",
+      "field_id": "s08_p02_field_03",
+      "api_field": null,
+      "field_role": "other",
+      "status": "unmapped",
+      "notes": ""
+    },
+    {
+      "resource_id": "s08_p01_entity_01",
+      "field_id": "s12_p02_field_01",
+      "api_field": null,
+      "field_role": "other",
+      "status": "unmapped",
+      "notes": ""
+    },
+    {
+      "resource_id": "s08_p01_entity_01",
+      "field_id": "s12_p02_field_02",
+      "api_field": null,
+      "field_role": "other",
+      "status": "unmapped",
+      "notes": ""
+    },
+    {
+      "resource_id": "s08_p01_entity_02",
+      "field_id": "s04_p03_field_01",
+      "api_field": null,
+      "field_role": "other",
+      "status": "unmapped",
+      "notes": ""
+    },
+    {
+      "resource_id": "s08_p01_entity_02",
+      "field_id": "s08_p02_field_01",
+      "api_field": null,
+      "field_role": "other",
+      "status": "unmapped",
+      "notes": ""
+    },
+    {
+      "resource_id": "s08_p01_entity_03",
+      "field_id": "s08_p01_field_02",
+      "api_field": null,
+      "field_role": "other",
+      "status": "unmapped",
+      "notes": ""
+    },
+    {
+      "resource_id": "s08_p01_entity_03",
+      "field_id": "s08_p01_field_03",
+      "api_field": null,
+      "field_role": "other",
+      "status": "unmapped",
+      "notes": ""
+    },
+    {
+      "resource_id": "s08_p01_entity_03",
+      "field_id": "s08_p02_field_02",
+      "api_field": null,
+      "field_role": "other",
+      "status": "unmapped",
+      "notes": ""
+    },
+    {
+      "resource_id": "s08_p01_entity_04",
+      "field_id": "s08_p02_field_04",
+      "api_field": null,
+      "field_role": "other",
+      "status": "unmapped",
+      "notes": ""
+    },
+    {
+      "resource_id": "s10_p01_entity_01",
+      "field_id": "s10_p02_field_01",
+      "api_field": null,
+      "field_role": "other",
+      "status": "unmapped",
+      "notes": ""
+    },
+    {
+      "resource_id": "s10_p01_entity_01",
+      "field_id": "s10_p02_field_02",
+      "api_field": null,
+      "field_role": "other",
+      "status": "unmapped",
+      "notes": ""
+    },
+    {
+      "resource_id": "s10_p01_entity_01",
+      "field_id": "s10_p02_field_03",
+      "api_field": null,
+      "field_role": "other",
+      "status": "unmapped",
+      "notes": ""
+    },
+    {
+      "resource_id": "s10_p01_entity_01",
+      "field_id": "s10_p02_field_04",
+      "api_field": null,
+      "field_role": "other",
+      "status": "unmapped",
+      "notes": ""
+    },
+    {
+      "resource_id": "s11_p01_entity_01",
+      "field_id": "s09_p01_field_01",
+      "api_field": null,
+      "field_role": "other",
+      "status": "unmapped",
+      "notes": ""
+    },
+    {
+      "resource_id": "s11_p01_entity_01",
+      "field_id": "s11_p01_field_01",
+      "api_field": null,
+      "field_role": "other",
+      "status": "unmapped",
+      "notes": ""
+    },
+    {
+      "resource_id": "s11_p01_entity_01",
+      "field_id": "s11_p01_field_02",
+      "api_field": null,
+      "field_role": "other",
+      "status": "unmapped",
+      "notes": ""
+    },
+    {
+      "resource_id": "s11_p01_entity_01",
+      "field_id": "s11_p01_field_03",
+      "api_field": null,
+      "field_role": "other",
+      "status": "unmapped",
+      "notes": ""
+    },
+    {
+      "resource_id": "s11_p01_entity_01",
+      "field_id": "s11_p01_field_04",
+      "api_field": null,
+      "field_role": "other",
+      "status": "unmapped",
+      "notes": ""
+    },
+    {
+      "resource_id": "s11_p01_entity_01",
+      "field_id": "s11_p01_field_05",
+      "api_field": null,
+      "field_role": "other",
+      "status": "unmapped",
+      "notes": ""
+    },
+    {
+      "resource_id": "s11_p01_entity_02",
+      "field_id": "s11_p02_field_01",
+      "api_field": null,
+      "field_role": "other",
+      "status": "unmapped",
+      "notes": ""
+    },
+    {
+      "resource_id": "s11_p01_entity_02",
+      "field_id": "s11_p02_field_02",
+      "api_field": null,
+      "field_role": "other",
+      "status": "unmapped",
+      "notes": ""
+    },
+    {
+      "resource_id": "s11_p01_entity_02",
+      "field_id": "s11_p02_field_03",
+      "api_field": null,
+      "field_role": "other",
+      "status": "unmapped",
+      "notes": ""
+    },
+    {
+      "resource_id": "s11_p01_entity_02",
+      "field_id": "s11_p02_field_04",
+      "api_field": null,
+      "field_role": "other",
+      "status": "unmapped",
+      "notes": ""
+    },
+    {
+      "resource_id": "s11_p01_entity_02",
+      "field_id": "s11_p02_field_05",
+      "api_field": null,
+      "field_role": "other",
+      "status": "unmapped",
+      "notes": ""
+    },
+    {
+      "resource_id": "s11_p01_entity_02",
+      "field_id": "s11_p02_field_06",
+      "api_field": null,
+      "field_role": "other",
+      "status": "unmapped",
+      "notes": ""
+    },
+    {
+      "resource_id": "s11_p01_entity_03",
+      "field_id": "s11_p01_field_06",
+      "api_field": null,
+      "field_role": "other",
+      "status": "unmapped",
+      "notes": ""
+    },
+    {
+      "resource_id": "s11_p01_entity_03",
+      "field_id": "s11_p01_field_07",
+      "api_field": null,
+      "field_role": "other",
+      "status": "unmapped",
+      "notes": ""
+    },
+    {
+      "resource_id": "s11_p01_entity_03",
+      "field_id": "s11_p02_field_07",
+      "api_field": null,
+      "field_role": "other",
+      "status": "unmapped",
+      "notes": ""
+    },
+    {
+      "resource_id": "s11_p01_entity_05",
+      "field_id": "s11_p01_field_11",
+      "api_field": null,
+      "field_role": "other",
+      "status": "unmapped",
+      "notes": ""
+    },
+    {
+      "resource_id": "s11_p01_entity_05",
+      "field_id": "s11_p01_field_12",
+      "api_field": null,
+      "field_role": "other",
+      "status": "unmapped",
+      "notes": ""
+    }
+  ],
+  "role_mappings": [
+    {
+      "role_id": "s01_p01_role_01",
+      "role_name": "درخواست‌کننده",
+      "account_usernames": [
+        "requester_ali",
+        "requester_reza",
+        "requester_sara",
+        "requester_nima",
+        "requester_golnar"
+      ],
+      "status": "mapped",
+      "notes": "Requisitioners."
+    },
+    {
+      "role_id": "s01_p01_role_02",
+      "role_name": "مدیر واحد",
+      "account_usernames": [
+        "manager_farzad",
+        "manager_parisa",
+        "manager_kaveh",
+        "manager_mehrdad"
+      ],
+      "status": "mapped",
+      "notes": "Department managers."
+    },
+    {
+      "role_id": "s01_p01_role_03",
+      "role_name": "کارشناس خرید",
+      "account_usernames": [
+        "officer_hamid",
+        "officer_yasaman"
+      ],
+      "status": "mapped",
+      "notes": "Procurement officers."
+    },
+    {
+      "role_id": "s01_p01_role_04",
+      "role_name": "مدیر خرید",
+      "account_usernames": [
+        "pmanager_roya"
+      ],
+      "status": "mapped",
+      "notes": "Procurement manager."
+    },
+    {
+      "role_id": "s01_p01_role_05",
+      "role_name": "انباردار",
+      "account_usernames": [
+        "keeper_babak"
+      ],
+      "status": "mapped",
+      "notes": "Warehouse keeper."
+    },
+    {
+      "role_id": "s01_p01_role_06",
+      "role_name": "کارشناس حسابداری",
+      "account_usernames": [
+        "ap_mojtaba"
+      ],
+      "status": "mapped",
+      "notes": "Accounts payable."
+    },
+    {
+      "role_id": "s01_p01_role_07",
+      "role_name": "مدیر مالی",
+      "account_usernames": [
+        "finance_shirin"
+      ],
+      "status": "mapped",
+      "notes": "Finance manager."
+    },
+    {
+      "role_id": "s01_p01_role_08",
+      "role_name": "کاربر تأمین‌کننده",
+      "account_usernames": [
+        "vendor_arman",
+        "vendor_nazanin",
+        "vendor_kian"
+      ],
+      "status": "mapped",
+      "notes": "Vendors."
+    },
+    {
+      "role_id": "s01_p01_role_09",
+      "role_name": "حسابرس",
+      "account_usernames": [
+        "auditor_mina"
+      ],
+      "status": "mapped",
+      "notes": "Auditor."
+    },
+    {
+      "role_id": "s01_p01_role_10",
+      "role_name": "مدیر سامانه",
+      "account_usernames": [
+        "admin_root"
+      ],
+      "status": "mapped",
+      "notes": "System administrator."
+    }
+  ],
+  "rejected_mappings": [],
+  "summary": {
+    "operations_mapped": 87,
+    "operations_partial": 3,
+    "operations_unmapped": 43,
+    "fields_mapped": 5,
+    "fields_unmapped": 62,
+    "roles_mapped": 10,
+    "roles_unmapped": 0,
+    "roles_ambiguous": 0,
+    "rejected_mappings": 0
+  }
+}

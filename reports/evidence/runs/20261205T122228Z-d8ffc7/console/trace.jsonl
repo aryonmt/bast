@@ -1,0 +1,21 @@
+{"ts":"2026-12-05T12:22:36.500Z","run_id":"20261205T122228Z-d8ffc7","event":"run.started","stage":null,"data":{}}
+{"ts":"2026-12-05T12:22:36.523Z","run_id":"20261205T122228Z-d8ffc7","event":"stage.started","stage":"s01_ingest","data":{}}
+{"ts":"2026-12-05T12:22:37.003Z","run_id":"20261205T122228Z-d8ffc7","event":"stage.completed","stage":"s01_ingest","data":{"artifacts":["blocks.json"],"summary":{"block_count":678,"section_count":14,"sanitization_events":0,"unicode_warnings":0,"oversized_blocks":0}}}
+{"ts":"2026-12-05T12:22:37.008Z","run_id":"20261205T122228Z-d8ffc7","event":"stage.started","stage":"s02_extract","data":{}}
+{"ts":"2026-12-05T12:26:45.556Z","run_id":"20261205T122228Z-d8ffc7","event":"stage.completed","stage":"s02_extract","data":{"artifacts":["model.raw.json","model.json","model_report.md"],"summary":{"batches":34,"ok_batches":34,"failed_batches":0,"entities":41,"roles":10,"cards":252,"explicit_principles":4,"unresolved_blocks":5,"validation_errors":8}}}
+{"ts":"2026-12-05T12:26:45.561Z","run_id":"20261205T122228Z-d8ffc7","event":"stage.started","stage":"s03_structural_check","data":{}}
+{"ts":"2026-12-05T12:26:46.065Z","run_id":"20261205T122228Z-d8ffc7","event":"stage.completed","stage":"s03_structural_check","data":{"artifacts":["structural_model.json","structural_report.md","analysis_intake.json"],"summary":{"valid_cards":193,"valid_text_only_cards":58,"rejected_cards":1,"disabled_cards":0,"valid_principles":4,"rejected_principles":0,"unresolved_blocks":66,"non_security_pending":40,"coverage_status":"incomplete","overrides_applied":0,"overrides_rejected":0,"warnings":0}}}
+{"ts":"2026-12-05T12:26:46.069Z","run_id":"20261205T122228Z-d8ffc7","event":"stage.started","stage":"s04_semantic_judge","data":{}}
+{"ts":"2026-12-05T12:43:46.324Z","run_id":"20261205T122228Z-d8ffc7","event":"stage.completed","stage":"s04_semantic_judge","data":{"artifacts":["semantic_model.json","semantic_review.json","semantic_report.md"],"summary":{"claims":1012,"complete":false,"unresolved":307,"llm_calls":129}}}
+{"ts":"2026-12-05T12:43:46.329Z","run_id":"20261205T122228Z-d8ffc7","event":"stage.started","stage":"s05_matrix","data":{}}
+{"ts":"2026-12-05T12:43:48.079Z","run_id":"20261205T122228Z-d8ffc7","event":"stage.completed","stage":"s05_matrix","data":{"artifacts":["matrix.json","analysis_manifest.json"],"summary":{"claims":304,"complete":false,"global_incomplete":true}}}
+{"ts":"2026-12-05T12:43:48.082Z","run_id":"20261205T122228Z-d8ffc7","event":"stage.started","stage":"s06_system_map","data":{}}
+{"ts":"2026-12-05T12:44:33.609Z","run_id":"20261205T122228Z-d8ffc7","event":"stage.completed","stage":"s06_system_map","data":{"artifacts":["api_catalog.json","system_map.json"],"summary":{"catalog_operations":139,"operations_mapped":87,"operations_unmapped":43,"roles_mapped":10,"rejected_mappings":0}}}
+{"ts":"2026-12-05T12:44:33.612Z","run_id":"20261205T122228Z-d8ffc7","event":"stage.started","stage":"s07_objectives","data":{}}
+{"ts":"2026-12-05T12:48:26.475Z","run_id":"20261205T122228Z-d8ffc7","event":"stage.completed","stage":"s07_objectives","data":{"artifacts":["objectives.json","objectives_report.md"],"summary":{"slices":16,"scenarios":226,"t08":118,"t09":108,"confirmed_eligible":0,"dropped":8,"sub_checks_covered":17}}}
+{"ts":"2026-12-05T12:48:26.479Z","run_id":"20261205T122228Z-d8ffc7","event":"stage.started","stage":"s08_agent_loop","data":{}}
+{"ts":"2026-12-05T12:48:27.174Z","run_id":"20261205T122228Z-d8ffc7","event":"stage.completed","stage":"s08_agent_loop","data":{"artifacts":["probes.json"],"summary":{"requests":31,"errors":0}}}
+{"ts":"2026-12-05T12:48:27.180Z","run_id":"20261205T122228Z-d8ffc7","event":"stage.skipped","stage":"s09_adjudicator","data":{"reason":"not_implemented: tasks T15 pending"}}
+{"ts":"2026-12-05T12:48:27.187Z","run_id":"20261205T122228Z-d8ffc7","event":"stage.started","stage":"s10_report","data":{}}
+{"ts":"2026-12-05T12:48:27.206Z","run_id":"20261205T122228Z-d8ffc7","event":"stage.completed","stage":"s10_report","data":{"artifacts":["summary.json"],"summary":{"probes":31,"verdict":"not_assessed"}}}
+{"ts":"2026-12-05T12:48:27.209Z","run_id":"20261205T122228Z-d8ffc7","event":"run.completed","stage":null,"data":{"state":"COMPLETED"}}

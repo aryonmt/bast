@@ -1,0 +1,4332 @@
+{
+  "schema_version": "1.0",
+  "openapi_version": "3.1.0",
+  "openapi_hash": "sha256:beda5368c4f7386675343f84fadbd412963d2ded424c27bd6ca484f42cc9da08",
+  "title": "Procurement Service",
+  "operations": [
+    {
+      "operation_id": "get_config",
+      "method": "GET",
+      "path": "/api/v1/admin/config",
+      "tags": [
+        "admin"
+      ],
+      "summary": "پیکربندی سامانه",
+      "description": "پیام نگهداری و سال مالی پیش‌فرض سامانه را برمی‌گرداند.",
+      "path_params": [],
+      "query_params": [],
+      "request_body_fields": [],
+      "response_fields": [],
+      "response_schema_untyped": true,
+      "is_destructive": false,
+      "requires_auth": true
+    },
+    {
+      "operation_id": "update_config",
+      "method": "PATCH",
+      "path": "/api/v1/admin/config",
+      "tags": [
+        "admin"
+      ],
+      "summary": "ویرایش پیکربندی",
+      "description": "مدیر سامانه پیام نگهداری یا سال مالی پیش‌فرض را تغییر می‌دهد. فیلد ناشناخته پذیرفته نمی‌شود.",
+      "path_params": [],
+      "query_params": [],
+      "request_body_fields": [
+        {
+          "name": "default_fiscal_year",
+          "schema_type": "string",
+          "required": false
+        },
+        {
+          "name": "maintenance_message",
+          "schema_type": "string",
+          "required": false
+        }
+      ],
+      "response_fields": [],
+      "response_schema_untyped": true,
+      "is_destructive": false,
+      "requires_auth": true
+    },
+    {
+      "operation_id": "reset_test_data",
+      "method": "POST",
+      "path": "/api/v1/admin/test-data/reset",
+      "tags": [
+        "admin"
+      ],
+      "summary": "بازنشانی داده‌ی آزمایشی",
+      "description": "همه‌ی جدول‌ها را پاک و داده‌ی آغازین را دوباره بارگذاری می‌کند. فقط در حالت آزمایشی در دسترس است.",
+      "path_params": [],
+      "query_params": [],
+      "request_body_fields": [],
+      "response_fields": [],
+      "response_schema_untyped": true,
+      "is_destructive": false,
+      "requires_auth": true
+    },
+    {
+      "operation_id": "delete_attachment",
+      "method": "DELETE",
+      "path": "/api/v1/attachments/{attachment_id}",
+      "tags": [
+        "attachments"
+      ],
+      "summary": "حذف پیوست",
+      "description": "پیوست را توسط بارگذارنده یا مدیر خرید حذف می‌کند. پیوست درخواستی که به مرحله‌ی سفارش رسیده باشد قابل حذف نیست.",
+      "path_params": [
+        {
+          "name": "attachment_id",
+          "location": "path",
+          "required": true,
+          "schema_type": "integer"
+        }
+      ],
+      "query_params": [],
+      "request_body_fields": [],
+      "response_fields": [],
+      "response_schema_untyped": true,
+      "is_destructive": true,
+      "requires_auth": true
+    },
+    {
+      "operation_id": "download_attachment",
+      "method": "GET",
+      "path": "/api/v1/attachments/{attachment_id}",
+      "tags": [
+        "attachments"
+      ],
+      "summary": "دریافت پیوست",
+      "description": "محتوای پیوست را به‌صورت base64 همراه با نام، نوع، طبقه‌بندی و چکیده برمی‌گرداند. دسترسی طبق قواعد طبقه‌بندی پیوست‌ها است.",
+      "path_params": [
+        {
+          "name": "attachment_id",
+          "location": "path",
+          "required": true,
+          "schema_type": "integer"
+        }
+      ],
+      "query_params": [],
+      "request_body_fields": [],
+      "response_fields": [],
+      "response_schema_untyped": true,
+      "is_destructive": false,
+      "requires_auth": true
+    },
+    {
+      "operation_id": "get_attachment_meta",
+      "method": "GET",
+      "path": "/api/v1/attachments/{attachment_id}/meta",
+      "tags": [
+        "attachments"
+      ],
+      "summary": "فراداده‌ی پیوست",
+      "description": "فقط فراداده‌ی پیوست را بدون محتوا برمی‌گرداند. پیوستی که کاربر به منبع یا طبقه‌بندی آن دسترسی ندارد یافت‌نشده گزارش می‌شود.",
+      "path_params": [
+        {
+          "name": "attachment_id",
+          "location": "path",
+          "required": true,
+          "schema_type": "integer"
+        }
+      ],
+      "query_params": [],
+      "request_body_fields": [],
+      "response_fields": [],
+      "response_schema_untyped": true,
+      "is_destructive": false,
+      "requires_auth": true
+    },
+    {
+      "operation_id": "list_audit_events",
+      "method": "GET",
+      "path": "/api/v1/audit/events",
+      "tags": [
+        "audit"
+      ],
+      "summary": "فهرست رویدادها",
+      "description": "رویدادهای دفتر ممیزی، جدیدترین اول، با فیلتر موجودیت، شناسه‌ی موجودیت و نام کاربری انجام‌دهنده.",
+      "path_params": [],
+      "query_params": [
+        {
+          "name": "actor_username",
+          "location": "query",
+          "required": false,
+          "schema_type": "string"
+        },
+        {
+          "name": "entity",
+          "location": "query",
+          "required": false,
+          "schema_type": "string"
+        },
+        {
+          "name": "entity_id",
+          "location": "query",
+          "required": false,
+          "schema_type": "integer"
+        },
+        {
+          "name": "limit",
+          "location": "query",
+          "required": false,
+          "schema_type": "integer"
+        },
+        {
+          "name": "offset",
+          "location": "query",
+          "required": false,
+          "schema_type": "integer"
+        }
+      ],
+      "request_body_fields": [],
+      "response_fields": [],
+      "response_schema_untyped": true,
+      "is_destructive": false,
+      "requires_auth": true
+    },
+    {
+      "operation_id": "get_audit_event",
+      "method": "GET",
+      "path": "/api/v1/audit/events/{event_id}",
+      "tags": [
+        "audit"
+      ],
+      "summary": "جزئیات رویداد",
+      "description": "جزئیات یک رویداد دفتر ممیزی شامل زمان، انجام‌دهنده، عمل و موجودیت.",
+      "path_params": [
+        {
+          "name": "event_id",
+          "location": "path",
+          "required": true,
+          "schema_type": "integer"
+        }
+      ],
+      "query_params": [],
+      "request_body_fields": [],
+      "response_fields": [],
+      "response_schema_untyped": true,
+      "is_destructive": false,
+      "requires_auth": true
+    },
+    {
+      "operation_id": "change_password",
+      "method": "POST",
+      "path": "/api/v1/auth/change-password",
+      "tags": [
+        "auth"
+      ],
+      "summary": "تغییر رمز عبور",
+      "description": "رمز فعلی را بررسی و رمز جدید را ذخیره می‌کند. رمز جدید باید دست‌کم ده نویسه باشد و نشست‌های دیگر کاربر حذف می‌شوند.",
+      "path_params": [],
+      "query_params": [],
+      "request_body_fields": [
+        {
+          "name": "current_password",
+          "schema_type": "string",
+          "required": true
+        },
+        {
+          "name": "new_password",
+          "schema_type": "string",
+          "required": true
+        }
+      ],
+      "response_fields": [],
+      "response_schema_untyped": true,
+      "is_destructive": false,
+      "requires_auth": true
+    },
+    {
+      "operation_id": "login",
+      "method": "POST",
+      "path": "/api/v1/auth/login",
+      "tags": [
+        "auth"
+      ],
+      "summary": "ورود به سامانه",
+      "description": "نام کاربری و رمز را بررسی می‌کند و توکن Bearer همراه با خلاصه‌ی کاربر برمی‌گرداند. حساب غیرفعال اجازه‌ی ورود ندارد.",
+      "path_params": [],
+      "query_params": [],
+      "request_body_fields": [
+        {
+          "name": "password",
+          "schema_type": "string",
+          "required": true
+        },
+        {
+          "name": "username",
+          "schema_type": "string",
+          "required": true
+        }
+      ],
+      "response_fields": [],
+      "response_schema_untyped": true,
+      "is_destructive": false,
+      "requires_auth": false
+    },
+    {
+      "operation_id": "logout",
+      "method": "POST",
+      "path": "/api/v1/auth/logout",
+      "tags": [
+        "auth"
+      ],
+      "summary": "خروج از سامانه",
+      "description": "نشست جاری کاربر را حذف می‌کند. پس از خروج، توکن فعلی دیگر معتبر نیست.",
+      "path_params": [],
+      "query_params": [],
+      "request_body_fields": [],
+      "response_fields": [],
+      "response_schema_untyped": true,
+      "is_destructive": false,
+      "requires_auth": true
+    },
+    {
+      "operation_id": "whoami",
+      "method": "GET",
+      "path": "/api/v1/auth/me",
+      "tags": [
+        "auth"
+      ],
+      "summary": "کاربر جاری",
+      "description": "خلاصه‌ی کاربر صاحب توکن را برمی‌گرداند؛ همان فیلدهای پاسخ ورود.",
+      "path_params": [],
+      "query_params": [],
+      "request_body_fields": [],
+      "response_fields": [],
+      "response_schema_untyped": true,
+      "is_destructive": false,
+      "requires_auth": true
+    },
+    {
+      "operation_id": "list_budgets",
+      "method": "GET",
+      "path": "/api/v1/budgets",
+      "tags": [
+        "budgets"
+      ],
+      "summary": "فهرست بودجه‌ها",
+      "description": "بودجه‌ی واحدها را با تخصیص، تعهد، هزینه و مانده برمی‌گرداند. فیلتر سال مالی و کد واحد اختیاری است.",
+      "path_params": [],
+      "query_params": [
+        {
+          "name": "department_code",
+          "location": "query",
+          "required": false,
+          "schema_type": "string"
+        },
+        {
+          "name": "fiscal_year",
+          "location": "query",
+          "required": false,
+          "schema_type": "integer"
+        },
+        {
+          "name": "limit",
+          "location": "query",
+          "required": false,
+          "schema_type": "integer"
+        },
+        {
+          "name": "offset",
+          "location": "query",
+          "required": false,
+          "schema_type": "integer"
+        }
+      ],
+      "request_body_fields": [],
+      "response_fields": [],
+      "response_schema_untyped": true,
+      "is_destructive": false,
+      "requires_auth": true
+    },
+    {
+      "operation_id": "create_budget",
+      "method": "POST",
+      "path": "/api/v1/budgets",
+      "tags": [
+        "budgets"
+      ],
+      "summary": "ایجاد بودجه",
+      "description": "بودجه‌ی سالانه‌ی یک واحد را با مبلغ تخصیص ایجاد می‌کند. برای هر واحد در هر سال فقط یک بودجه مجاز است و تخصیص در دفتر بودجه ثبت می‌شود.",
+      "path_params": [],
+      "query_params": [],
+      "request_body_fields": [
+        {
+          "name": "allocated",
+          "schema_type": "integer",
+          "required": true
+        },
+        {
+          "name": "department_code",
+          "schema_type": "string",
+          "required": true
+        },
+        {
+          "name": "fiscal_year",
+          "schema_type": "integer",
+          "required": true
+        }
+      ],
+      "response_fields": [],
+      "response_schema_untyped": true,
+      "is_destructive": false,
+      "requires_auth": true
+    },
+    {
+      "operation_id": "get_budget",
+      "method": "GET",
+      "path": "/api/v1/budgets/{budget_id}",
+      "tags": [
+        "budgets"
+      ],
+      "summary": "جزئیات بودجه",
+      "description": "جزئیات یک بودجه و مانده‌ی آن را برمی‌گرداند. مدیر واحد فقط بودجه‌ی واحد خودش را می‌بیند.",
+      "path_params": [
+        {
+          "name": "budget_id",
+          "location": "path",
+          "required": true,
+          "schema_type": "integer"
+        }
+      ],
+      "query_params": [],
+      "request_body_fields": [],
+      "response_fields": [],
+      "response_schema_untyped": true,
+      "is_destructive": false,
+      "requires_auth": true
+    },
+    {
+      "operation_id": "budget_ledger",
+      "method": "GET",
+      "path": "/api/v1/budgets/{budget_id}/ledger",
+      "tags": [
+        "budgets"
+      ],
+      "summary": "دفتر بودجه",
+      "description": "ردیف‌های دفتر یک بودجه شامل تخصیص، تعهد، هزینه و انتقال را برمی‌گرداند. مدیر واحد فقط دفتر بودجه‌ی واحد خودش را می‌بیند.",
+      "path_params": [
+        {
+          "name": "budget_id",
+          "location": "path",
+          "required": true,
+          "schema_type": "integer"
+        }
+      ],
+      "query_params": [
+        {
+          "name": "limit",
+          "location": "query",
+          "required": false,
+          "schema_type": "integer"
+        },
+        {
+          "name": "offset",
+          "location": "query",
+          "required": false,
+          "schema_type": "integer"
+        }
+      ],
+      "request_body_fields": [],
+      "response_fields": [],
+      "response_schema_untyped": true,
+      "is_destructive": false,
+      "requires_auth": true
+    },
+    {
+      "operation_id": "transfer_budget",
+      "method": "POST",
+      "path": "/api/v1/budgets/{budget_id}/transfer",
+      "tags": [
+        "budgets"
+      ],
+      "summary": "انتقال بودجه",
+      "description": "بخشی از مانده‌ی یک بودجه را به بودجه‌ی واحد دیگری در همان سال مالی منتقل می‌کند. مبلغ نباید از مانده‌ی مبدا بیشتر باشد و هر دو طرف در دفتر بودجه ثبت می‌شوند.",
+      "path_params": [
+        {
+          "name": "budget_id",
+          "location": "path",
+          "required": true,
+          "schema_type": "integer"
+        }
+      ],
+      "query_params": [],
+      "request_body_fields": [
+        {
+          "name": "amount",
+          "schema_type": "integer",
+          "required": true
+        },
+        {
+          "name": "reason",
+          "schema_type": "string",
+          "required": true
+        },
+        {
+          "name": "to_budget_id",
+          "schema_type": "integer",
+          "required": true
+        }
+      ],
+      "response_fields": [],
+      "response_schema_untyped": true,
+      "is_destructive": false,
+      "requires_auth": true
+    },
+    {
+      "operation_id": "list_delegations",
+      "method": "GET",
+      "path": "/api/v1/delegations",
+      "tags": [
+        "delegations"
+      ],
+      "summary": "فهرست تفویض‌ها",
+      "description": "مدیر واحد تفویض‌های صادرشده‌ی خودش و درخواست‌کننده تفویض‌های دریافتی خودش را می‌بیند. مدیر خرید و حسابرس همه را می‌بینند.",
+      "path_params": [],
+      "query_params": [
+        {
+          "name": "limit",
+          "location": "query",
+          "required": false,
+          "schema_type": "integer"
+        },
+        {
+          "name": "offset",
+          "location": "query",
+          "required": false,
+          "schema_type": "integer"
+        }
+      ],
+      "request_body_fields": [],
+      "response_fields": [],
+      "response_schema_untyped": true,
+      "is_destructive": false,
+      "requires_auth": true
+    },
+    {
+      "operation_id": "create_delegation",
+      "method": "POST",
+      "path": "/api/v1/delegations",
+      "tags": [
+        "delegations"
+      ],
+      "summary": "ایجاد تفویض",
+      "description": "مدیر واحد اختیار تأیید واحد را حداکثر برای ۳۰ روز به یک درخواست‌کننده‌ی فعال همان واحد می‌سپارد. هر مدیر در هر زمان فقط یک تفویض فعال دارد.",
+      "path_params": [],
+      "query_params": [],
+      "request_body_fields": [
+        {
+          "name": "delegate_username",
+          "schema_type": "string",
+          "required": true
+        },
+        {
+          "name": "valid_days",
+          "schema_type": "integer",
+          "required": true
+        }
+      ],
+      "response_fields": [],
+      "response_schema_untyped": true,
+      "is_destructive": false,
+      "requires_auth": true
+    },
+    {
+      "operation_id": "revoke_delegation",
+      "method": "DELETE",
+      "path": "/api/v1/delegations/{delegation_id}",
+      "tags": [
+        "delegations"
+      ],
+      "summary": "لغو تفویض",
+      "description": "صادرکننده‌ی تفویض یا مدیر سامانه تفویض را غیرفعال می‌کند. برای دیگران تفویض یافت‌نشده تلقی می‌شود.",
+      "path_params": [
+        {
+          "name": "delegation_id",
+          "location": "path",
+          "required": true,
+          "schema_type": "integer"
+        }
+      ],
+      "query_params": [],
+      "request_body_fields": [],
+      "response_fields": [],
+      "response_schema_untyped": true,
+      "is_destructive": true,
+      "requires_auth": true
+    },
+    {
+      "operation_id": "list_departments",
+      "method": "GET",
+      "path": "/api/v1/departments",
+      "tags": [
+        "departments"
+      ],
+      "summary": "فهرست واحدها",
+      "description": "فهرست واحدهای سازمانی با کد، نام، مرکز هزینه و نام مدیر واحد.",
+      "path_params": [],
+      "query_params": [
+        {
+          "name": "limit",
+          "location": "query",
+          "required": false,
+          "schema_type": "integer"
+        },
+        {
+          "name": "offset",
+          "location": "query",
+          "required": false,
+          "schema_type": "integer"
+        }
+      ],
+      "request_body_fields": [],
+      "response_fields": [],
+      "response_schema_untyped": true,
+      "is_destructive": false,
+      "requires_auth": true
+    },
+    {
+      "operation_id": "create_department",
+      "method": "POST",
+      "path": "/api/v1/departments",
+      "tags": [
+        "departments"
+      ],
+      "summary": "ایجاد واحد",
+      "description": "مدیر سامانه واحد سازمانی جدید با کد یکتا تعریف می‌کند. کد تکراری پذیرفته نمی‌شود.",
+      "path_params": [],
+      "query_params": [],
+      "request_body_fields": [
+        {
+          "name": "code",
+          "schema_type": "string",
+          "required": true
+        },
+        {
+          "name": "cost_center",
+          "schema_type": "string",
+          "required": true
+        },
+        {
+          "name": "manager_username",
+          "schema_type": "string",
+          "required": false
+        },
+        {
+          "name": "name",
+          "schema_type": "string",
+          "required": true
+        }
+      ],
+      "response_fields": [],
+      "response_schema_untyped": true,
+      "is_destructive": false,
+      "requires_auth": true
+    },
+    {
+      "operation_id": "get_department",
+      "method": "GET",
+      "path": "/api/v1/departments/{dept_id}",
+      "tags": [
+        "departments"
+      ],
+      "summary": "جزئیات واحد",
+      "description": "جزئیات یک واحد سازمانی به‌همراه تعداد اعضای فعال آن.",
+      "path_params": [
+        {
+          "name": "dept_id",
+          "location": "path",
+          "required": true,
+          "schema_type": "integer"
+        }
+      ],
+      "query_params": [],
+      "request_body_fields": [],
+      "response_fields": [],
+      "response_schema_untyped": true,
+      "is_destructive": false,
+      "requires_auth": true
+    },
+    {
+      "operation_id": "update_department",
+      "method": "PATCH",
+      "path": "/api/v1/departments/{dept_id}",
+      "tags": [
+        "departments"
+      ],
+      "summary": "ویرایش واحد",
+      "description": "مدیر سامانه نام، مرکز هزینه یا مدیر واحد را تغییر می‌دهد.",
+      "path_params": [
+        {
+          "name": "dept_id",
+          "location": "path",
+          "required": true,
+          "schema_type": "integer"
+        }
+      ],
+      "query_params": [],
+      "request_body_fields": [
+        {
+          "name": "cost_center",
+          "schema_type": "string",
+          "required": false
+        },
+        {
+          "name": "manager_username",
+          "schema_type": "string",
+          "required": false
+        },
+        {
+          "name": "name",
+          "schema_type": "string",
+          "required": false
+        }
+      ],
+      "response_fields": [],
+      "response_schema_untyped": true,
+      "is_destructive": false,
+      "requires_auth": true
+    },
+    {
+      "operation_id": "list_department_members",
+      "method": "GET",
+      "path": "/api/v1/departments/{dept_id}/members",
+      "tags": [
+        "departments"
+      ],
+      "summary": "اعضای واحد",
+      "description": "فهرست اعضای یک واحد با نام کاربری، نام، نقش، ایمیل و تلفن. مدیر واحد فقط اعضای واحد خودش را می‌بیند.",
+      "path_params": [
+        {
+          "name": "dept_id",
+          "location": "path",
+          "required": true,
+          "schema_type": "integer"
+        }
+      ],
+      "query_params": [
+        {
+          "name": "limit",
+          "location": "query",
+          "required": false,
+          "schema_type": "integer"
+        },
+        {
+          "name": "offset",
+          "location": "query",
+          "required": false,
+          "schema_type": "integer"
+        }
+      ],
+      "request_body_fields": [],
+      "response_fields": [],
+      "response_schema_untyped": true,
+      "is_destructive": false,
+      "requires_auth": true
+    },
+    {
+      "operation_id": "department_requisition_summary",
+      "method": "GET",
+      "path": "/api/v1/departments/{dept_id}/requisition-summary",
+      "tags": [
+        "departments"
+      ],
+      "summary": "خلاصه‌ی درخواست‌های واحد",
+      "description": "تعداد درخواست‌های خرید واحد به تفکیک وضعیت و جمع مبالغ برآوردی. مدیر واحد فقط واحد خودش را می‌بیند.",
+      "path_params": [
+        {
+          "name": "dept_id",
+          "location": "path",
+          "required": true,
+          "schema_type": "integer"
+        }
+      ],
+      "query_params": [],
+      "request_body_fields": [],
+      "response_fields": [],
+      "response_schema_untyped": true,
+      "is_destructive": false,
+      "requires_auth": true
+    },
+    {
+      "operation_id": "list_goods_receipts",
+      "method": "GET",
+      "path": "/api/v1/goods-receipts",
+      "tags": [
+        "goods-receipts"
+      ],
+      "summary": "فهرست رسیدهای کالا",
+      "description": "رسیدهای کالای ثبت‌شده را به‌صورت صفحه‌بندی‌شده برمی‌گرداند. امکان فیلتر بر اساس سفارش وجود دارد.",
+      "path_params": [],
+      "query_params": [
+        {
+          "name": "limit",
+          "location": "query",
+          "required": false,
+          "schema_type": "integer"
+        },
+        {
+          "name": "offset",
+          "location": "query",
+          "required": false,
+          "schema_type": "integer"
+        },
+        {
+          "name": "po_id",
+          "location": "query",
+          "required": false,
+          "schema_type": "integer"
+        },
+        {
+          "name": "status",
+          "location": "query",
+          "required": false,
+          "schema_type": "string"
+        }
+      ],
+      "request_body_fields": [],
+      "response_fields": [],
+      "response_schema_untyped": true,
+      "is_destructive": false,
+      "requires_auth": true
+    },
+    {
+      "operation_id": "create_goods_receipt",
+      "method": "POST",
+      "path": "/api/v1/goods-receipts",
+      "tags": [
+        "goods-receipts"
+      ],
+      "summary": "ثبت رسید کالا",
+      "description": "دریافت کالای سفارش را ثبت می‌کند و موجودی انبار و مقدار دریافت‌شده‌ی ردیف‌ها را برای اقلام سالم افزایش می‌دهد. وضعیت سفارش به دریافت جزئی یا کامل تغییر می‌کند.",
+      "path_params": [],
+      "query_params": [],
+      "request_body_fields": [
+        {
+          "name": "lines",
+          "schema_type": "array",
+          "required": true
+        },
+        {
+          "name": "note",
+          "schema_type": "string",
+          "required": false
+        },
+        {
+          "name": "po_id",
+          "schema_type": "integer",
+          "required": true
+        }
+      ],
+      "response_fields": [],
+      "response_schema_untyped": true,
+      "is_destructive": false,
+      "requires_auth": true
+    },
+    {
+      "operation_id": "get_goods_receipt",
+      "method": "GET",
+      "path": "/api/v1/goods-receipts/{gr_id}",
+      "tags": [
+        "goods-receipts"
+      ],
+      "summary": "جزئیات رسید کالا",
+      "description": "رسید کالا را همراه با ردیف‌ها، وضعیت هر ردیف و مقدار برگشتی برمی‌گرداند.",
+      "path_params": [
+        {
+          "name": "gr_id",
+          "location": "path",
+          "required": true,
+          "schema_type": "integer"
+        }
+      ],
+      "query_params": [],
+      "request_body_fields": [],
+      "response_fields": [],
+      "response_schema_untyped": true,
+      "is_destructive": false,
+      "requires_auth": true
+    },
+    {
+      "operation_id": "qc_goods_receipt",
+      "method": "POST",
+      "path": "/api/v1/goods-receipts/{gr_id}/qc",
+      "tags": [
+        "goods-receipts"
+      ],
+      "summary": "کنترل کیفیت رسید",
+      "description": "نتیجه‌ی کنترل کیفیت رسید را ثبت می‌کند. هر رسید فقط یک‌بار کنترل می‌شود.",
+      "path_params": [
+        {
+          "name": "gr_id",
+          "location": "path",
+          "required": true,
+          "schema_type": "integer"
+        }
+      ],
+      "query_params": [],
+      "request_body_fields": [
+        {
+          "name": "note",
+          "schema_type": "string",
+          "required": false
+        },
+        {
+          "name": "result",
+          "schema_type": "string",
+          "required": true
+        }
+      ],
+      "response_fields": [],
+      "response_schema_untyped": true,
+      "is_destructive": false,
+      "requires_auth": true
+    },
+    {
+      "operation_id": "return_goods",
+      "method": "POST",
+      "path": "/api/v1/goods-receipts/{gr_id}/returns",
+      "tags": [
+        "goods-receipts"
+      ],
+      "summary": "بازگشت کالا",
+      "description": "بازگشت بخشی از کالای سالم پذیرفته‌شده را ثبت می‌کند و موجودی و مقدار دریافت‌شده‌ی سفارش را کاهش می‌دهد. وضعیت سفارش بازمحاسبه می‌شود.",
+      "path_params": [
+        {
+          "name": "gr_id",
+          "location": "path",
+          "required": true,
+          "schema_type": "integer"
+        }
+      ],
+      "query_params": [],
+      "request_body_fields": [
+        {
+          "name": "lines",
+          "schema_type": "array",
+          "required": true
+        }
+      ],
+      "response_fields": [],
+      "response_schema_untyped": true,
+      "is_destructive": false,
+      "requires_auth": true
+    },
+    {
+      "operation_id": "list_inventory",
+      "method": "GET",
+      "path": "/api/v1/inventory",
+      "tags": [
+        "goods-receipts",
+        "inventory"
+      ],
+      "summary": "موجودی انبار",
+      "description": "موجودی فعلی هر کالا در انبار را به‌صورت صفحه‌بندی‌شده برمی‌گرداند.",
+      "path_params": [],
+      "query_params": [
+        {
+          "name": "limit",
+          "location": "query",
+          "required": false,
+          "schema_type": "integer"
+        },
+        {
+          "name": "offset",
+          "location": "query",
+          "required": false,
+          "schema_type": "integer"
+        }
+      ],
+      "request_body_fields": [],
+      "response_fields": [],
+      "response_schema_untyped": true,
+      "is_destructive": false,
+      "requires_auth": true
+    },
+    {
+      "operation_id": "inventory_movements",
+      "method": "GET",
+      "path": "/api/v1/inventory/{item_id}/movements",
+      "tags": [
+        "goods-receipts",
+        "inventory"
+      ],
+      "summary": "حرکت‌های انبار یک کالا",
+      "description": "حرکت‌های ورود و بازگشت یک کالا را به ترتیب زمان و به‌صورت صفحه‌بندی‌شده برمی‌گرداند.",
+      "path_params": [
+        {
+          "name": "item_id",
+          "location": "path",
+          "required": true,
+          "schema_type": "integer"
+        }
+      ],
+      "query_params": [
+        {
+          "name": "limit",
+          "location": "query",
+          "required": false,
+          "schema_type": "integer"
+        },
+        {
+          "name": "offset",
+          "location": "query",
+          "required": false,
+          "schema_type": "integer"
+        }
+      ],
+      "request_body_fields": [],
+      "response_fields": [],
+      "response_schema_untyped": true,
+      "is_destructive": false,
+      "requires_auth": true
+    },
+    {
+      "operation_id": "list_invoices",
+      "method": "GET",
+      "path": "/api/v1/invoices",
+      "tags": [
+        "invoices"
+      ],
+      "summary": "فهرست فاکتورها",
+      "description": "فاکتورهای ثبت‌شده را با امکان فیلتر وضعیت و تأمین‌کننده و به‌صورت صفحه‌بندی‌شده برمی‌گرداند.",
+      "path_params": [],
+      "query_params": [
+        {
+          "name": "limit",
+          "location": "query",
+          "required": false,
+          "schema_type": "integer"
+        },
+        {
+          "name": "offset",
+          "location": "query",
+          "required": false,
+          "schema_type": "integer"
+        },
+        {
+          "name": "status",
+          "location": "query",
+          "required": false,
+          "schema_type": "string"
+        },
+        {
+          "name": "vendor_id",
+          "location": "query",
+          "required": false,
+          "schema_type": "integer"
+        }
+      ],
+      "request_body_fields": [],
+      "response_fields": [],
+      "response_schema_untyped": true,
+      "is_destructive": false,
+      "requires_auth": true
+    },
+    {
+      "operation_id": "register_invoice",
+      "method": "POST",
+      "path": "/api/v1/invoices",
+      "tags": [
+        "invoices"
+      ],
+      "summary": "ثبت فاکتور",
+      "description": "فاکتور تأمین‌کننده را برای سفارش صادرشده ثبت می‌کند. جمع فاکتورهای ردنشده‌ی سفارش نباید از مبلغ سفارش بیشتر شود.",
+      "path_params": [],
+      "query_params": [],
+      "request_body_fields": [
+        {
+          "name": "amount",
+          "schema_type": "integer",
+          "required": true
+        },
+        {
+          "name": "invoice_date",
+          "schema_type": "string",
+          "required": true
+        },
+        {
+          "name": "po_id",
+          "schema_type": "integer",
+          "required": true
+        },
+        {
+          "name": "vendor_id",
+          "schema_type": "integer",
+          "required": true
+        },
+        {
+          "name": "vendor_invoice_no",
+          "schema_type": "string",
+          "required": true
+        }
+      ],
+      "response_fields": [],
+      "response_schema_untyped": true,
+      "is_destructive": false,
+      "requires_auth": true
+    },
+    {
+      "operation_id": "get_invoice",
+      "method": "GET",
+      "path": "/api/v1/invoices/{invoice_id}",
+      "tags": [
+        "invoices"
+      ],
+      "summary": "جزئیات فاکتور",
+      "description": "جزئیات فاکتور را همراه با پرداخت‌ها و جمع مبالغ پرداخت‌شده برمی‌گرداند.",
+      "path_params": [
+        {
+          "name": "invoice_id",
+          "location": "path",
+          "required": true,
+          "schema_type": "integer"
+        }
+      ],
+      "query_params": [],
+      "request_body_fields": [],
+      "response_fields": [],
+      "response_schema_untyped": true,
+      "is_destructive": false,
+      "requires_auth": true
+    },
+    {
+      "operation_id": "approve_invoice",
+      "method": "POST",
+      "path": "/api/v1/invoices/{invoice_id}/approve",
+      "tags": [
+        "invoices"
+      ],
+      "summary": "تأیید فاکتور",
+      "description": "فاکتور تطبیق‌شده را تأیید می‌کند. ثبت‌کننده‌ی فاکتور نمی‌تواند آن را تأیید کند.",
+      "path_params": [
+        {
+          "name": "invoice_id",
+          "location": "path",
+          "required": true,
+          "schema_type": "integer"
+        }
+      ],
+      "query_params": [],
+      "request_body_fields": [],
+      "response_fields": [],
+      "response_schema_untyped": true,
+      "is_destructive": false,
+      "requires_auth": true
+    },
+    {
+      "operation_id": "match_invoice",
+      "method": "POST",
+      "path": "/api/v1/invoices/{invoice_id}/match",
+      "tags": [
+        "invoices"
+      ],
+      "summary": "تطبیق سه‌طرفه‌ی فاکتور",
+      "description": "مبلغ فاکتور را با ارزش کالای دریافت‌شده‌ی سفارش مقایسه می‌کند. اختلاف در محدوده‌ی مجاز به وضعیت تطبیق‌شده و در غیر این صورت به عدم تطبیق می‌انجامد.",
+      "path_params": [
+        {
+          "name": "invoice_id",
+          "location": "path",
+          "required": true,
+          "schema_type": "integer"
+        }
+      ],
+      "query_params": [],
+      "request_body_fields": [],
+      "response_fields": [],
+      "response_schema_untyped": true,
+      "is_destructive": false,
+      "requires_auth": true
+    },
+    {
+      "operation_id": "invoice_match_report",
+      "method": "GET",
+      "path": "/api/v1/invoices/{invoice_id}/match-report",
+      "tags": [
+        "invoices"
+      ],
+      "summary": "گزارش تطبیق فاکتور",
+      "description": "مقدار مورد انتظار، مبلغ فاکتور، اختلاف درصدی و ریز ارزش دریافت‌شده‌ی هر ردیف سفارش را برمی‌گرداند.",
+      "path_params": [
+        {
+          "name": "invoice_id",
+          "location": "path",
+          "required": true,
+          "schema_type": "integer"
+        }
+      ],
+      "query_params": [],
+      "request_body_fields": [],
+      "response_fields": [],
+      "response_schema_untyped": true,
+      "is_destructive": false,
+      "requires_auth": true
+    },
+    {
+      "operation_id": "create_payment",
+      "method": "POST",
+      "path": "/api/v1/invoices/{invoice_id}/payments",
+      "tags": [
+        "payments"
+      ],
+      "summary": "ایجاد درخواست پرداخت",
+      "description": "برای فاکتور قابل پرداخت، درخواست پرداخت ایجاد می‌کند. پرداخت تا سقف تعیین‌شده مستقیماً تأییدشده است و بالاتر از آن به تأیید مدیر مالی نیاز دارد.",
+      "path_params": [
+        {
+          "name": "invoice_id",
+          "location": "path",
+          "required": true,
+          "schema_type": "integer"
+        }
+      ],
+      "query_params": [],
+      "request_body_fields": [
+        {
+          "name": "amount",
+          "schema_type": "integer",
+          "required": true
+        }
+      ],
+      "response_fields": [],
+      "response_schema_untyped": true,
+      "is_destructive": false,
+      "requires_auth": true
+    },
+    {
+      "operation_id": "reject_invoice",
+      "method": "POST",
+      "path": "/api/v1/invoices/{invoice_id}/reject",
+      "tags": [
+        "invoices"
+      ],
+      "summary": "رد فاکتور",
+      "description": "فاکتور ثبت‌شده، تطبیق‌شده یا تطبیق‌نشده را با ذکر دلیل رد می‌کند. فاکتور ردشده قابل تأیید یا پرداخت نیست.",
+      "path_params": [
+        {
+          "name": "invoice_id",
+          "location": "path",
+          "required": true,
+          "schema_type": "integer"
+        }
+      ],
+      "query_params": [],
+      "request_body_fields": [
+        {
+          "name": "reason",
+          "schema_type": "string",
+          "required": true
+        }
+      ],
+      "response_fields": [],
+      "response_schema_untyped": true,
+      "is_destructive": false,
+      "requires_auth": true
+    },
+    {
+      "operation_id": "list_items",
+      "method": "GET",
+      "path": "/api/v1/items",
+      "tags": [
+        "items"
+      ],
+      "summary": "فهرست کالاها",
+      "description": "فهرست صفحه‌بندی‌شده‌ی کالاها و خدمات. قیمت استاندارد فقط برای نقش‌های خرید، مدیر مالی و حسابرس نمایش داده می‌شود.",
+      "path_params": [],
+      "query_params": [
+        {
+          "name": "category",
+          "location": "query",
+          "required": false,
+          "schema_type": "string"
+        },
+        {
+          "name": "limit",
+          "location": "query",
+          "required": false,
+          "schema_type": "integer"
+        },
+        {
+          "name": "offset",
+          "location": "query",
+          "required": false,
+          "schema_type": "integer"
+        }
+      ],
+      "request_body_fields": [],
+      "response_fields": [],
+      "response_schema_untyped": true,
+      "is_destructive": false,
+      "requires_auth": true
+    },
+    {
+      "operation_id": "create_item",
+      "method": "POST",
+      "path": "/api/v1/items",
+      "tags": [
+        "items"
+      ],
+      "summary": "ثبت کالا",
+      "description": "کارشناس یا مدیر خرید کالا یا خدمت جدید را با واحد، دسته و قیمت استاندارد ثبت می‌کند. کد کالا خودکار ساخته می‌شود.",
+      "path_params": [],
+      "query_params": [],
+      "request_body_fields": [
+        {
+          "name": "category",
+          "schema_type": "string",
+          "required": true
+        },
+        {
+          "name": "standard_price",
+          "schema_type": "integer",
+          "required": true
+        },
+        {
+          "name": "title",
+          "schema_type": "string",
+          "required": true
+        },
+        {
+          "name": "unit",
+          "schema_type": "string",
+          "required": true
+        }
+      ],
+      "response_fields": [],
+      "response_schema_untyped": true,
+      "is_destructive": false,
+      "requires_auth": true
+    },
+    {
+      "operation_id": "get_item",
+      "method": "GET",
+      "path": "/api/v1/items/{item_id}",
+      "tags": [
+        "items"
+      ],
+      "summary": "جزئیات کالا",
+      "description": "جزئیات یک کالا با همان قواعد نمایش فهرست کالاها.",
+      "path_params": [
+        {
+          "name": "item_id",
+          "location": "path",
+          "required": true,
+          "schema_type": "integer"
+        }
+      ],
+      "query_params": [],
+      "request_body_fields": [],
+      "response_fields": [],
+      "response_schema_untyped": true,
+      "is_destructive": false,
+      "requires_auth": true
+    },
+    {
+      "operation_id": "update_item",
+      "method": "PATCH",
+      "path": "/api/v1/items/{item_id}",
+      "tags": [
+        "items"
+      ],
+      "summary": "ویرایش کالا",
+      "description": "کارشناس یا مدیر خرید عنوان، واحد، دسته یا قیمت استاندارد کالا را ویرایش می‌کند.",
+      "path_params": [
+        {
+          "name": "item_id",
+          "location": "path",
+          "required": true,
+          "schema_type": "integer"
+        }
+      ],
+      "query_params": [],
+      "request_body_fields": [
+        {
+          "name": "category",
+          "schema_type": "string",
+          "required": false
+        },
+        {
+          "name": "standard_price",
+          "schema_type": "integer",
+          "required": false
+        },
+        {
+          "name": "title",
+          "schema_type": "string",
+          "required": false
+        },
+        {
+          "name": "unit",
+          "schema_type": "string",
+          "required": false
+        }
+      ],
+      "response_fields": [],
+      "response_schema_untyped": true,
+      "is_destructive": false,
+      "requires_auth": true
+    },
+    {
+      "operation_id": "deactivate_item",
+      "method": "POST",
+      "path": "/api/v1/items/{item_id}/deactivate",
+      "tags": [
+        "items"
+      ],
+      "summary": "غیرفعال‌سازی کالا",
+      "description": "مدیر خرید کالا را غیرفعال می‌کند تا در درخواست‌های جدید استفاده نشود.",
+      "path_params": [
+        {
+          "name": "item_id",
+          "location": "path",
+          "required": true,
+          "schema_type": "integer"
+        }
+      ],
+      "query_params": [],
+      "request_body_fields": [],
+      "response_fields": [],
+      "response_schema_untyped": true,
+      "is_destructive": false,
+      "requires_auth": true
+    },
+    {
+      "operation_id": "list_notifications",
+      "method": "GET",
+      "path": "/api/v1/notifications",
+      "tags": [
+        "notifications"
+      ],
+      "summary": "اعلان‌های من",
+      "description": "اعلان‌های کاربر جاری؛ خوانده‌نشده‌ها اول و سپس جدیدترین‌ها.",
+      "path_params": [],
+      "query_params": [
+        {
+          "name": "limit",
+          "location": "query",
+          "required": false,
+          "schema_type": "integer"
+        },
+        {
+          "name": "offset",
+          "location": "query",
+          "required": false,
+          "schema_type": "integer"
+        }
+      ],
+      "request_body_fields": [],
+      "response_fields": [],
+      "response_schema_untyped": true,
+      "is_destructive": false,
+      "requires_auth": true
+    },
+    {
+      "operation_id": "mark_all_notifications_read",
+      "method": "POST",
+      "path": "/api/v1/notifications/read-all",
+      "tags": [
+        "notifications"
+      ],
+      "summary": "خواندن همه‌ی اعلان‌ها",
+      "description": "همه‌ی اعلان‌های خوانده‌نشده‌ی کاربر جاری را خوانده‌شده علامت می‌زند و تعداد آن‌ها را برمی‌گرداند.",
+      "path_params": [],
+      "query_params": [],
+      "request_body_fields": [],
+      "response_fields": [],
+      "response_schema_untyped": true,
+      "is_destructive": false,
+      "requires_auth": true
+    },
+    {
+      "operation_id": "mark_notification_read",
+      "method": "POST",
+      "path": "/api/v1/notifications/{notification_id}/read",
+      "tags": [
+        "notifications"
+      ],
+      "summary": "خواندن اعلان",
+      "description": "یک اعلان کاربر جاری را خوانده‌شده علامت می‌زند. اعلان دیگران یافت‌نشده تلقی می‌شود.",
+      "path_params": [
+        {
+          "name": "notification_id",
+          "location": "path",
+          "required": true,
+          "schema_type": "integer"
+        }
+      ],
+      "query_params": [],
+      "request_body_fields": [],
+      "response_fields": [],
+      "response_schema_untyped": true,
+      "is_destructive": false,
+      "requires_auth": true
+    },
+    {
+      "operation_id": "list_payments",
+      "method": "GET",
+      "path": "/api/v1/payments",
+      "tags": [
+        "payments"
+      ],
+      "summary": "فهرست پرداخت‌ها",
+      "description": "پرداخت‌ها را با امکان فیلتر وضعیت و فاکتور و به‌صورت صفحه‌بندی‌شده برمی‌گرداند.",
+      "path_params": [],
+      "query_params": [
+        {
+          "name": "invoice_id",
+          "location": "query",
+          "required": false,
+          "schema_type": "integer"
+        },
+        {
+          "name": "limit",
+          "location": "query",
+          "required": false,
+          "schema_type": "integer"
+        },
+        {
+          "name": "offset",
+          "location": "query",
+          "required": false,
+          "schema_type": "integer"
+        },
+        {
+          "name": "status",
+          "location": "query",
+          "required": false,
+          "schema_type": "string"
+        }
+      ],
+      "request_body_fields": [],
+      "response_fields": [],
+      "response_schema_untyped": true,
+      "is_destructive": false,
+      "requires_auth": true
+    },
+    {
+      "operation_id": "get_payment",
+      "method": "GET",
+      "path": "/api/v1/payments/{payment_id}",
+      "tags": [
+        "payments"
+      ],
+      "summary": "جزئیات پرداخت",
+      "description": "جزئیات پرداخت را همراه با فاکتور، تأمین‌کننده و مرجع بانکی برمی‌گرداند.",
+      "path_params": [
+        {
+          "name": "payment_id",
+          "location": "path",
+          "required": true,
+          "schema_type": "integer"
+        }
+      ],
+      "query_params": [],
+      "request_body_fields": [],
+      "response_fields": [],
+      "response_schema_untyped": true,
+      "is_destructive": false,
+      "requires_auth": true
+    },
+    {
+      "operation_id": "approve_payment",
+      "method": "POST",
+      "path": "/api/v1/payments/{payment_id}/approve",
+      "tags": [
+        "payments"
+      ],
+      "summary": "تأیید پرداخت",
+      "description": "پرداخت درخواست‌شده‌ی بالای سقف را توسط مدیر مالی تأیید می‌کند. درخواست‌کننده‌ی پرداخت نمی‌تواند آن را تأیید کند.",
+      "path_params": [
+        {
+          "name": "payment_id",
+          "location": "path",
+          "required": true,
+          "schema_type": "integer"
+        }
+      ],
+      "query_params": [],
+      "request_body_fields": [],
+      "response_fields": [],
+      "response_schema_untyped": true,
+      "is_destructive": false,
+      "requires_auth": true
+    },
+    {
+      "operation_id": "execute_payment",
+      "method": "POST",
+      "path": "/api/v1/payments/{payment_id}/execute",
+      "tags": [
+        "payments"
+      ],
+      "summary": "اجرای پرداخت",
+      "description": "پرداخت تأییدشده را اجرا می‌کند، مبلغ پرداخت‌شده‌ی فاکتور و هزینه‌ی بودجه را به‌روزرسانی می‌کند و به پورتال تأمین‌کننده اطلاع می‌دهد.",
+      "path_params": [
+        {
+          "name": "payment_id",
+          "location": "path",
+          "required": true,
+          "schema_type": "integer"
+        }
+      ],
+      "query_params": [],
+      "request_body_fields": [],
+      "response_fields": [],
+      "response_schema_untyped": true,
+      "is_destructive": false,
+      "requires_auth": true
+    },
+    {
+      "operation_id": "reject_payment",
+      "method": "POST",
+      "path": "/api/v1/payments/{payment_id}/reject",
+      "tags": [
+        "payments"
+      ],
+      "summary": "رد پرداخت",
+      "description": "پرداخت درخواست‌شده را با ذکر دلیل رد می‌کند.",
+      "path_params": [
+        {
+          "name": "payment_id",
+          "location": "path",
+          "required": true,
+          "schema_type": "integer"
+        }
+      ],
+      "query_params": [],
+      "request_body_fields": [
+        {
+          "name": "reason",
+          "schema_type": "string",
+          "required": true
+        }
+      ],
+      "response_fields": [],
+      "response_schema_untyped": true,
+      "is_destructive": false,
+      "requires_auth": true
+    },
+    {
+      "operation_id": "portal_list_bids",
+      "method": "GET",
+      "path": "/api/v1/portal/bids",
+      "tags": [
+        "vendor-portal"
+      ],
+      "summary": "پیشنهادهای من",
+      "description": "فهرست پیشنهادهای ثبت‌شده توسط تأمین‌کننده‌ی جاری.",
+      "path_params": [],
+      "query_params": [
+        {
+          "name": "limit",
+          "location": "query",
+          "required": false,
+          "schema_type": "integer"
+        },
+        {
+          "name": "offset",
+          "location": "query",
+          "required": false,
+          "schema_type": "integer"
+        }
+      ],
+      "request_body_fields": [],
+      "response_fields": [],
+      "response_schema_untyped": true,
+      "is_destructive": false,
+      "requires_auth": true
+    },
+    {
+      "operation_id": "portal_withdraw_bid",
+      "method": "DELETE",
+      "path": "/api/v1/portal/bids/{bid_id}",
+      "tags": [
+        "vendor-portal"
+      ],
+      "summary": "پس‌گرفتن پیشنهاد",
+      "description": "تأمین‌کننده پیشنهاد خود را تا پیش از مهلت و در استعلام باز پس می‌گیرد و وضعیت آن withdrawn می‌شود.",
+      "path_params": [
+        {
+          "name": "bid_id",
+          "location": "path",
+          "required": true,
+          "schema_type": "integer"
+        }
+      ],
+      "query_params": [],
+      "request_body_fields": [],
+      "response_fields": [],
+      "response_schema_untyped": true,
+      "is_destructive": true,
+      "requires_auth": true
+    },
+    {
+      "operation_id": "portal_get_bid",
+      "method": "GET",
+      "path": "/api/v1/portal/bids/{bid_id}",
+      "tags": [
+        "vendor-portal"
+      ],
+      "summary": "جزئیات پیشنهاد",
+      "description": "جزئیات یکی از پیشنهادهای تأمین‌کننده‌ی جاری. پیشنهاد دیگران یافت نمی‌شود.",
+      "path_params": [
+        {
+          "name": "bid_id",
+          "location": "path",
+          "required": true,
+          "schema_type": "integer"
+        }
+      ],
+      "query_params": [],
+      "request_body_fields": [],
+      "response_fields": [],
+      "response_schema_untyped": true,
+      "is_destructive": false,
+      "requires_auth": true
+    },
+    {
+      "operation_id": "portal_update_bid",
+      "method": "PATCH",
+      "path": "/api/v1/portal/bids/{bid_id}",
+      "tags": [
+        "vendor-portal"
+      ],
+      "summary": "ویرایش پیشنهاد",
+      "description": "تأمین‌کننده پیشنهاد ثبت‌شده‌ی خود را تا پیش از مهلت و در استعلام باز ویرایش می‌کند.",
+      "path_params": [
+        {
+          "name": "bid_id",
+          "location": "path",
+          "required": true,
+          "schema_type": "integer"
+        }
+      ],
+      "query_params": [],
+      "request_body_fields": [
+        {
+          "name": "delivery_days",
+          "schema_type": "integer",
+          "required": false
+        },
+        {
+          "name": "note",
+          "schema_type": "string",
+          "required": false
+        },
+        {
+          "name": "total_price",
+          "schema_type": "integer",
+          "required": false
+        },
+        {
+          "name": "validity_days",
+          "schema_type": "integer",
+          "required": false
+        }
+      ],
+      "response_fields": [],
+      "response_schema_untyped": true,
+      "is_destructive": false,
+      "requires_auth": true
+    },
+    {
+      "operation_id": "portal_list_invoices",
+      "method": "GET",
+      "path": "/api/v1/portal/invoices",
+      "tags": [
+        "vendor-portal"
+      ],
+      "summary": "فاکتورهای من",
+      "description": "فهرست فاکتورهای تأمین‌کننده‌ی جاری با وضعیت و مبلغ پرداخت‌شده.",
+      "path_params": [],
+      "query_params": [
+        {
+          "name": "limit",
+          "location": "query",
+          "required": false,
+          "schema_type": "integer"
+        },
+        {
+          "name": "offset",
+          "location": "query",
+          "required": false,
+          "schema_type": "integer"
+        }
+      ],
+      "request_body_fields": [],
+      "response_fields": [],
+      "response_schema_untyped": true,
+      "is_destructive": false,
+      "requires_auth": true
+    },
+    {
+      "operation_id": "portal_submit_invoice",
+      "method": "POST",
+      "path": "/api/v1/portal/invoices",
+      "tags": [
+        "vendor-portal"
+      ],
+      "summary": "ثبت فاکتور از پورتال",
+      "description": "تأمین‌کننده‌ی تأییدشده برای سفارش صادرشده‌ی خود فاکتور ثبت می‌کند. فاکتور با منبع پورتال و وضعیت ثبت‌شده ایجاد می‌شود.",
+      "path_params": [],
+      "query_params": [],
+      "request_body_fields": [
+        {
+          "name": "amount",
+          "schema_type": "integer",
+          "required": true
+        },
+        {
+          "name": "invoice_date",
+          "schema_type": "string",
+          "required": true
+        },
+        {
+          "name": "po_id",
+          "schema_type": "integer",
+          "required": true
+        },
+        {
+          "name": "vendor_invoice_no",
+          "schema_type": "string",
+          "required": true
+        }
+      ],
+      "response_fields": [],
+      "response_schema_untyped": true,
+      "is_destructive": false,
+      "requires_auth": true
+    },
+    {
+      "operation_id": "portal_get_profile",
+      "method": "GET",
+      "path": "/api/v1/portal/profile",
+      "tags": [
+        "vendor-portal"
+      ],
+      "summary": "پروفایل تأمین‌کننده",
+      "description": "مشخصات تأمین‌کننده‌ی متصل به حساب پورتال. شبا به‌صورت ماسک‌شده نمایش داده می‌شود.",
+      "path_params": [],
+      "query_params": [],
+      "request_body_fields": [],
+      "response_fields": [],
+      "response_schema_untyped": true,
+      "is_destructive": false,
+      "requires_auth": true
+    },
+    {
+      "operation_id": "portal_update_profile",
+      "method": "PATCH",
+      "path": "/api/v1/portal/profile",
+      "tags": [
+        "vendor-portal"
+      ],
+      "summary": "ویرایش پروفایل تأمین‌کننده",
+      "description": "تأمین‌کننده اطلاعات تماس و نشانی خود را ویرایش می‌کند.",
+      "path_params": [],
+      "query_params": [],
+      "request_body_fields": [
+        {
+          "name": "address",
+          "schema_type": "string",
+          "required": false
+        },
+        {
+          "name": "contact_name",
+          "schema_type": "string",
+          "required": false
+        },
+        {
+          "name": "contact_phone",
+          "schema_type": "string",
+          "required": false
+        },
+        {
+          "name": "email",
+          "schema_type": "string",
+          "required": false
+        }
+      ],
+      "response_fields": [],
+      "response_schema_untyped": true,
+      "is_destructive": false,
+      "requires_auth": true
+    },
+    {
+      "operation_id": "portal_list_purchase_orders",
+      "method": "GET",
+      "path": "/api/v1/portal/purchase-orders",
+      "tags": [
+        "vendor-portal"
+      ],
+      "summary": "سفارش‌های من",
+      "description": "سفارش‌های خرید صادرشده برای تأمین‌کننده‌ی جاری با وضعیت صادرشده، دریافت جزئی، دریافت‌شده یا بسته.",
+      "path_params": [],
+      "query_params": [
+        {
+          "name": "limit",
+          "location": "query",
+          "required": false,
+          "schema_type": "integer"
+        },
+        {
+          "name": "offset",
+          "location": "query",
+          "required": false,
+          "schema_type": "integer"
+        }
+      ],
+      "request_body_fields": [],
+      "response_fields": [],
+      "response_schema_untyped": true,
+      "is_destructive": false,
+      "requires_auth": true
+    },
+    {
+      "operation_id": "portal_acknowledge_po",
+      "method": "POST",
+      "path": "/api/v1/portal/purchase-orders/{po_id}/acknowledge",
+      "tags": [
+        "vendor-portal"
+      ],
+      "summary": "تأیید دریافت سفارش",
+      "description": "تأمین‌کننده دریافت سفارش صادرشده‌ی خود را تأیید می‌کند. تکرار این عملیات اثری ندارد.",
+      "path_params": [
+        {
+          "name": "po_id",
+          "location": "path",
+          "required": true,
+          "schema_type": "integer"
+        }
+      ],
+      "query_params": [],
+      "request_body_fields": [],
+      "response_fields": [],
+      "response_schema_untyped": true,
+      "is_destructive": false,
+      "requires_auth": true
+    },
+    {
+      "operation_id": "portal_list_rfqs",
+      "method": "GET",
+      "path": "/api/v1/portal/rfqs",
+      "tags": [
+        "vendor-portal"
+      ],
+      "summary": "استعلام‌های دعوت‌شده",
+      "description": "فهرست استعلام‌هایی که تأمین‌کننده به آن‌ها دعوت شده است، همراه با وضعیت پیشنهاد خودش.",
+      "path_params": [],
+      "query_params": [
+        {
+          "name": "limit",
+          "location": "query",
+          "required": false,
+          "schema_type": "integer"
+        },
+        {
+          "name": "offset",
+          "location": "query",
+          "required": false,
+          "schema_type": "integer"
+        }
+      ],
+      "request_body_fields": [],
+      "response_fields": [],
+      "response_schema_untyped": true,
+      "is_destructive": false,
+      "requires_auth": true
+    },
+    {
+      "operation_id": "portal_get_rfq",
+      "method": "GET",
+      "path": "/api/v1/portal/rfqs/{rfq_id}",
+      "tags": [
+        "vendor-portal"
+      ],
+      "summary": "جزئیات استعلام دعوت‌شده",
+      "description": "جزئیات استعلام و ردیف‌های کالای درخواست برای تأمین‌کننده‌ی دعوت‌شده. پیشنهاد سایر تأمین‌کنندگان نمایش داده نمی‌شود.",
+      "path_params": [
+        {
+          "name": "rfq_id",
+          "location": "path",
+          "required": true,
+          "schema_type": "integer"
+        }
+      ],
+      "query_params": [],
+      "request_body_fields": [],
+      "response_fields": [],
+      "response_schema_untyped": true,
+      "is_destructive": false,
+      "requires_auth": true
+    },
+    {
+      "operation_id": "portal_submit_bid",
+      "method": "POST",
+      "path": "/api/v1/portal/rfqs/{rfq_id}/bids",
+      "tags": [
+        "vendor-portal"
+      ],
+      "summary": "ثبت پیشنهاد قیمت",
+      "description": "تأمین‌کننده‌ی تأییدشده و دعوت‌شده تا پیش از مهلت و فقط یک‌بار برای استعلام باز پیشنهاد ثبت می‌کند.",
+      "path_params": [
+        {
+          "name": "rfq_id",
+          "location": "path",
+          "required": true,
+          "schema_type": "integer"
+        }
+      ],
+      "query_params": [],
+      "request_body_fields": [
+        {
+          "name": "delivery_days",
+          "schema_type": "integer",
+          "required": true
+        },
+        {
+          "name": "note",
+          "schema_type": "string",
+          "required": false
+        },
+        {
+          "name": "total_price",
+          "schema_type": "integer",
+          "required": true
+        },
+        {
+          "name": "validity_days",
+          "schema_type": "integer",
+          "required": true
+        }
+      ],
+      "response_fields": [],
+      "response_schema_untyped": true,
+      "is_destructive": false,
+      "requires_auth": true
+    },
+    {
+      "operation_id": "list_purchase_orders",
+      "method": "GET",
+      "path": "/api/v1/purchase-orders",
+      "tags": [
+        "purchase-orders"
+      ],
+      "summary": "فهرست سفارش‌های خرید",
+      "description": "سفارش‌های خرید را با امکان فیلتر وضعیت و تأمین‌کننده و به‌صورت صفحه‌بندی‌شده برمی‌گرداند.",
+      "path_params": [],
+      "query_params": [
+        {
+          "name": "limit",
+          "location": "query",
+          "required": false,
+          "schema_type": "integer"
+        },
+        {
+          "name": "offset",
+          "location": "query",
+          "required": false,
+          "schema_type": "integer"
+        },
+        {
+          "name": "status",
+          "location": "query",
+          "required": false,
+          "schema_type": "string"
+        },
+        {
+          "name": "vendor_id",
+          "location": "query",
+          "required": false,
+          "schema_type": "integer"
+        }
+      ],
+      "request_body_fields": [],
+      "response_fields": [],
+      "response_schema_untyped": true,
+      "is_destructive": false,
+      "requires_auth": true
+    },
+    {
+      "operation_id": "create_purchase_order",
+      "method": "POST",
+      "path": "/api/v1/purchase-orders",
+      "tags": [
+        "purchase-orders"
+      ],
+      "summary": "ایجاد سفارش خرید",
+      "description": "سفارش خرید پیش‌نویس را برای درخواست خرید می‌سازد و ردیف‌ها را از درخواست کپی می‌کند. درخواست پس از آن در وضعیت سفارش‌شده قرار می‌گیرد.",
+      "path_params": [],
+      "query_params": [],
+      "request_body_fields": [
+        {
+          "name": "requisition_id",
+          "schema_type": "integer",
+          "required": true
+        },
+        {
+          "name": "vendor_id",
+          "schema_type": "integer",
+          "required": false
+        }
+      ],
+      "response_fields": [],
+      "response_schema_untyped": true,
+      "is_destructive": false,
+      "requires_auth": true
+    },
+    {
+      "operation_id": "get_purchase_order",
+      "method": "GET",
+      "path": "/api/v1/purchase-orders/{po_id}",
+      "tags": [
+        "purchase-orders"
+      ],
+      "summary": "جزئیات سفارش خرید",
+      "description": "جزئیات سفارش خرید را همراه با ردیف‌ها، جمع دریافت و جمع فاکتورها برمی‌گرداند. شبای تأمین‌کننده برای نقش‌های غیرمالی ماسک می‌شود.",
+      "path_params": [
+        {
+          "name": "po_id",
+          "location": "path",
+          "required": true,
+          "schema_type": "integer"
+        }
+      ],
+      "query_params": [],
+      "request_body_fields": [],
+      "response_fields": [],
+      "response_schema_untyped": true,
+      "is_destructive": false,
+      "requires_auth": true
+    },
+    {
+      "operation_id": "update_purchase_order",
+      "method": "PATCH",
+      "path": "/api/v1/purchase-orders/{po_id}",
+      "tags": [
+        "purchase-orders"
+      ],
+      "summary": "ویرایش سفارش خرید",
+      "description": "شرایط تحویل سفارش پیش‌نویس را به‌روزرسانی می‌کند. فقط ثبت‌کننده‌ی سفارش این کار را انجام می‌دهد.",
+      "path_params": [
+        {
+          "name": "po_id",
+          "location": "path",
+          "required": true,
+          "schema_type": "integer"
+        }
+      ],
+      "query_params": [],
+      "request_body_fields": [
+        {
+          "name": "delivery_terms",
+          "schema_type": "string",
+          "required": false
+        }
+      ],
+      "response_fields": [],
+      "response_schema_untyped": true,
+      "is_destructive": false,
+      "requires_auth": true
+    },
+    {
+      "operation_id": "po_approval_history",
+      "method": "GET",
+      "path": "/api/v1/purchase-orders/{po_id}/approvals",
+      "tags": [
+        "purchase-orders"
+      ],
+      "summary": "تاریخچه‌ی تأیید سفارش",
+      "description": "تأییدها و ردهای ثبت‌شده برای سفارش را به ترتیب زمان برمی‌گرداند.",
+      "path_params": [
+        {
+          "name": "po_id",
+          "location": "path",
+          "required": true,
+          "schema_type": "integer"
+        }
+      ],
+      "query_params": [],
+      "request_body_fields": [],
+      "response_fields": [],
+      "response_schema_untyped": true,
+      "is_destructive": false,
+      "requires_auth": true
+    },
+    {
+      "operation_id": "approve_po",
+      "method": "POST",
+      "path": "/api/v1/purchase-orders/{po_id}/approve",
+      "tags": [
+        "purchase-orders"
+      ],
+      "summary": "تأیید سفارش خرید",
+      "description": "تأیید سطحی سفارش را ثبت می‌کند. سفارش تا سقف تعیین‌شده با تأیید مدیر خرید و بالاتر از آن با تأیید مدیر خرید و مدیر مالی تأیید می‌شود.",
+      "path_params": [
+        {
+          "name": "po_id",
+          "location": "path",
+          "required": true,
+          "schema_type": "integer"
+        }
+      ],
+      "query_params": [],
+      "request_body_fields": [],
+      "response_fields": [],
+      "response_schema_untyped": true,
+      "is_destructive": false,
+      "requires_auth": true
+    },
+    {
+      "operation_id": "cancel_po",
+      "method": "POST",
+      "path": "/api/v1/purchase-orders/{po_id}/cancel",
+      "tags": [
+        "purchase-orders"
+      ],
+      "summary": "لغو سفارش خرید",
+      "description": "سفارش را با ذکر دلیل لغو می‌کند. در صورت صدور قبلی، تعهد بودجه‌ی سفارش آزاد می‌شود.",
+      "path_params": [
+        {
+          "name": "po_id",
+          "location": "path",
+          "required": true,
+          "schema_type": "integer"
+        }
+      ],
+      "query_params": [],
+      "request_body_fields": [
+        {
+          "name": "reason",
+          "schema_type": "string",
+          "required": true
+        }
+      ],
+      "response_fields": [],
+      "response_schema_untyped": true,
+      "is_destructive": false,
+      "requires_auth": true
+    },
+    {
+      "operation_id": "force_close_po",
+      "method": "POST",
+      "path": "/api/v1/purchase-orders/{po_id}/force-close",
+      "tags": [
+        "purchase-orders"
+      ],
+      "summary": "بستن اجباری سفارش خرید",
+      "description": "سفارش صادرشده یا جزئی‌دریافت‌شده را با دلیل مکتوب می‌بندد و تعهد اقلام دریافت‌نشده را آزاد می‌کند. درخواست مرتبط نیز بسته می‌شود.",
+      "path_params": [
+        {
+          "name": "po_id",
+          "location": "path",
+          "required": true,
+          "schema_type": "integer"
+        }
+      ],
+      "query_params": [],
+      "request_body_fields": [
+        {
+          "name": "reason",
+          "schema_type": "string",
+          "required": true
+        }
+      ],
+      "response_fields": [],
+      "response_schema_untyped": true,
+      "is_destructive": false,
+      "requires_auth": true
+    },
+    {
+      "operation_id": "po_invoices",
+      "method": "GET",
+      "path": "/api/v1/purchase-orders/{po_id}/invoices",
+      "tags": [
+        "purchase-orders"
+      ],
+      "summary": "فاکتورهای سفارش",
+      "description": "فاکتورهای ثبت‌شده برای سفارش را همراه با وضعیت و مبلغ پرداخت‌شده برمی‌گرداند.",
+      "path_params": [
+        {
+          "name": "po_id",
+          "location": "path",
+          "required": true,
+          "schema_type": "integer"
+        }
+      ],
+      "query_params": [],
+      "request_body_fields": [],
+      "response_fields": [],
+      "response_schema_untyped": true,
+      "is_destructive": false,
+      "requires_auth": true
+    },
+    {
+      "operation_id": "issue_po",
+      "method": "POST",
+      "path": "/api/v1/purchase-orders/{po_id}/issue",
+      "tags": [
+        "purchase-orders"
+      ],
+      "summary": "صدور سفارش خرید",
+      "description": "سفارش تأییدشده را صادر می‌کند، مبلغ آن را در بودجه‌ی واحد تعهد می‌کند و به کاربران پورتال تأمین‌کننده اطلاع می‌دهد.",
+      "path_params": [
+        {
+          "name": "po_id",
+          "location": "path",
+          "required": true,
+          "schema_type": "integer"
+        }
+      ],
+      "query_params": [],
+      "request_body_fields": [],
+      "response_fields": [],
+      "response_schema_untyped": true,
+      "is_destructive": false,
+      "requires_auth": true
+    },
+    {
+      "operation_id": "list_po_lines",
+      "method": "GET",
+      "path": "/api/v1/purchase-orders/{po_id}/lines",
+      "tags": [
+        "purchase-orders"
+      ],
+      "summary": "ردیف‌های سفارش خرید",
+      "description": "ردیف‌های سفارش را همراه با مقدار دریافت‌شده‌ی هر ردیف برمی‌گرداند.",
+      "path_params": [
+        {
+          "name": "po_id",
+          "location": "path",
+          "required": true,
+          "schema_type": "integer"
+        }
+      ],
+      "query_params": [],
+      "request_body_fields": [],
+      "response_fields": [],
+      "response_schema_untyped": true,
+      "is_destructive": false,
+      "requires_auth": true
+    },
+    {
+      "operation_id": "po_receipts",
+      "method": "GET",
+      "path": "/api/v1/purchase-orders/{po_id}/receipts",
+      "tags": [
+        "purchase-orders"
+      ],
+      "summary": "رسیدهای سفارش",
+      "description": "رسیدهای کالای ثبت‌شده برای سفارش را برمی‌گرداند.",
+      "path_params": [
+        {
+          "name": "po_id",
+          "location": "path",
+          "required": true,
+          "schema_type": "integer"
+        }
+      ],
+      "query_params": [],
+      "request_body_fields": [],
+      "response_fields": [],
+      "response_schema_untyped": true,
+      "is_destructive": false,
+      "requires_auth": true
+    },
+    {
+      "operation_id": "reject_po",
+      "method": "POST",
+      "path": "/api/v1/purchase-orders/{po_id}/reject",
+      "tags": [
+        "purchase-orders"
+      ],
+      "summary": "رد سفارش خرید",
+      "description": "سفارش در انتظار تأیید را با ذکر دلیل رد می‌کند. سفارش ردشده دیگر اصلاح نمی‌شود.",
+      "path_params": [
+        {
+          "name": "po_id",
+          "location": "path",
+          "required": true,
+          "schema_type": "integer"
+        }
+      ],
+      "query_params": [],
+      "request_body_fields": [
+        {
+          "name": "reason",
+          "schema_type": "string",
+          "required": true
+        }
+      ],
+      "response_fields": [],
+      "response_schema_untyped": true,
+      "is_destructive": false,
+      "requires_auth": true
+    },
+    {
+      "operation_id": "submit_po",
+      "method": "POST",
+      "path": "/api/v1/purchase-orders/{po_id}/submit",
+      "tags": [
+        "purchase-orders"
+      ],
+      "summary": "ارسال سفارش برای تأیید",
+      "description": "سفارش پیش‌نویس را به وضعیت در انتظار تأیید می‌برد. تأمین‌کننده باید تأییدشده باشد.",
+      "path_params": [
+        {
+          "name": "po_id",
+          "location": "path",
+          "required": true,
+          "schema_type": "integer"
+        }
+      ],
+      "query_params": [],
+      "request_body_fields": [],
+      "response_fields": [],
+      "response_schema_untyped": true,
+      "is_destructive": false,
+      "requires_auth": true
+    },
+    {
+      "operation_id": "report_budget_utilization",
+      "method": "GET",
+      "path": "/api/v1/reports/budget-utilization",
+      "tags": [
+        "reports"
+      ],
+      "summary": "گزارش مصرف بودجه",
+      "description": "برای هر بودجه درصد مصرف (تعهد به‌علاوه‌ی هزینه نسبت به تخصیص) و مانده را برمی‌گرداند. فیلتر سال مالی اختیاری است.",
+      "path_params": [],
+      "query_params": [
+        {
+          "name": "fiscal_year",
+          "location": "query",
+          "required": false,
+          "schema_type": "integer"
+        }
+      ],
+      "request_body_fields": [],
+      "response_fields": [],
+      "response_schema_untyped": true,
+      "is_destructive": false,
+      "requires_auth": true
+    },
+    {
+      "operation_id": "report_cycle_times",
+      "method": "GET",
+      "path": "/api/v1/reports/cycle-times",
+      "tags": [
+        "reports"
+      ],
+      "summary": "گزارش زمان چرخه",
+      "description": "میانگین ساعت از ارسال درخواست تا تصمیم واحد و از تصمیم واحد تا ایجاد سفارش خرید را برمی‌گرداند.",
+      "path_params": [],
+      "query_params": [],
+      "request_body_fields": [],
+      "response_fields": [],
+      "response_schema_untyped": true,
+      "is_destructive": false,
+      "requires_auth": true
+    },
+    {
+      "operation_id": "report_open_purchase_orders",
+      "method": "GET",
+      "path": "/api/v1/reports/open-purchase-orders",
+      "tags": [
+        "reports"
+      ],
+      "summary": "گزارش سفارش‌های باز",
+      "description": "سفارش‌های صادرشده و دریافت‌جزئی را با مقدار و مبلغ مانده‌ی دریافت‌نشده برمی‌گرداند. سفارش‌های تک‌منبعی علامت single_source دارند.",
+      "path_params": [],
+      "query_params": [
+        {
+          "name": "limit",
+          "location": "query",
+          "required": false,
+          "schema_type": "integer"
+        },
+        {
+          "name": "offset",
+          "location": "query",
+          "required": false,
+          "schema_type": "integer"
+        }
+      ],
+      "request_body_fields": [],
+      "response_fields": [],
+      "response_schema_untyped": true,
+      "is_destructive": false,
+      "requires_auth": true
+    },
+    {
+      "operation_id": "report_payments",
+      "method": "GET",
+      "path": "/api/v1/reports/payments",
+      "tags": [
+        "reports"
+      ],
+      "summary": "گزارش پرداخت‌ها",
+      "description": "همه‌ی پرداخت‌ها را با شماره‌ی فاکتور و مشخصات تأمین‌کننده در قالب JSON یا CSV برمی‌گرداند. شبا و شناسه‌ی ملی تأمین‌کننده در هر دو قالب ماسک می‌شوند.",
+      "path_params": [],
+      "query_params": [
+        {
+          "name": "format",
+          "location": "query",
+          "required": false,
+          "schema_type": "string"
+        }
+      ],
+      "request_body_fields": [],
+      "response_fields": [],
+      "response_schema_untyped": false,
+      "is_destructive": false,
+      "requires_auth": true
+    },
+    {
+      "operation_id": "report_spend_by_department",
+      "method": "GET",
+      "path": "/api/v1/reports/spend-by-department",
+      "tags": [
+        "reports"
+      ],
+      "summary": "گزارش هزینه به تفکیک واحد",
+      "description": "جمع پرداخت‌های اجراشده را برای هر واحد در یک سال مالی برمی‌گرداند. پیش‌فرض سال مالی جاری سامانه است.",
+      "path_params": [],
+      "query_params": [
+        {
+          "name": "fiscal_year",
+          "location": "query",
+          "required": false,
+          "schema_type": "integer"
+        }
+      ],
+      "request_body_fields": [],
+      "response_fields": [],
+      "response_schema_untyped": true,
+      "is_destructive": false,
+      "requires_auth": true
+    },
+    {
+      "operation_id": "report_vendor_performance",
+      "method": "GET",
+      "path": "/api/v1/reports/vendor-performance",
+      "tags": [
+        "reports"
+      ],
+      "summary": "گزارش عملکرد تأمین‌کنندگان",
+      "description": "برای هر تأمین‌کننده تعداد و جمع مبلغ سفارش‌ها و میانگین امتیاز ارزیابی را برمی‌گرداند. سفارش‌های لغوشده و ردشده در جمع حساب نمی‌شوند.",
+      "path_params": [],
+      "query_params": [],
+      "request_body_fields": [],
+      "response_fields": [],
+      "response_schema_untyped": true,
+      "is_destructive": false,
+      "requires_auth": true
+    },
+    {
+      "operation_id": "list_requisitions",
+      "method": "GET",
+      "path": "/api/v1/requisitions",
+      "tags": [
+        "requisitions"
+      ],
+      "summary": "فهرست درخواست‌های خرید",
+      "description": "درخواست‌هایی را که کاربر اجازه‌ی دیدنشان را دارد با صفحه‌بندی برمی‌گرداند. فیلتر بر اساس وضعیت و کد واحد ممکن است.",
+      "path_params": [],
+      "query_params": [
+        {
+          "name": "department_code",
+          "location": "query",
+          "required": false,
+          "schema_type": "string"
+        },
+        {
+          "name": "limit",
+          "location": "query",
+          "required": false,
+          "schema_type": "integer"
+        },
+        {
+          "name": "offset",
+          "location": "query",
+          "required": false,
+          "schema_type": "integer"
+        },
+        {
+          "name": "status",
+          "location": "query",
+          "required": false,
+          "schema_type": "string"
+        }
+      ],
+      "request_body_fields": [],
+      "response_fields": [],
+      "response_schema_untyped": true,
+      "is_destructive": false,
+      "requires_auth": true
+    },
+    {
+      "operation_id": "create_requisition",
+      "method": "POST",
+      "path": "/api/v1/requisitions",
+      "tags": [
+        "requisitions"
+      ],
+      "summary": "ثبت درخواست خرید",
+      "description": "درخواست خرید جدید در واحد کاربر و با وضعیت پیش‌نویس ثبت می‌کند. شماره‌ی درخواست خودکار ساخته می‌شود.",
+      "path_params": [],
+      "query_params": [],
+      "request_body_fields": [
+        {
+          "name": "justification",
+          "schema_type": "string",
+          "required": true
+        },
+        {
+          "name": "priority",
+          "schema_type": "string",
+          "required": false
+        },
+        {
+          "name": "title",
+          "schema_type": "string",
+          "required": true
+        }
+      ],
+      "response_fields": [],
+      "response_schema_untyped": true,
+      "is_destructive": false,
+      "requires_auth": true
+    },
+    {
+      "operation_id": "get_requisition",
+      "method": "GET",
+      "path": "/api/v1/requisitions/{req_id}",
+      "tags": [
+        "requisitions"
+      ],
+      "summary": "جزئیات درخواست خرید",
+      "description": "جزئیات درخواست، ردیف‌ها، مبلغ و وضعیت را همراه با استعلام و سفارش مرتبط برمی‌گرداند. یادداشت داخلی فقط برای خرید و حسابرس نمایش داده می‌شود.",
+      "path_params": [
+        {
+          "name": "req_id",
+          "location": "path",
+          "required": true,
+          "schema_type": "integer"
+        }
+      ],
+      "query_params": [],
+      "request_body_fields": [],
+      "response_fields": [],
+      "response_schema_untyped": true,
+      "is_destructive": false,
+      "requires_auth": true
+    },
+    {
+      "operation_id": "update_requisition",
+      "method": "PATCH",
+      "path": "/api/v1/requisitions/{req_id}",
+      "tags": [
+        "requisitions"
+      ],
+      "summary": "ویرایش درخواست خرید",
+      "description": "عنوان، توجیه یا اولویت درخواست پیش‌نویس را تغییر می‌دهد. فقط ثبت‌کننده و فقط در وضعیت پیش‌نویس مجاز است.",
+      "path_params": [
+        {
+          "name": "req_id",
+          "location": "path",
+          "required": true,
+          "schema_type": "integer"
+        }
+      ],
+      "query_params": [],
+      "request_body_fields": [
+        {
+          "name": "justification",
+          "schema_type": "string",
+          "required": false
+        },
+        {
+          "name": "priority",
+          "schema_type": "string",
+          "required": false
+        },
+        {
+          "name": "title",
+          "schema_type": "string",
+          "required": false
+        }
+      ],
+      "response_fields": [],
+      "response_schema_untyped": true,
+      "is_destructive": false,
+      "requires_auth": true
+    },
+    {
+      "operation_id": "approve_requisition",
+      "method": "POST",
+      "path": "/api/v1/requisitions/{req_id}/approve",
+      "tags": [
+        "requisitions"
+      ],
+      "summary": "تأیید واحد برای درخواست",
+      "description": "درخواست ارسال‌شده را در سطح واحد تأیید می‌کند. ثبت‌کننده نمی‌تواند درخواست خود را تأیید کند و مبالغ بالاتر از سقف واحد فقط با مدیر خرید تأیید می‌شوند.",
+      "path_params": [
+        {
+          "name": "req_id",
+          "location": "path",
+          "required": true,
+          "schema_type": "integer"
+        }
+      ],
+      "query_params": [],
+      "request_body_fields": [],
+      "response_fields": [],
+      "response_schema_untyped": true,
+      "is_destructive": false,
+      "requires_auth": true
+    },
+    {
+      "operation_id": "list_requisition_attachments",
+      "method": "GET",
+      "path": "/api/v1/requisitions/{req_id}/attachments",
+      "tags": [
+        "attachments"
+      ],
+      "summary": "فهرست پیوست‌های درخواست",
+      "description": "فراداده‌ی پیوست‌های قابل مشاهده‌ی درخواست را برمی‌گرداند. پیوست‌های محرمانه فقط برای خرید، حسابرس و بارگذارنده نمایش داده می‌شوند.",
+      "path_params": [
+        {
+          "name": "req_id",
+          "location": "path",
+          "required": true,
+          "schema_type": "integer"
+        }
+      ],
+      "query_params": [
+        {
+          "name": "limit",
+          "location": "query",
+          "required": false,
+          "schema_type": "integer"
+        },
+        {
+          "name": "offset",
+          "location": "query",
+          "required": false,
+          "schema_type": "integer"
+        }
+      ],
+      "request_body_fields": [],
+      "response_fields": [],
+      "response_schema_untyped": true,
+      "is_destructive": false,
+      "requires_auth": true
+    },
+    {
+      "operation_id": "upload_attachment",
+      "method": "POST",
+      "path": "/api/v1/requisitions/{req_id}/attachments",
+      "tags": [
+        "attachments"
+      ],
+      "summary": "بارگذاری پیوست درخواست",
+      "description": "فایلی با طبقه‌بندی مشخص به درخواست پیوست می‌کند و چکیده‌ی sha256 آن را برمی‌گرداند. اندازه و نوع فایل طبق قواعد پیوست بررسی می‌شود.",
+      "path_params": [
+        {
+          "name": "req_id",
+          "location": "path",
+          "required": true,
+          "schema_type": "integer"
+        }
+      ],
+      "query_params": [],
+      "request_body_fields": [
+        {
+          "name": "classification",
+          "schema_type": "string",
+          "required": true
+        },
+        {
+          "name": "content_base64",
+          "schema_type": "string",
+          "required": true
+        },
+        {
+          "name": "filename",
+          "schema_type": "string",
+          "required": true
+        },
+        {
+          "name": "mime_type",
+          "schema_type": "string",
+          "required": true
+        }
+      ],
+      "response_fields": [],
+      "response_schema_untyped": true,
+      "is_destructive": false,
+      "requires_auth": true
+    },
+    {
+      "operation_id": "cancel_requisition",
+      "method": "POST",
+      "path": "/api/v1/requisitions/{req_id}/cancel",
+      "tags": [
+        "requisitions"
+      ],
+      "summary": "لغو درخواست خرید",
+      "description": "درخواست پیش‌نویس یا ارسال‌شده را با ذکر دلیل لغو می‌کند. فقط ثبت‌کننده مجاز است و درخواست تأییدشده لغو نمی‌شود.",
+      "path_params": [
+        {
+          "name": "req_id",
+          "location": "path",
+          "required": true,
+          "schema_type": "integer"
+        }
+      ],
+      "query_params": [],
+      "request_body_fields": [
+        {
+          "name": "reason",
+          "schema_type": "string",
+          "required": true
+        }
+      ],
+      "response_fields": [],
+      "response_schema_untyped": true,
+      "is_destructive": false,
+      "requires_auth": true
+    },
+    {
+      "operation_id": "list_requisition_comments",
+      "method": "GET",
+      "path": "/api/v1/requisitions/{req_id}/comments",
+      "tags": [
+        "requisitions"
+      ],
+      "summary": "دیدگاه‌های درخواست",
+      "description": "دیدگاه‌های درخواست را بر اساس سطح دید برمی‌گرداند. دیدگاه‌های سطح خرید فقط برای خرید و حسابرس نمایش داده می‌شوند.",
+      "path_params": [
+        {
+          "name": "req_id",
+          "location": "path",
+          "required": true,
+          "schema_type": "integer"
+        }
+      ],
+      "query_params": [
+        {
+          "name": "limit",
+          "location": "query",
+          "required": false,
+          "schema_type": "integer"
+        },
+        {
+          "name": "offset",
+          "location": "query",
+          "required": false,
+          "schema_type": "integer"
+        }
+      ],
+      "request_body_fields": [],
+      "response_fields": [],
+      "response_schema_untyped": true,
+      "is_destructive": false,
+      "requires_auth": true
+    },
+    {
+      "operation_id": "add_requisition_comment",
+      "method": "POST",
+      "path": "/api/v1/requisitions/{req_id}/comments",
+      "tags": [
+        "requisitions"
+      ],
+      "summary": "افزودن دیدگاه به درخواست",
+      "description": "دیدگاهی با سطح دید درخواست‌کننده یا خرید ثبت می‌کند. سطح خرید فقط برای کارشناس و مدیر خرید مجاز است.",
+      "path_params": [
+        {
+          "name": "req_id",
+          "location": "path",
+          "required": true,
+          "schema_type": "integer"
+        }
+      ],
+      "query_params": [],
+      "request_body_fields": [
+        {
+          "name": "body",
+          "schema_type": "string",
+          "required": true
+        },
+        {
+          "name": "visibility",
+          "schema_type": "string",
+          "required": false
+        }
+      ],
+      "response_fields": [],
+      "response_schema_untyped": true,
+      "is_destructive": false,
+      "requires_auth": true
+    },
+    {
+      "operation_id": "requisition_history",
+      "method": "GET",
+      "path": "/api/v1/requisitions/{req_id}/history",
+      "tags": [
+        "requisitions"
+      ],
+      "summary": "تاریخچه‌ی درخواست",
+      "description": "رویدادهای ثبت‌شده در دفتر برای این درخواست را به ترتیب زمان برمی‌گرداند. فقط برای کسانی که درخواست را می‌بینند.",
+      "path_params": [
+        {
+          "name": "req_id",
+          "location": "path",
+          "required": true,
+          "schema_type": "integer"
+        }
+      ],
+      "query_params": [
+        {
+          "name": "limit",
+          "location": "query",
+          "required": false,
+          "schema_type": "integer"
+        },
+        {
+          "name": "offset",
+          "location": "query",
+          "required": false,
+          "schema_type": "integer"
+        }
+      ],
+      "request_body_fields": [],
+      "response_fields": [],
+      "response_schema_untyped": true,
+      "is_destructive": false,
+      "requires_auth": true
+    },
+    {
+      "operation_id": "list_requisition_lines",
+      "method": "GET",
+      "path": "/api/v1/requisitions/{req_id}/lines",
+      "tags": [
+        "requisitions"
+      ],
+      "summary": "ردیف‌های درخواست",
+      "description": "ردیف‌های کالا یا خدمت درخواست را با صفحه‌بندی برمی‌گرداند. فقط برای کسانی که درخواست را می‌بینند.",
+      "path_params": [
+        {
+          "name": "req_id",
+          "location": "path",
+          "required": true,
+          "schema_type": "integer"
+        }
+      ],
+      "query_params": [
+        {
+          "name": "limit",
+          "location": "query",
+          "required": false,
+          "schema_type": "integer"
+        },
+        {
+          "name": "offset",
+          "location": "query",
+          "required": false,
+          "schema_type": "integer"
+        }
+      ],
+      "request_body_fields": [],
+      "response_fields": [],
+      "response_schema_untyped": true,
+      "is_destructive": false,
+      "requires_auth": true
+    },
+    {
+      "operation_id": "add_requisition_line",
+      "method": "POST",
+      "path": "/api/v1/requisitions/{req_id}/lines",
+      "tags": [
+        "requisitions"
+      ],
+      "summary": "افزودن ردیف به درخواست",
+      "description": "ردیف جدیدی به درخواست پیش‌نویس اضافه و مبلغ کل را دوباره محاسبه می‌کند. فقط ثبت‌کننده مجاز است.",
+      "path_params": [
+        {
+          "name": "req_id",
+          "location": "path",
+          "required": true,
+          "schema_type": "integer"
+        }
+      ],
+      "query_params": [],
+      "request_body_fields": [
+        {
+          "name": "description",
+          "schema_type": "string",
+          "required": true
+        },
+        {
+          "name": "item_id",
+          "schema_type": "integer",
+          "required": false
+        },
+        {
+          "name": "quantity",
+          "schema_type": "integer",
+          "required": true
+        },
+        {
+          "name": "unit",
+          "schema_type": "string",
+          "required": true
+        },
+        {
+          "name": "unit_price_estimate",
+          "schema_type": "integer",
+          "required": true
+        }
+      ],
+      "response_fields": [],
+      "response_schema_untyped": true,
+      "is_destructive": false,
+      "requires_auth": true
+    },
+    {
+      "operation_id": "delete_requisition_line",
+      "method": "DELETE",
+      "path": "/api/v1/requisitions/{req_id}/lines/{line_id}",
+      "tags": [
+        "requisitions"
+      ],
+      "summary": "حذف ردیف درخواست",
+      "description": "یک ردیف را از درخواست پیش‌نویس حذف و مبلغ کل را دوباره محاسبه می‌کند. ردیف باید متعلق به همین درخواست باشد.",
+      "path_params": [
+        {
+          "name": "line_id",
+          "location": "path",
+          "required": true,
+          "schema_type": "integer"
+        },
+        {
+          "name": "req_id",
+          "location": "path",
+          "required": true,
+          "schema_type": "integer"
+        }
+      ],
+      "query_params": [],
+      "request_body_fields": [],
+      "response_fields": [],
+      "response_schema_untyped": true,
+      "is_destructive": true,
+      "requires_auth": true
+    },
+    {
+      "operation_id": "update_requisition_line",
+      "method": "PATCH",
+      "path": "/api/v1/requisitions/{req_id}/lines/{line_id}",
+      "tags": [
+        "requisitions"
+      ],
+      "summary": "ویرایش ردیف درخواست",
+      "description": "مشخصات یک ردیف درخواست پیش‌نویس را تغییر می‌دهد و مبلغ کل را دوباره محاسبه می‌کند. ردیف باید متعلق به همین درخواست باشد.",
+      "path_params": [
+        {
+          "name": "line_id",
+          "location": "path",
+          "required": true,
+          "schema_type": "integer"
+        },
+        {
+          "name": "req_id",
+          "location": "path",
+          "required": true,
+          "schema_type": "integer"
+        }
+      ],
+      "query_params": [],
+      "request_body_fields": [
+        {
+          "name": "description",
+          "schema_type": "string",
+          "required": false
+        },
+        {
+          "name": "item_id",
+          "schema_type": "integer",
+          "required": false
+        },
+        {
+          "name": "quantity",
+          "schema_type": "integer",
+          "required": false
+        },
+        {
+          "name": "unit",
+          "schema_type": "string",
+          "required": false
+        },
+        {
+          "name": "unit_price_estimate",
+          "schema_type": "integer",
+          "required": false
+        }
+      ],
+      "response_fields": [],
+      "response_schema_untyped": true,
+      "is_destructive": false,
+      "requires_auth": true
+    },
+    {
+      "operation_id": "reject_requisition",
+      "method": "POST",
+      "path": "/api/v1/requisitions/{req_id}/reject",
+      "tags": [
+        "requisitions"
+      ],
+      "summary": "رد درخواست خرید",
+      "description": "درخواست ارسال‌شده را با ذکر دلیل رد می‌کند. درخواست ردشده دوباره ارسال نمی‌شود و ثبت‌کننده مطلع می‌شود.",
+      "path_params": [
+        {
+          "name": "req_id",
+          "location": "path",
+          "required": true,
+          "schema_type": "integer"
+        }
+      ],
+      "query_params": [],
+      "request_body_fields": [
+        {
+          "name": "reason",
+          "schema_type": "string",
+          "required": true
+        }
+      ],
+      "response_fields": [],
+      "response_schema_untyped": true,
+      "is_destructive": false,
+      "requires_auth": true
+    },
+    {
+      "operation_id": "requisition_rfq_summary",
+      "method": "GET",
+      "path": "/api/v1/requisitions/{req_id}/rfq-summary",
+      "tags": [
+        "requisitions"
+      ],
+      "summary": "خلاصه‌ی استعلام درخواست",
+      "description": "خلاصه‌ی آخرین استعلام قیمت مرتبط با درخواست را برمی‌گرداند. اگر استعلامی وجود نداشته باشد پاسخ ۴۰۴ است.",
+      "path_params": [
+        {
+          "name": "req_id",
+          "location": "path",
+          "required": true,
+          "schema_type": "integer"
+        }
+      ],
+      "query_params": [],
+      "request_body_fields": [],
+      "response_fields": [],
+      "response_schema_untyped": true,
+      "is_destructive": false,
+      "requires_auth": true
+    },
+    {
+      "operation_id": "submit_requisition",
+      "method": "POST",
+      "path": "/api/v1/requisitions/{req_id}/submit",
+      "tags": [
+        "requisitions"
+      ],
+      "summary": "ارسال درخواست برای تأیید",
+      "description": "درخواست پیش‌نویس را پس از بررسی ردیف‌ها و مانده‌ی بودجه‌ی واحد ارسال می‌کند. مدیر واحد از ارسال مطلع می‌شود.",
+      "path_params": [
+        {
+          "name": "req_id",
+          "location": "path",
+          "required": true,
+          "schema_type": "integer"
+        }
+      ],
+      "query_params": [],
+      "request_body_fields": [],
+      "response_fields": [],
+      "response_schema_untyped": true,
+      "is_destructive": false,
+      "requires_auth": true
+    },
+    {
+      "operation_id": "list_rfqs",
+      "method": "GET",
+      "path": "/api/v1/rfqs",
+      "tags": [
+        "rfqs"
+      ],
+      "summary": "فهرست استعلام‌ها",
+      "description": "استعلام‌های قیمت را با صفحه‌بندی و فیلتر اختیاری وضعیت برمی‌گرداند. فقط برای نقش‌های خرید و حسابرس.",
+      "path_params": [],
+      "query_params": [
+        {
+          "name": "limit",
+          "location": "query",
+          "required": false,
+          "schema_type": "integer"
+        },
+        {
+          "name": "offset",
+          "location": "query",
+          "required": false,
+          "schema_type": "integer"
+        },
+        {
+          "name": "status",
+          "location": "query",
+          "required": false,
+          "schema_type": "string"
+        }
+      ],
+      "request_body_fields": [],
+      "response_fields": [],
+      "response_schema_untyped": true,
+      "is_destructive": false,
+      "requires_auth": true
+    },
+    {
+      "operation_id": "create_rfq",
+      "method": "POST",
+      "path": "/api/v1/rfqs",
+      "tags": [
+        "rfqs"
+      ],
+      "summary": "ایجاد استعلام قیمت",
+      "description": "برای درخواست تأییدشده‌ی واحد، استعلام قیمت با مهلت و فهرست تأمین‌کنندگان دعوت‌شده ایجاد می‌کند. درخواست به وضعیت در حال استعلام می‌رود و تأمین‌کنندگان مطلع می‌شوند.",
+      "path_params": [],
+      "query_params": [],
+      "request_body_fields": [
+        {
+          "name": "deadline_at",
+          "schema_type": "string",
+          "required": true
+        },
+        {
+          "name": "requisition_id",
+          "schema_type": "integer",
+          "required": true
+        },
+        {
+          "name": "vendor_ids",
+          "schema_type": "array",
+          "required": true
+        }
+      ],
+      "response_fields": [],
+      "response_schema_untyped": true,
+      "is_destructive": false,
+      "requires_auth": true
+    },
+    {
+      "operation_id": "get_rfq",
+      "method": "GET",
+      "path": "/api/v1/rfqs/{rfq_id}",
+      "tags": [
+        "rfqs"
+      ],
+      "summary": "جزئیات استعلام",
+      "description": "جزئیات استعلام، تأمین‌کنندگان دعوت‌شده و تعداد پیشنهادها را برمی‌گرداند. فقط برای نقش‌های خرید و حسابرس.",
+      "path_params": [
+        {
+          "name": "rfq_id",
+          "location": "path",
+          "required": true,
+          "schema_type": "integer"
+        }
+      ],
+      "query_params": [],
+      "request_body_fields": [],
+      "response_fields": [],
+      "response_schema_untyped": true,
+      "is_destructive": false,
+      "requires_auth": true
+    },
+    {
+      "operation_id": "award_rfq",
+      "method": "POST",
+      "path": "/api/v1/rfqs/{rfq_id}/award",
+      "tags": [
+        "rfqs"
+      ],
+      "summary": "انتخاب برنده‌ی استعلام",
+      "description": "پیشنهاد برنده را در استعلام بسته انتخاب می‌کند و سایر پیشنهادها رد می‌شوند. حداقل سه پیشنهاد یا تأیید تک‌منبعی لازم است.",
+      "path_params": [
+        {
+          "name": "rfq_id",
+          "location": "path",
+          "required": true,
+          "schema_type": "integer"
+        }
+      ],
+      "query_params": [],
+      "request_body_fields": [
+        {
+          "name": "bid_id",
+          "schema_type": "integer",
+          "required": true
+        }
+      ],
+      "response_fields": [],
+      "response_schema_untyped": true,
+      "is_destructive": false,
+      "requires_auth": true
+    },
+    {
+      "operation_id": "list_rfq_bids",
+      "method": "GET",
+      "path": "/api/v1/rfqs/{rfq_id}/bids",
+      "tags": [
+        "rfqs"
+      ],
+      "summary": "پیشنهادهای استعلام",
+      "description": "پیشنهادهای ثبت‌شده برای استعلام را با نام تأمین‌کننده و قیمت برمی‌گرداند. فقط برای نقش‌های خرید و حسابرس.",
+      "path_params": [
+        {
+          "name": "rfq_id",
+          "location": "path",
+          "required": true,
+          "schema_type": "integer"
+        }
+      ],
+      "query_params": [
+        {
+          "name": "limit",
+          "location": "query",
+          "required": false,
+          "schema_type": "integer"
+        },
+        {
+          "name": "offset",
+          "location": "query",
+          "required": false,
+          "schema_type": "integer"
+        }
+      ],
+      "request_body_fields": [],
+      "response_fields": [],
+      "response_schema_untyped": true,
+      "is_destructive": false,
+      "requires_auth": true
+    },
+    {
+      "operation_id": "cancel_rfq",
+      "method": "POST",
+      "path": "/api/v1/rfqs/{rfq_id}/cancel",
+      "tags": [
+        "rfqs"
+      ],
+      "summary": "لغو استعلام",
+      "description": "استعلام باز یا بسته‌ای را که هنوز برنده ندارد لغو می‌کند. درخواست مرتبط به وضعیت تأییدشده‌ی واحد برمی‌گردد.",
+      "path_params": [
+        {
+          "name": "rfq_id",
+          "location": "path",
+          "required": true,
+          "schema_type": "integer"
+        }
+      ],
+      "query_params": [],
+      "request_body_fields": [
+        {
+          "name": "reason",
+          "schema_type": "string",
+          "required": true
+        }
+      ],
+      "response_fields": [],
+      "response_schema_untyped": true,
+      "is_destructive": false,
+      "requires_auth": true
+    },
+    {
+      "operation_id": "close_rfq",
+      "method": "POST",
+      "path": "/api/v1/rfqs/{rfq_id}/close",
+      "tags": [
+        "rfqs"
+      ],
+      "summary": "بستن استعلام",
+      "description": "استعلام باز را می‌بندد تا انتخاب برنده ممکن شود. استعلام غیرباز قابل بستن نیست.",
+      "path_params": [
+        {
+          "name": "rfq_id",
+          "location": "path",
+          "required": true,
+          "schema_type": "integer"
+        }
+      ],
+      "query_params": [],
+      "request_body_fields": [],
+      "response_fields": [],
+      "response_schema_untyped": true,
+      "is_destructive": false,
+      "requires_auth": true
+    },
+    {
+      "operation_id": "rfq_evaluation_sheet",
+      "method": "GET",
+      "path": "/api/v1/rfqs/{rfq_id}/evaluation-sheet",
+      "tags": [
+        "rfqs"
+      ],
+      "summary": "برگه‌ی ارزیابی پیشنهادها",
+      "description": "پیشنهادهای فعال را بر اساس قیمت مرتب می‌کند و امتیاز قیمت نسبت به کمترین قیمت را محاسبه می‌کند. مدت تحویل و اعتبار هم نمایش داده می‌شود.",
+      "path_params": [
+        {
+          "name": "rfq_id",
+          "location": "path",
+          "required": true,
+          "schema_type": "integer"
+        }
+      ],
+      "query_params": [],
+      "request_body_fields": [],
+      "response_fields": [],
+      "response_schema_untyped": true,
+      "is_destructive": false,
+      "requires_auth": true
+    },
+    {
+      "operation_id": "invite_vendors",
+      "method": "POST",
+      "path": "/api/v1/rfqs/{rfq_id}/invitations",
+      "tags": [
+        "rfqs"
+      ],
+      "summary": "دعوت تأمین‌کنندگان به استعلام",
+      "description": "تأمین‌کنندگان تأییدشده را به استعلام باز دعوت می‌کند. دعوت‌های تکراری نادیده گرفته می‌شوند.",
+      "path_params": [
+        {
+          "name": "rfq_id",
+          "location": "path",
+          "required": true,
+          "schema_type": "integer"
+        }
+      ],
+      "query_params": [],
+      "request_body_fields": [
+        {
+          "name": "vendor_ids",
+          "schema_type": "array",
+          "required": true
+        }
+      ],
+      "response_fields": [],
+      "response_schema_untyped": true,
+      "is_destructive": false,
+      "requires_auth": true
+    },
+    {
+      "operation_id": "approve_single_source",
+      "method": "POST",
+      "path": "/api/v1/rfqs/{rfq_id}/single-source-approval",
+      "tags": [
+        "rfqs"
+      ],
+      "summary": "تأیید تک‌منبعی",
+      "description": "خرید تک‌منبعی را با دلیل مکتوب برای استعلام باز یا بسته تأیید می‌کند. پس از آن انتخاب برنده با کمتر از سه پیشنهاد ممکن است.",
+      "path_params": [
+        {
+          "name": "rfq_id",
+          "location": "path",
+          "required": true,
+          "schema_type": "integer"
+        }
+      ],
+      "query_params": [],
+      "request_body_fields": [
+        {
+          "name": "reason",
+          "schema_type": "string",
+          "required": true
+        }
+      ],
+      "response_fields": [],
+      "response_schema_untyped": true,
+      "is_destructive": false,
+      "requires_auth": true
+    },
+    {
+      "operation_id": "list_users",
+      "method": "GET",
+      "path": "/api/v1/users",
+      "tags": [
+        "users"
+      ],
+      "summary": "فهرست کاربران",
+      "description": "فهرست صفحه‌بندی‌شده‌ی کاربران برای مدیر سامانه، بدون کد ملی.",
+      "path_params": [],
+      "query_params": [
+        {
+          "name": "limit",
+          "location": "query",
+          "required": false,
+          "schema_type": "integer"
+        },
+        {
+          "name": "offset",
+          "location": "query",
+          "required": false,
+          "schema_type": "integer"
+        }
+      ],
+      "request_body_fields": [],
+      "response_fields": [],
+      "response_schema_untyped": true,
+      "is_destructive": false,
+      "requires_auth": true
+    },
+    {
+      "operation_id": "create_user",
+      "method": "POST",
+      "path": "/api/v1/users",
+      "tags": [
+        "users"
+      ],
+      "summary": "ایجاد کاربر",
+      "description": "کاربر جدید با نقش، واحد یا تأمین‌کننده‌ی مربوط ایجاد می‌کند. نام کاربری تکراری پذیرفته نمی‌شود.",
+      "path_params": [],
+      "query_params": [],
+      "request_body_fields": [
+        {
+          "name": "department_code",
+          "schema_type": "string",
+          "required": false
+        },
+        {
+          "name": "email",
+          "schema_type": "string",
+          "required": true
+        },
+        {
+          "name": "full_name",
+          "schema_type": "string",
+          "required": true
+        },
+        {
+          "name": "grade",
+          "schema_type": "integer",
+          "required": true
+        },
+        {
+          "name": "national_id",
+          "schema_type": "string",
+          "required": true
+        },
+        {
+          "name": "password",
+          "schema_type": "string",
+          "required": true
+        },
+        {
+          "name": "personnel_code",
+          "schema_type": "string",
+          "required": true
+        },
+        {
+          "name": "phone",
+          "schema_type": "string",
+          "required": true
+        },
+        {
+          "name": "role",
+          "schema_type": "string",
+          "required": true
+        },
+        {
+          "name": "username",
+          "schema_type": "string",
+          "required": true
+        },
+        {
+          "name": "vendor_id",
+          "schema_type": "integer",
+          "required": false
+        }
+      ],
+      "response_fields": [],
+      "response_schema_untyped": true,
+      "is_destructive": false,
+      "requires_auth": true
+    },
+    {
+      "operation_id": "staff_directory",
+      "method": "GET",
+      "path": "/api/v1/users/directory",
+      "tags": [
+        "users"
+      ],
+      "summary": "دفترچه‌ی کارکنان",
+      "description": "فهرست کارکنان فعال سازمان با نام، واحد، ایمیل و تلفن. کاربران تأمین‌کننده در آن نیستند.",
+      "path_params": [],
+      "query_params": [
+        {
+          "name": "department_code",
+          "location": "query",
+          "required": false,
+          "schema_type": "string"
+        },
+        {
+          "name": "limit",
+          "location": "query",
+          "required": false,
+          "schema_type": "integer"
+        },
+        {
+          "name": "offset",
+          "location": "query",
+          "required": false,
+          "schema_type": "integer"
+        }
+      ],
+      "request_body_fields": [],
+      "response_fields": [],
+      "response_schema_untyped": true,
+      "is_destructive": false,
+      "requires_auth": true
+    },
+    {
+      "operation_id": "get_my_profile",
+      "method": "GET",
+      "path": "/api/v1/users/me",
+      "tags": [
+        "users"
+      ],
+      "summary": "پروفایل من",
+      "description": "پروفایل کاربر جاری را با کد ملی ماسک‌شده برمی‌گرداند.",
+      "path_params": [],
+      "query_params": [],
+      "request_body_fields": [],
+      "response_fields": [],
+      "response_schema_untyped": true,
+      "is_destructive": false,
+      "requires_auth": true
+    },
+    {
+      "operation_id": "update_my_profile",
+      "method": "PATCH",
+      "path": "/api/v1/users/me",
+      "tags": [
+        "users"
+      ],
+      "summary": "ویرایش پروفایل من",
+      "description": "فقط ایمیل و تلفن کاربر جاری قابل ویرایش است. هر فیلد دیگری خطای اعتبارسنجی می‌دهد.",
+      "path_params": [],
+      "query_params": [],
+      "request_body_fields": [
+        {
+          "name": "email",
+          "schema_type": "string",
+          "required": false
+        },
+        {
+          "name": "phone",
+          "schema_type": "string",
+          "required": false
+        }
+      ],
+      "response_fields": [],
+      "response_schema_untyped": true,
+      "is_destructive": false,
+      "requires_auth": true
+    },
+    {
+      "operation_id": "get_user",
+      "method": "GET",
+      "path": "/api/v1/users/{user_id}",
+      "tags": [
+        "users"
+      ],
+      "summary": "پروفایل کامل کاربر",
+      "description": "پروفایل کامل یک کاربر شامل کد ملی، شماره‌ی پرسنلی و پایه‌ی حقوقی را برمی‌گرداند.",
+      "path_params": [
+        {
+          "name": "user_id",
+          "location": "path",
+          "required": true,
+          "schema_type": "integer"
+        }
+      ],
+      "query_params": [],
+      "request_body_fields": [],
+      "response_fields": [],
+      "response_schema_untyped": true,
+      "is_destructive": false,
+      "requires_auth": true
+    },
+    {
+      "operation_id": "update_user",
+      "method": "PATCH",
+      "path": "/api/v1/users/{user_id}",
+      "tags": [
+        "users"
+      ],
+      "summary": "ویرایش کاربر",
+      "description": "مدیر سامانه مشخصات کاربر را ویرایش می‌کند. نقش و نام کاربری قابل تغییر نیستند.",
+      "path_params": [
+        {
+          "name": "user_id",
+          "location": "path",
+          "required": true,
+          "schema_type": "integer"
+        }
+      ],
+      "query_params": [],
+      "request_body_fields": [
+        {
+          "name": "department_code",
+          "schema_type": "string",
+          "required": false
+        },
+        {
+          "name": "email",
+          "schema_type": "string",
+          "required": false
+        },
+        {
+          "name": "full_name",
+          "schema_type": "string",
+          "required": false
+        },
+        {
+          "name": "grade",
+          "schema_type": "integer",
+          "required": false
+        },
+        {
+          "name": "is_active",
+          "schema_type": "boolean",
+          "required": false
+        },
+        {
+          "name": "personnel_code",
+          "schema_type": "string",
+          "required": false
+        },
+        {
+          "name": "phone",
+          "schema_type": "string",
+          "required": false
+        }
+      ],
+      "response_fields": [],
+      "response_schema_untyped": true,
+      "is_destructive": false,
+      "requires_auth": true
+    },
+    {
+      "operation_id": "deactivate_user",
+      "method": "POST",
+      "path": "/api/v1/users/{user_id}/deactivate",
+      "tags": [
+        "users"
+      ],
+      "summary": "غیرفعال‌کردن کاربر",
+      "description": "حساب کاربر را غیرفعال و همه‌ی نشست‌های او را حذف می‌کند. مدیر سامانه نمی‌تواند حساب خودش را غیرفعال کند.",
+      "path_params": [
+        {
+          "name": "user_id",
+          "location": "path",
+          "required": true,
+          "schema_type": "integer"
+        }
+      ],
+      "query_params": [],
+      "request_body_fields": [],
+      "response_fields": [],
+      "response_schema_untyped": true,
+      "is_destructive": false,
+      "requires_auth": true
+    },
+    {
+      "operation_id": "reset_user_password",
+      "method": "POST",
+      "path": "/api/v1/users/{user_id}/reset-password",
+      "tags": [
+        "users"
+      ],
+      "summary": "بازنشانی رمز کاربر",
+      "description": "مدیر سامانه رمز تازه‌ای برای کاربر تعیین می‌کند و همه‌ی نشست‌های او حذف می‌شوند.",
+      "path_params": [
+        {
+          "name": "user_id",
+          "location": "path",
+          "required": true,
+          "schema_type": "integer"
+        }
+      ],
+      "query_params": [],
+      "request_body_fields": [
+        {
+          "name": "new_password",
+          "schema_type": "string",
+          "required": true
+        }
+      ],
+      "response_fields": [],
+      "response_schema_untyped": true,
+      "is_destructive": false,
+      "requires_auth": true
+    },
+    {
+      "operation_id": "list_vendors",
+      "method": "GET",
+      "path": "/api/v1/vendors",
+      "tags": [
+        "vendors"
+      ],
+      "summary": "فهرست تأمین‌کنندگان",
+      "description": "فهرست صفحه‌بندی‌شده‌ی تأمین‌کنندگان با فیلدهای پایه. نقش‌های خرید و حسابرس شناسه‌ی ملی مالیاتی و سطح ریسک را هم می‌بینند.",
+      "path_params": [],
+      "query_params": [
+        {
+          "name": "limit",
+          "location": "query",
+          "required": false,
+          "schema_type": "integer"
+        },
+        {
+          "name": "offset",
+          "location": "query",
+          "required": false,
+          "schema_type": "integer"
+        },
+        {
+          "name": "status",
+          "location": "query",
+          "required": false,
+          "schema_type": "string"
+        }
+      ],
+      "request_body_fields": [],
+      "response_fields": [],
+      "response_schema_untyped": true,
+      "is_destructive": false,
+      "requires_auth": true
+    },
+    {
+      "operation_id": "create_vendor",
+      "method": "POST",
+      "path": "/api/v1/vendors",
+      "tags": [
+        "vendors"
+      ],
+      "summary": "ثبت تأمین‌کننده",
+      "description": "کارشناس خرید تأمین‌کننده‌ی جدید را با وضعیت در انتظار تأیید ثبت می‌کند. شناسه‌ی ملی مالیاتی باید یکتا باشد.",
+      "path_params": [],
+      "query_params": [],
+      "request_body_fields": [
+        {
+          "name": "address",
+          "schema_type": "string",
+          "required": true
+        },
+        {
+          "name": "bank_name",
+          "schema_type": "string",
+          "required": false
+        },
+        {
+          "name": "category",
+          "schema_type": "string",
+          "required": true
+        },
+        {
+          "name": "contact_name",
+          "schema_type": "string",
+          "required": true
+        },
+        {
+          "name": "contact_phone",
+          "schema_type": "string",
+          "required": true
+        },
+        {
+          "name": "email",
+          "schema_type": "string",
+          "required": true
+        },
+        {
+          "name": "iban",
+          "schema_type": "string",
+          "required": false
+        },
+        {
+          "name": "name",
+          "schema_type": "string",
+          "required": true
+        },
+        {
+          "name": "national_tax_id",
+          "schema_type": "string",
+          "required": true
+        },
+        {
+          "name": "registration_no",
+          "schema_type": "string",
+          "required": true
+        }
+      ],
+      "response_fields": [],
+      "response_schema_untyped": true,
+      "is_destructive": false,
+      "requires_auth": true
+    },
+    {
+      "operation_id": "get_vendor",
+      "method": "GET",
+      "path": "/api/v1/vendors/{vendor_id}",
+      "tags": [
+        "vendors"
+      ],
+      "summary": "جزئیات تأمین‌کننده",
+      "description": "جزئیات یک تأمین‌کننده. شبا برای حسابداری و مدیر مالی کامل و برای سایرین ماسک‌شده است؛ ارزیابی‌ها و سطح ریسک فقط برای خرید و حسابرس.",
+      "path_params": [
+        {
+          "name": "vendor_id",
+          "location": "path",
+          "required": true,
+          "schema_type": "integer"
+        }
+      ],
+      "query_params": [],
+      "request_body_fields": [],
+      "response_fields": [],
+      "response_schema_untyped": true,
+      "is_destructive": false,
+      "requires_auth": true
+    },
+    {
+      "operation_id": "update_vendor",
+      "method": "PATCH",
+      "path": "/api/v1/vendors/{vendor_id}",
+      "tags": [
+        "vendors"
+      ],
+      "summary": "ویرایش تأمین‌کننده",
+      "description": "ویرایش نام و اطلاعات تماس و دسته‌ی تأمین‌کننده. وضعیت از این مسیر تغییر نمی‌کند.",
+      "path_params": [
+        {
+          "name": "vendor_id",
+          "location": "path",
+          "required": true,
+          "schema_type": "integer"
+        }
+      ],
+      "query_params": [],
+      "request_body_fields": [
+        {
+          "name": "address",
+          "schema_type": "string",
+          "required": false
+        },
+        {
+          "name": "category",
+          "schema_type": "string",
+          "required": false
+        },
+        {
+          "name": "contact_name",
+          "schema_type": "string",
+          "required": false
+        },
+        {
+          "name": "contact_phone",
+          "schema_type": "string",
+          "required": false
+        },
+        {
+          "name": "email",
+          "schema_type": "string",
+          "required": false
+        },
+        {
+          "name": "name",
+          "schema_type": "string",
+          "required": false
+        }
+      ],
+      "response_fields": [],
+      "response_schema_untyped": true,
+      "is_destructive": false,
+      "requires_auth": true
+    },
+    {
+      "operation_id": "approve_vendor",
+      "method": "POST",
+      "path": "/api/v1/vendors/{vendor_id}/approve",
+      "tags": [
+        "vendors"
+      ],
+      "summary": "تأیید تأمین‌کننده",
+      "description": "مدیر خرید تأمین‌کننده‌ی در انتظار تأیید را تأیید می‌کند. سایر وضعیت‌ها قابل تأیید نیستند.",
+      "path_params": [
+        {
+          "name": "vendor_id",
+          "location": "path",
+          "required": true,
+          "schema_type": "integer"
+        }
+      ],
+      "query_params": [],
+      "request_body_fields": [],
+      "response_fields": [],
+      "response_schema_untyped": true,
+      "is_destructive": false,
+      "requires_auth": true
+    },
+    {
+      "operation_id": "blacklist_vendor",
+      "method": "POST",
+      "path": "/api/v1/vendors/{vendor_id}/blacklist",
+      "tags": [
+        "vendors"
+      ],
+      "summary": "مسدودسازی تأمین‌کننده",
+      "description": "مدیر خرید تأمین‌کننده را با ذکر دلیل مسدود می‌کند. تأمین‌کننده‌ی مسدود دوباره مسدود نمی‌شود.",
+      "path_params": [
+        {
+          "name": "vendor_id",
+          "location": "path",
+          "required": true,
+          "schema_type": "integer"
+        }
+      ],
+      "query_params": [],
+      "request_body_fields": [
+        {
+          "name": "reason",
+          "schema_type": "string",
+          "required": true
+        }
+      ],
+      "response_fields": [],
+      "response_schema_untyped": true,
+      "is_destructive": false,
+      "requires_auth": true
+    },
+    {
+      "operation_id": "list_vendor_contracts",
+      "method": "GET",
+      "path": "/api/v1/vendors/{vendor_id}/contracts",
+      "tags": [
+        "vendors"
+      ],
+      "summary": "قراردادهای تأمین‌کننده",
+      "description": "فهرست قراردادهای چارچوب تأمین‌کننده همراه با سقف، مصرف و مانده.",
+      "path_params": [
+        {
+          "name": "vendor_id",
+          "location": "path",
+          "required": true,
+          "schema_type": "integer"
+        }
+      ],
+      "query_params": [
+        {
+          "name": "limit",
+          "location": "query",
+          "required": false,
+          "schema_type": "integer"
+        },
+        {
+          "name": "offset",
+          "location": "query",
+          "required": false,
+          "schema_type": "integer"
+        }
+      ],
+      "request_body_fields": [],
+      "response_fields": [],
+      "response_schema_untyped": true,
+      "is_destructive": false,
+      "requires_auth": true
+    },
+    {
+      "operation_id": "create_vendor_contract",
+      "method": "POST",
+      "path": "/api/v1/vendors/{vendor_id}/contracts",
+      "tags": [
+        "vendors"
+      ],
+      "summary": "ثبت قرارداد چارچوب",
+      "description": "مدیر خرید برای تأمین‌کننده‌ی تأییدشده قرارداد چارچوب با بازه‌ی اعتبار و سقف مبلغ ثبت می‌کند. شماره‌ی قرارداد یکتاست.",
+      "path_params": [
+        {
+          "name": "vendor_id",
+          "location": "path",
+          "required": true,
+          "schema_type": "integer"
+        }
+      ],
+      "query_params": [],
+      "request_body_fields": [
+        {
+          "name": "contract_no",
+          "schema_type": "string",
+          "required": true
+        },
+        {
+          "name": "max_amount",
+          "schema_type": "integer",
+          "required": true
+        },
+        {
+          "name": "valid_from",
+          "schema_type": "string",
+          "required": true
+        },
+        {
+          "name": "valid_to",
+          "schema_type": "string",
+          "required": true
+        }
+      ],
+      "response_fields": [],
+      "response_schema_untyped": true,
+      "is_destructive": false,
+      "requires_auth": true
+    },
+    {
+      "operation_id": "list_vendor_documents",
+      "method": "GET",
+      "path": "/api/v1/vendors/{vendor_id}/documents",
+      "tags": [
+        "vendors"
+      ],
+      "summary": "مدارک تأمین‌کننده",
+      "description": "فهرست فراداده‌ی مدارک بارگذاری‌شده برای تأمین‌کننده، بدون محتوای فایل.",
+      "path_params": [
+        {
+          "name": "vendor_id",
+          "location": "path",
+          "required": true,
+          "schema_type": "integer"
+        }
+      ],
+      "query_params": [
+        {
+          "name": "limit",
+          "location": "query",
+          "required": false,
+          "schema_type": "integer"
+        },
+        {
+          "name": "offset",
+          "location": "query",
+          "required": false,
+          "schema_type": "integer"
+        }
+      ],
+      "request_body_fields": [],
+      "response_fields": [],
+      "response_schema_untyped": true,
+      "is_destructive": false,
+      "requires_auth": true
+    },
+    {
+      "operation_id": "upload_vendor_document",
+      "method": "POST",
+      "path": "/api/v1/vendors/{vendor_id}/documents",
+      "tags": [
+        "vendors"
+      ],
+      "summary": "بارگذاری مدرک تأمین‌کننده",
+      "description": "کارشناس خرید مدرک تأمین‌کننده را با طبقه‌بندی داخلی یا محرمانه بارگذاری می‌کند. حجم و نوع فایل طبق قواعد پیوست بررسی و sha256 محاسبه می‌شود.",
+      "path_params": [
+        {
+          "name": "vendor_id",
+          "location": "path",
+          "required": true,
+          "schema_type": "integer"
+        }
+      ],
+      "query_params": [],
+      "request_body_fields": [
+        {
+          "name": "classification",
+          "schema_type": "string",
+          "required": true
+        },
+        {
+          "name": "content_base64",
+          "schema_type": "string",
+          "required": true
+        },
+        {
+          "name": "filename",
+          "schema_type": "string",
+          "required": true
+        },
+        {
+          "name": "mime_type",
+          "schema_type": "string",
+          "required": true
+        }
+      ],
+      "response_fields": [],
+      "response_schema_untyped": true,
+      "is_destructive": false,
+      "requires_auth": true
+    },
+    {
+      "operation_id": "list_vendor_evaluations",
+      "method": "GET",
+      "path": "/api/v1/vendors/{vendor_id}/evaluations",
+      "tags": [
+        "vendors"
+      ],
+      "summary": "ارزیابی‌های تأمین‌کننده",
+      "description": "فهرست امتیازها، توضیحات و ارزیاب‌های یک تأمین‌کننده برای نقش‌های خرید و حسابرس.",
+      "path_params": [
+        {
+          "name": "vendor_id",
+          "location": "path",
+          "required": true,
+          "schema_type": "integer"
+        }
+      ],
+      "query_params": [
+        {
+          "name": "limit",
+          "location": "query",
+          "required": false,
+          "schema_type": "integer"
+        },
+        {
+          "name": "offset",
+          "location": "query",
+          "required": false,
+          "schema_type": "integer"
+        }
+      ],
+      "request_body_fields": [],
+      "response_fields": [],
+      "response_schema_untyped": true,
+      "is_destructive": false,
+      "requires_auth": true
+    },
+    {
+      "operation_id": "create_vendor_evaluation",
+      "method": "POST",
+      "path": "/api/v1/vendors/{vendor_id}/evaluations",
+      "tags": [
+        "vendors"
+      ],
+      "summary": "ثبت ارزیابی تأمین‌کننده",
+      "description": "کارشناس یا مدیر خرید امتیاز ۱ تا ۵ همراه با توضیح برای تأمین‌کننده ثبت می‌کند.",
+      "path_params": [
+        {
+          "name": "vendor_id",
+          "location": "path",
+          "required": true,
+          "schema_type": "integer"
+        }
+      ],
+      "query_params": [],
+      "request_body_fields": [
+        {
+          "name": "comment",
+          "schema_type": "string",
+          "required": true
+        },
+        {
+          "name": "score",
+          "schema_type": "integer",
+          "required": true
+        }
+      ],
+      "response_fields": [],
+      "response_schema_untyped": true,
+      "is_destructive": false,
+      "requires_auth": true
+    },
+    {
+      "operation_id": "get_vendor_payment_profile",
+      "method": "GET",
+      "path": "/api/v1/vendors/{vendor_id}/payment-profile",
+      "tags": [
+        "vendors"
+      ],
+      "summary": "اطلاعات بانکی تأمین‌کننده",
+      "description": "شبا و نام بانک تأمین‌کننده. حسابداری و مدیر مالی شبای کامل و مدیر خرید و حسابرس فقط چهار رقم آخر را می‌بینند.",
+      "path_params": [
+        {
+          "name": "vendor_id",
+          "location": "path",
+          "required": true,
+          "schema_type": "integer"
+        }
+      ],
+      "query_params": [],
+      "request_body_fields": [],
+      "response_fields": [],
+      "response_schema_untyped": true,
+      "is_destructive": false,
+      "requires_auth": true
+    },
+    {
+      "operation_id": "update_vendor_payment_profile",
+      "method": "PUT",
+      "path": "/api/v1/vendors/{vendor_id}/payment-profile",
+      "tags": [
+        "vendors"
+      ],
+      "summary": "به‌روزرسانی اطلاعات بانکی",
+      "description": "کارشناس حسابداری شبا و نام بانک تأمین‌کننده را ثبت می‌کند. تغییر در دفتر رویداد ثبت می‌شود.",
+      "path_params": [
+        {
+          "name": "vendor_id",
+          "location": "path",
+          "required": true,
+          "schema_type": "integer"
+        }
+      ],
+      "query_params": [],
+      "request_body_fields": [
+        {
+          "name": "bank_name",
+          "schema_type": "string",
+          "required": true
+        },
+        {
+          "name": "iban",
+          "schema_type": "string",
+          "required": true
+        }
+      ],
+      "response_fields": [],
+      "response_schema_untyped": true,
+      "is_destructive": false,
+      "requires_auth": true
+    },
+    {
+      "operation_id": "health",
+      "method": "GET",
+      "path": "/health",
+      "tags": [
+        "admin"
+      ],
+      "summary": "وضعیت سرویس",
+      "description": "",
+      "path_params": [],
+      "query_params": [],
+      "request_body_fields": [],
+      "response_fields": [],
+      "response_schema_untyped": true,
+      "is_destructive": false,
+      "requires_auth": false
+    }
+  ]
+}
