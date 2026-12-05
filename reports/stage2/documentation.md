@@ -14,7 +14,7 @@
 
 | فایل یا گروه فایل | مسئولیت |
 |---|---|
-| فایل `src/bast_agent/modules/doc_analysis/s02_extract.py` | هماهنگی خواندن `blocks.json`، آماده‌سازی دو گذر، نهایی‌کردن مدل و نوشتن سه artifact اصلی |
+| فایل `src/modules/doc_analysis/s02_extract.py` | هماهنگی خواندن `blocks.json`، آماده‌سازی دو گذر، نهایی‌کردن مدل و نوشتن سه artifact اصلی |
 | فایل `chunking.py` | گروه‌بندی بندها بر اساس بخش و ساخت بسته‌های محدود برای گذر نخست |
 | فایل `pass1.py` | اجرای بسته‌های مستقل، ثبت پاسخ هر بسته و بازاستخراج هدفمند بندهای حل‌نشده |
 | فایل `llm_calls.py` و `call_progress.py` | ارسال پاسخ ساخت‌یافته، retry، سقف خطا و ثبت زنده‌ی تلاش‌ها |
@@ -23,9 +23,9 @@
 | فایل `validation.py` و `validation_summary.py` | نرمال‌سازی پاسخ، بررسی schema و ارجاع‌ها و خلاصه‌کردن خطاها |
 | فایل `finalize.py` و `fallbacks.py` | تکمیل پوشش، ثبت fallback و تبدیل خطای استخراج به وضعیت قابل‌ردیابی |
 | فایل `prompts.py` و `model_report.py` | ساخت promptها، هش prompt و تولید گزارش فارسی خوانا |
-| فایل `src/bast_agent/domain/business_model.py` و `cards.py` | قرارداد مدل خروجی، رده‌های کارت و نوع داده‌ی هر فیلد |
-| فایل `src/bast_agent/ports/llm_provider.py` | رابط مستقل از ارائه‌دهنده برای دریافت پاسخ ساخت‌یافته |
-| فایل `src/bast_agent/adapters/llm/` | آداپترهای ارائه‌دهنده و محدودکننده‌ی نرخ درخواست |
+| فایل `src/domain/business_model.py` و `cards.py` | قرارداد مدل خروجی، رده‌های کارت و نوع داده‌ی هر فیلد |
+| فایل `src/ports/llm_provider.py` | رابط مستقل از ارائه‌دهنده برای دریافت پاسخ ساخت‌یافته |
+| فایل `src/adapters/llm/` | آداپترهای ارائه‌دهنده و محدودکننده‌ی نرخ درخواست |
 
 ## ۳. جریان پردازش
 
