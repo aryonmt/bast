@@ -14,18 +14,18 @@
 
 | بخش | فایل یا بسته | مسئولیت |
 |---|---|---|
-| مدل بندها | `src/bast_agent/domain/blocks.py` | تعریف `DocumentBlocks`، `Block`، زمینه‌های فهرست و جدول، و رویدادهای پاک‌سازی و یونیکد |
-| سیاست یونیکد | `src/bast_agent/domain/unicode_policy.py` | دسته‌بندی نویسه‌ها، نرمال‌سازی و مدیریت نویسه‌های جهت‌نما |
-| خطاها و پاک‌سازی رمز | `src/bast_agent/kernel/errors.py` و `redaction.py` | کدهای ثابت خطا و حذف مقدارهای حساس پیش از ذخیره |
-| پورت پارسر | `src/bast_agent/ports/document_parser.py` | تعریف قرارداد `DocumentParser` میان مرحله و آداپتور |
-| نقطه‌ی ورود پارسر | `src/bast_agent/adapters/markdown/parser.py` و `document.py` | ساخت پارسر Markdown، کنترل عمق و آغاز پردازش سند |
-| پیمایش ساختار | `src/bast_agent/adapters/markdown/walker.py` و `builder.py` | پیمایش گره‌ها به ترتیب سند و ساخت بند، عنوان و ردیف جدول |
+| مدل بندها | `src/domain/blocks.py` | تعریف `DocumentBlocks`، `Block`، زمینه‌های فهرست و جدول، و رویدادهای پاک‌سازی و یونیکد |
+| سیاست یونیکد | `src/domain/unicode_policy.py` | دسته‌بندی نویسه‌ها، نرمال‌سازی و مدیریت نویسه‌های جهت‌نما |
+| خطاها و پاک‌سازی رمز | `src/kernel/errors.py` و `redaction.py` | کدهای ثابت خطا و حذف مقدارهای حساس پیش از ذخیره |
+| پورت پارسر | `src/ports/document_parser.py` | تعریف قرارداد `DocumentParser` میان مرحله و آداپتور |
+| نقطه‌ی ورود پارسر | `src/adapters/markdown/parser.py` و `document.py` | ساخت پارسر Markdown، کنترل عمق و آغاز پردازش سند |
+| پیمایش ساختار | `src/adapters/markdown/walker.py` و `builder.py` | پیمایش گره‌ها به ترتیب سند و ساخت بند، عنوان و ردیف جدول |
 | متن درون‌خطی و نقل‌قول | `inline.py` و `flatten.py` در `adapters/markdown` | رندر عناصر درون‌خطی و تخت‌کردن محتوای نقل‌قول با حفظ مرز کد |
 | پاک‌سازی HTML | `html_sanitize.py` و `html_tags.py` در `adapters/markdown` | شناسایی و پاک‌سازی HTML خطرناک یا پنهان و ثبت جزئیات حذف |
 | خط‌ها و بازه‌های منبع | `line_index.py` در `adapters/markdown` | تبدیل موقعیت پارسر به شماره‌ی خط و بازه‌ی بایتی فایل اصلی |
-| مرحله‌ی ۱ | `src/bast_agent/modules/doc_analysis/s01_ingest.py` | کنترل ورودی، فراخوانی پورت، ساخت مدل خروجی و نوشتن `blocks.json` |
+| مرحله‌ی ۱ | `src/modules/doc_analysis/s01_ingest.py` | کنترل ورودی، فراخوانی پورت، ساخت مدل خروجی و نوشتن `blocks.json` |
 | ثبت مرحله‌ها و اجرای خط لوله | `registry.py`، `default_stages.py` و `pipeline.py` در `modules` | ثبت مراحل، سیم‌کشی پیاده‌سازی‌ها و مدیریت وضعیت و رویدادهای هر اجرا |
-| فرمان و تنظیم‌ها | `src/bast_agent/entrypoints/cli.py`، `settings.py` و `bootstrap.py` | اجرای `bast run-demo`، خواندن تنظیم‌های مجاز و ساخت وابستگی‌ها |
+| فرمان و تنظیم‌ها | `src/entrypoints/cli.py`، `settings.py` و `bootstrap.py` | اجرای `bast run-demo`، خواندن تنظیم‌های مجاز و ساخت وابستگی‌ها |
 
 ## ۳. ترتیب پردازش یک سند
 
