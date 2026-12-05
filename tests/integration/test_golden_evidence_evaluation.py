@@ -6,6 +6,8 @@ from pathlib import Path
 import pytest
 from tools.eval_stages_3_5_golden import evaluate_run
 
+from bast_agent.kernel.hashing import sha256_hex
+
 pytestmark = pytest.mark.integration
 
 
@@ -78,3 +80,90 @@ def test_evaluation_reports_relevance_separately_from_evidence_coverage(
     assert result["rules"][0]["relevance_status"] == status
     assert result["rules"][0]["has_evidence_claim"] == (observed_relevance is not None)
     assert result["summary"]["rules_with_relevance_mismatch"] == int(status == "mismatch")
+
+
+@pytest.mark.parametrize(
+    "damage", [None, "hash", "empty_span", "missing_block", "too_long", "no_evidence"]
+)
+def test_matrix_coverage_requires_resolvable_matrix_evidence(
+    tmp_path: Path, damage: str | None
+) -> None:
+    identity = {"run_id": "run-a", "document_hash": "document-a", "snapshot_id": "snapshot-a"}
+    text = "قاعدهٔ نمونه"
+    span = {
+        "block_id": "B1",
+        "start": 0,
+        "end": len(text),
+        "evidence_hash": f"sha256:{sha256_hex(text)}",
+    }
+    damaged: dict[str | None, dict[str, object]] = {
+        "hash": {"evidence_hash": "sha256:wrong"},
+        "empty_span": {"end": 0},
+        "missing_block": {"block_id": "B3"},
+        "too_long": {"end": len(text) + 1},
+    }
+    artifacts = {
+        "golden.json": identity
+        | {
+            "system_id": "example",
+            "rules": [
+                {"rule_id": "R1", "block_id": "B1"},
+                {"rule_id": "R2", "block_id": "B2"},
+            ],
+        },
+        "blocks.json": identity | {"blocks": [{"id": "B1", "text": text}]},
+        "semantic_model.json": identity
+        | {
+            "snapshot": {
+                "claims": [
+                    {"claim_id": "C1", "evidence": [{"block_id": "B2"}]},
+                ]
+            }
+        },
+        "matrix.json": identity
+        | {
+            "claims": [
+                {
+                    "claim_id": "C1",
+                    "evidence": (
+                        [] if damage == "no_evidence" else [span, span | damaged.get(damage, {})]
+                    ),
+                }
+            ],
+            "dispositions": [{"claim_id": "C1", "disposition": "compiled"}],
+        },
+    }
+    for name, artifact in artifacts.items():
+        (tmp_path / name).write_text(json.dumps(artifact), encoding="utf-8")
+
+    result = evaluate_run(tmp_path, tmp_path / "golden.json")
+
+    assert [row["verified_matrix_claims"] for row in result["rules"]] == [int(damage is None), 0]
+    assert result["summary"]["rules_with_verified_matrix_evidence"] == int(damage is None)
+    assert result["summary"]["matrix_claims_with_unverifiable_evidence"] == int(damage is not None)
+
+
+@pytest.mark.parametrize("field", ["run_id", "document_hash"])
+def test_matrix_evidence_rejects_blocks_from_another_run(tmp_path: Path, field: str) -> None:
+    identity = {"run_id": "run-a", "document_hash": "document-a"}
+    artifacts = {
+        "golden.json": identity | {"system_id": "example", "rules": []},
+        "matrix.json": identity | {"claims": []},
+        "blocks.json": identity | {"blocks": [], field: "different"},
+    }
+    for name, artifact in artifacts.items():
+        (tmp_path / name).write_text(json.dumps(artifact), encoding="utf-8")
+
+    with pytest.raises(ValueError, match=field):
+        evaluate_run(tmp_path, tmp_path / "golden.json")
+
+
+def test_matrix_evidence_without_blocks_is_unmeasured(tmp_path: Path) -> None:
+    golden = {"system_id": "example", "document_hash": "document-a", "rules": []}
+    (tmp_path / "golden.json").write_text(json.dumps(golden), encoding="utf-8")
+    (tmp_path / "matrix.json").write_text(json.dumps(golden | {"claims": []}), encoding="utf-8")
+
+    result = evaluate_run(tmp_path, tmp_path / "golden.json")
+
+    assert result["summary"]["rules_with_verified_matrix_evidence"] is None
+    assert result["summary"]["matrix_claims_with_unverifiable_evidence"] is None

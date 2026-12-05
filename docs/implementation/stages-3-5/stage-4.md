@@ -1,26 +1,38 @@
-# Stage 4 — Semantic review and bounded repair
+# مرحله‌ی ۴: بازبینی معنایی و ترمیم محدود
 
-Implement s04_semantic_judge behind the existing model provider port. Inputs are analysis_intake.json and the exact frozen artifacts it references. Validate identity and digests at load. Only Business Analysis document evidence is authoritative for document semantics.
+مرحله‌ی `s04_semantic_judge` معنای مدل مرحله‌ی ۲ را با متن اصلی می‌سنجد و نتیجه‌ی ساختاری مرحله‌ی ۳ را به‌عنوان سرنخ مصرف می‌کند. فایل `analysis_intake.json` باید به همان `run_id`، `document_hash` و digestهای `blocks.json` و `model.json` اشاره کند. فقط متن سند و بندهای یخ‌زده‌ی مرحله‌ی ۱ شاهد معنایی هستند؛ نام‌ها، کارت‌ها و خروجی مدل صرفاً نامزد بازبینی‌اند.
 
-## Review workflow
+## ترتیب بازبینی
 
-1. Schedule every source block for a primary coverage decision, including normative headings, table headers, or other structural material where applicable. Use bounded windows with explicit target spans and context spans. Preserve table headers, lead-in text, list parents and neighbors across windows. Split an oversized block into coverage-tracked spans without gaps. Context-only classification must be explicit. A window that failed, was truncated, or received no valid answer remains pending. Record what was actually sent and reviewed.
-2. Run an independent source-first review. The model sees cleaned stage 1 text and its structure before it sees stage 2 candidates. Ask for separable claims, definitions, exceptions, references and relevance dispositions with cited spans. A successfully reviewed block can contain several claims. A phase with no usable answer is not proof of absence.
-3. Reconcile stage 2 and independent candidates after the source-first pass. Build a deterministic whole-document index by symbol, scope, role use, resource, action, state and reference. Model review compares the cross-section inventory in bounded groups and can request evidence by IDs. Retrieve original blocks for each material decision, including distant definitions or exceptions. Review the compact whole-document view directly where it fits. On long documents, compare section inventories and use explicit references plus targeted cross-section lookups. A retrieval miss cannot exclude a block from primary coverage or settle an ambiguity. Mark missing cross-section evidence explicitly.
-4. Assess every retained claim and its material fields against the union of relevant source blocks. Distinguish rule text from examples, description, inferred interpretation and ambiguity. Preserve conflicting source claims as separate assertions with a typed relationship. Deduplicate only semantically equivalent claims and retain all source links and original candidate dispositions.
+1. همه‌ی بندهای سند، از جمله عنوان‌ها و سرعنوان‌های جدول، پوشش اولیه می‌گیرند. پنجره‌ها حد و مرز روشن برای متن هدف و زمینه دارند؛ عنوان جدول، متن معرفی فهرست و رابطه‌ی بندها حفظ می‌شود. پنجره‌ی نامعتبر، ناقص یا بی‌پاسخ همچنان باز می‌ماند.
+2. بازبین منبع ادعاها، تعریف‌ها، استثناها، وضعیت‌ها و ارجاع‌ها را استخراج می‌کند. برای هر ادعا متن و شاهد جدا نگه داشته می‌شود. پاسخ نامعتبر یا غایب نبود قاعده را ثابت نمی‌کند.
+3. نامزدهای مرحله‌ی ۲ با ادعاهای مستقل و موجودی سراسریِ نقش‌ها، موجودیت‌ها، فیلدها، عملیات، وضعیت‌ها و ارجاع‌ها تطبیق داده می‌شوند. بازیابی زمینه‌ی ناموفق، پوشش اولیه را حذف نمی‌کند و ابهام را حل‌شده نشان نمی‌دهد.
+4. هر ادعا با بندهای مرتبط سنجیده می‌شود. قاعده، مثال، توضیح، تفسیر و ابهام از هم جدا می‌مانند. ادعاهای متعارض جدا ثبت می‌شوند؛ ادغام فقط برای موارد هم‌معنا مجاز است و پیوند به همه‌ی شواهد حفظ می‌شود.
 
-## Model contract and loop
+## وضعیت معنا و قواعد
 
-Represent roles, entities, fields, business operations, states, scoped role groups and person-to-record relationships independently. Track per-occurrence membership and applicability. Support quantifiers or an explicit unresolved quantifier. Keep conditions, effects, exceptions, field scope, numeric boundaries and units, workflow states, and explicit principles. Preserve an unrepresentable condition as a referenced residual with an impact scope. Never invent types or facts merely to fit a rule into the existing stage 2 card schema.
+مدل معنایی برای هر ادعا شناسه، نسخه، شاهد، خاستگاه نامزد، وضعیت بازبینی، شواهد فیلدهای مهم و گزینه‌های حل‌نشده نگه می‌دارد. وضعیت‌های معنایی عبارت‌اند از `supported`، `provisional`، `unsupported` و `unreviewed`. وضعیت معنا از قابلیت تبدیل قاعده به قالب ساخت‌یافته جداست. ابهام، دامنه‌ی اثر و تفسیرهای رقیب باید صریح بمانند؛ برای جا دادن قاعده در قالب کارت مرحله‌ی ۲ نوع یا واقعیت تازه ساخته نمی‌شود.
 
-Track an opaque claim ID, a content revision, evidence references, candidate ancestry, review status, material field evidence, and unresolved alternatives. Evidence references designate evidence versus context. Keep separate status for semantic support and encoding ability. Use supported, provisional, unsupported and unreviewed as semantic states. Record the best evidenced provisional interpretation, its alternatives, and dissent. All dependent uses remain provisional where that uncertainty could change meaning.
+نقش‌ها، موجودیت‌ها، فیلدها و نسبت فرد با پرونده جدا مدل می‌شوند. شرط، اثر، استثنا، دامنه‌ی فیلد، مرز عددی و واحد، وضعیت گردش کار و اصل صریح حفظ می‌شوند. شرطی که در قالب موجود نمایش‌پذیر نیست به‌صورت باقیمانده‌ی مستندشده با دامنه‌ی اثر نگه داشته می‌شود.
 
-After initial review, run zero to two repair rounds. A round comprises review issues, Model A repair proposals or evidenced disagreement, deterministic validation, and Model B re-review of changes and affected dependents. Stop early when there is no actionable issue or no progress. Require a typed issue and patch format, with target IDs, snapshot and expected revisions, evidence references, a reason and dependent scope. Support add, replace, merge, split, and reference changes. Apply groups atomically against a staged copy. Reject stale, cyclic, missing or broken references and keep the last valid snapshot. On rejection or dispute preserve both sides, the reason and any unresolved scope. Keep previous versions and one-to-many or many-to-one lineage. Re-review is mandatory before a changed claim can be published as supported. A retry of a transport or schema error is distinct from a repair round, and both are bounded.
+## ترمیم و بودجه
 
-Keep prompts separate from untrusted document and model data. Resolve source only through the input artifact. No target access or model tools are needed. Inject the reviewer separately from the extractor through bootstrap. Use distinct roles for proposing and reviewing, with separate model provenance and no silent same-model fallback labeled independent. Use call, input/output, elapsed time and retry budgets, and check cancellation between calls and groups. An interruption must preserve audit evidence and must not publish a completed review. Known partial review may produce a valid model snapshot with explicit incompleteness after a recoverable provider failure.
+پس از بازبینی اولیه، حداکثر دو دور ترمیم انجام می‌شود. هر دور شامل پیشنهاد اصلاح، اعتبارسنجی قطعی، و بازبینی مستقل ادعاهای تغییرکرده و وابسته است. patch باید شناسه‌ی هدف، snapshot و نسخه‌ی مورد انتظار، شاهد، دلیل و دامنه‌ی وابستگی داشته باشد. گروه تغییرها یک‌جا اعمال می‌شود؛ patch کهنه، چرخه‌ای یا دارای ارجاع شکسته رد می‌شود و آخرین snapshot معتبر حفظ می‌ماند. تغییر فقط پس از بازبینی دوباره می‌تواند `supported` شود.
 
-## Outputs and acceptance
+| کار | سقف درخواست | سقف دسته و ورودی | مهلت |
+|---|---:|---|---:|
+| بازبینی منبع | ۱۶ | ۶۴ پنجره و ۹۶٬۰۰۰ بایت | ۶۰۰ ثانیه |
+| تطبیق نامزدها | ۷۵ | ۴۸ نامزد و ۱۶۰٬۰۰۰ بایت | ۱۲۰۰ ثانیه |
+| ساخت پیش‌نویس قاعده | ۳۶ | ۲۴ قاعده و ۴۸٬۰۰۰ بایت | — |
+| بازبینی کلان | ۶۰ | دسته‌بندی از ۱۲ ادعا و ۵۱۲٬۰۰۰ بایت | ۱۸۰۰ ثانیه |
+| پیشنهاد و بازبینی ترمیم | حداکثر ۴ | ۴۸٬۰۰۰ بایت برای هر ورودی | ۳۰۰ ثانیه برای کل دورها |
 
-Write semantic_model.json with the final snapshot, claim revisions, symbol and operation inventories, conflict relations, per-block dispositions, provisional records, and scoped missing facts. Write semantic_review.json with review items, evidence, candidate-to-claim conservation, repair history and model metadata. Write a readable semantic_report.md that separates execution, source coverage, semantic confidence and remaining work. Avoid raw prompts and unnecessary source duplication.
+شکستن دسته فقط وقتی انجام می‌شود که برای همه‌ی درخواست‌های لازم بودجه باقی بماند. تلاش دوباره‌ی شبکه یا اعتبارسنجی پاسخ از دور ترمیم جداست. لغو میان درخواست‌ها و دسته‌ها بررسی می‌شود؛ شکست بازیابی‌پذیر می‌تواند snapshot ناقص اما صادقانه تولید کند.
 
-On offline fixtures demonstrate a missed second claim in one block, a missed exception across sections, incomplete windows, table and list context, a scoped use of branch staff versus staff, a relationship to the person who submitted a particular case, conflicting explicit claims, accepted and rejected patches, split/merge lineage, exactly two repairs and final re-review, and a valid partial result whose uncertainties remain visible.
+## جداسازی و خروجی
+
+پرامپت از متن سند و پاسخ مدل جدا می‌ماند. مرحله ابزار یا دسترسی به هدف ندارد و خودش trace نمی‌نویسد؛ `PipelineRunner` چرخه‌ی عمر را ثبت می‌کند. بازبین و پیشنهاددهنده جدا تزریق می‌شوند؛ استفاده از یک مدل واحد نباید به‌عنوان تأیید مستقل معرفی شود.
+
+مرحله `semantic_model.json` را با snapshot، نسخه‌ی ادعاها، موجودی نمادها و عملیات، تعارض‌ها، وضعیت هر بند و موارد باز می‌نویسد. فایل `semantic_review.json` ممیزی شاهدها، پیوند نامزدها، تاریخچه‌ی ترمیم، فراداده‌ی مدل و شمار فراخوانی‌ها را نگه می‌دارد. گزارش فارسی مرحله، پوشش منبع، اطمینان معنایی و کار باقی‌مانده را جدا می‌کند؛ متن کامل پرامپت و تکرار غیرضروری سند منتشر نمی‌شود.
+
+آزمون‌های آفلاین باید ادعای دوم در یک بند، استثنای دور از قاعده، پنجره‌ی ناقص، زمینه‌ی جدول و فهرست، دامنه‌ی نقش، رابطه‌ی مالکیت پرونده، تعارض صریح، patch پذیرفته و ردشده، lineage ادغام/تقسیم، دو دور ترمیم و نتیجه‌ی ناقصِ شفاف را پوشش دهند.

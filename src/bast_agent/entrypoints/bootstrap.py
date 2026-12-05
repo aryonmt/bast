@@ -137,7 +137,7 @@ def _gemini_pool(settings: Settings) -> LlmProvider:
         _gemini_provider(settings, key, key_label=label) for key, label in keys.items()
     ]
     # KeyPool enforces each key's rate limit; retain backoff without serialising distinct keys.
-    return ThrottledProvider(KeyPool(providers), min_interval_seconds=2.5)
+    return ThrottledProvider(KeyPool(providers), min_interval_seconds=6)
 
 
 def _gemini_keys(settings: Settings) -> dict[str, str]:

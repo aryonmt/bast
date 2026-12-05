@@ -2,26 +2,49 @@
 
 import re
 from collections import defaultdict
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 
 from pydantic import ValidationError
 
 from bast_agent.domain.analysis_intake import AnalysisIntake
 from bast_agent.domain.blocks import Block
 from bast_agent.domain.document_review import EvidenceSpan, SourceClaim, WindowAudit
-from bast_agent.domain.policy import PolicyClaim
+from bast_agent.domain.policy import PolicyClaim, PolicyScope
 from bast_agent.domain.semantic_model import (
     CandidateDisposition,
     SemanticClaim,
     SemanticSnapshot,
     SourceSnapshot,
 )
+from bast_agent.domain.symbol_inventory import SymbolOccurrence
 from bast_agent.kernel.hashing import dump_artifact_json, sha256_hex
+from bast_agent.modules.doc_analysis.policy_canonical import (
+    build_canonical_vocabulary,
+    canonical_action,
+)
 
 _DECLARED_RULE = re.compile(
-    r"^\s*\*{0,2}(?:قاعده(?:ٔ|‌ی)?|Rule)\s+\*{0,2}"
-    r"[A-Z][A-Z0-9]*(?:-[A-Z0-9]+)+\*{0,2}(?=\s|[:\uff1a])"
+    r"^\s*\*{0,2}(?:(?:قاعده(?:ٔ|‌ی)?|Rule)\s+\*{0,2})?"
+    r"[A-Z][A-Z0-9]*(?:-[A-Z0-9]+)*-[0-9]+\.?\*{0,2}(?=\s|[:\uff1a])"
 )
+_VERBAL_NOUNS = {
+    "انتشار": "publish",
+    "منتشر": "publish",
+    "رد": "reject",
+    "تأیید": "approve",
+    "تایید": "approve",
+    "ارسال": "submit",
+    "صدور": "issue",
+    "تغییر": "update",
+    "ویرایش": "update",
+    "حذف": "delete",
+    "لغو": "cancel",
+    "مشاهده": "read",
+    "بارگیری": "download",
+    "بارگذاری": "upload",
+}
+_VERB = rf"(?:{'|'.join(_VERBAL_NOUNS)})"
+_COORDINATED = re.compile(rf"(?<!\w){_VERB}(?:(?:\s+(?:و|یا)\s+|\s*،\s*){_VERB})+(?!\w)")
 
 
 def rule_body(text: str) -> str:
@@ -47,6 +70,23 @@ def _policy(item: SourceClaim, claim_id: str) -> PolicyClaim | None:
         )
     except ValidationError:
         return None
+
+
+_CROSS_REF_ONLY = re.compile(r"\(سند\s+[\u06f0-\u06f90-9]+\)")
+_NORMATIVE_MODAL = re.compile(r"(?:فقط|تنها|نباید|ممنوع|مجاز|نمی[\u200c ]*(?:تواند|شود|دهد))")
+
+
+def _is_context(item: SourceClaim, policy: PolicyClaim | None) -> bool:
+    cross_ref = bool(_CROSS_REF_ONLY.search(item.text) and not _NORMATIVE_MODAL.search(item.text))
+    return (
+        item.kind == "reference"
+        and item.semantic_status == "supported"
+        and item.relevance == "unknown"
+    ) or (
+        item.relevance == "permission"
+        and policy is None
+        and (item.text.rstrip().endswith((":", "\uff1a")) or cross_ref)
+    )
 
 
 def _unreviewed_declarations(
@@ -88,8 +128,111 @@ def _unreviewed_declarations(
     return uncovered
 
 
+def _action_gaps(
+    claims: Sequence[SemanticClaim], blocks: Sequence[Block], eligible_ids: Sequence[str]
+) -> list[SemanticClaim]:
+    index = {block.id: block.text for block in blocks}
+    eligible = set(eligible_ids)
+    texts: dict[tuple[str, int, int], str] = {}
+    seen: dict[tuple[str, int, int], dict[PolicyScope, SemanticClaim]] = defaultdict(dict)
+    operations: dict[tuple[str, int, int], tuple[str, ...]] = {}
+    for claim in claims:
+        scope = claim.policy.scope if claim.policy else claim.affected_scope
+        if scope is None or claim.claim_id not in eligible:
+            continue
+        normalized = canonical_action(scope.action)
+        parts = scope.action.split("_or_")
+        joined_actions = {canonical_action(part) for part in parts} if len(parts) > 1 else set()
+        for ref in claim.evidence:
+            excerpt = index.get(ref.block_id, "")[ref.start : ref.end]
+            for match in _COORDINATED.finditer(excerpt):
+                actions = tuple(
+                    dict.fromkeys(_VERBAL_NOUNS[v] for v in re.findall(_VERB, match[0]))
+                )
+                if normalized in actions or joined_actions == set(actions):
+                    key = ref.block_id, ref.start + match.start(), ref.start + match.end()
+                    operations[key] = actions
+                    texts[key] = excerpt
+                    seen[key][
+                        PolicyScope(
+                            resource_id=scope.resource_id, action=normalized or scope.action
+                        )
+                    ] = claim
+    missing = []
+    for key, policies in seen.items():
+        if len({scope.resource_id for scope in policies}) != 1:
+            continue
+        anchor, basis = next(iter(policies.items()))
+        seen_actions = {scope.action for scope in policies}
+        for action in operations[key]:
+            if action not in seen_actions:
+                scope = anchor.model_copy(update={"action": action})
+                digest = sha256_hex(dump_artifact_json([basis.claim_id, key, action]))
+                missing.append(
+                    SemanticClaim(
+                        claim_id=f"C-{digest[:24]}",
+                        revision=1,
+                        text=texts[key],
+                        kind=basis.kind,
+                        evidence=basis.evidence,
+                        semantic_status="provisional",
+                        relevance="permission",
+                        affected_scope=scope,
+                    )
+                )
+    return missing
+
+
+def _coordinated_object(
+    claim: SemanticClaim, blocks: Mapping[str, str], entity_aliases: Mapping[str, str]
+) -> PolicyScope | None:
+    if len(claim.evidence) != 1:
+        return None
+    ref = claim.evidence[0]
+    block = blocks.get(ref.block_id, "")
+    clause = rule_body(block[ref.start : ref.end])
+    groups = list(_COORDINATED.finditer(clause))
+    if len(groups) != 1 or clause.rstrip(".") != rule_body(claim.text).rstrip("."):
+        return None
+    pair = groups[0]
+    before = " " + " ".join(clause[: pair.start()].replace("\u200c", " ").split())
+    entities = {
+        identifier
+        for alias, identifier in entity_aliases.items()
+        if before.endswith(f" {alias} را")
+    }
+    if len(entities) != 1:
+        return None
+    return PolicyScope(
+        resource_id=next(iter(entities)), action=_VERBAL_NOUNS[re.findall(_VERB, pair[0])[0]]
+    )
+
+
+def _with_action_hints(
+    claims: list[SemanticClaim],
+    blocks: Sequence[Block],
+    symbols: Sequence[SymbolOccurrence],
+    eligible_ids: Sequence[str],
+) -> list[SemanticClaim]:
+    if not symbols or not eligible_ids:
+        return claims
+    sources = {block.id: block.text for block in blocks}
+    aliases = build_canonical_vocabulary(symbols).entity_aliases
+    eligible = set(eligible_ids)
+    return [
+        claim.model_copy(update={"affected_scope": hint})
+        if claim.claim_id in eligible and (hint := _coordinated_object(claim, sources, aliases))
+        else claim
+        for claim in claims
+    ]
+
+
 def build_source_snapshot(
-    intake: AnalysisIntake, audit: Sequence[WindowAudit], *, blocks: Sequence[Block] = ()
+    intake: AnalysisIntake,
+    audit: Sequence[WindowAudit],
+    *,
+    blocks: Sequence[Block] = (),
+    symbols: Sequence[SymbolOccurrence] = (),
 ) -> SourceSnapshot:
     """Conserve source claims and type evidenced permission rules from the same review."""
     claims = []
@@ -109,8 +252,8 @@ def build_source_snapshot(
             policy = _policy(item, claim_id)
             if item.policy_draft is not None and policy is None:
                 status, encoding = "provisional", "unresolved"
-            if item.kind == "reference" and status == "supported" and relevance == "unknown":
-                relevance = "other"
+            if _is_context(item, policy):
+                relevance, status = "other", "supported"
             # Source discovery and policy drafting share one model call. A separate
             # review must confirm scope and conditions before a permission is definitive.
             if relevance == "permission" and status == "supported":
@@ -140,6 +283,10 @@ def build_source_snapshot(
                     policy=policy,
                 )
             )
+    claims = _with_action_hints(claims, blocks, symbols, encodable_policy_ids)
+    gaps = _action_gaps(claims, blocks, (*reviewable_policy_ids, *encodable_policy_ids))
+    claims.extend(gaps)
+    encodable_policy_ids.extend(claim.claim_id for claim in gaps)
     claims.extend(_unreviewed_declarations(intake.run_id, blocks, claims))
     digest = sha256_hex(dump_artifact_json([claim.model_dump(mode="json") for claim in claims]))
     snapshot = SemanticSnapshot(snapshot_id=f"S-{digest}", claims=tuple(claims))

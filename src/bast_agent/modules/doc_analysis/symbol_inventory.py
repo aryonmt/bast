@@ -48,6 +48,33 @@ def build_symbol_inventory(
     return tuple(symbols)
 
 
+def field_entities(model: Mapping[str, Any]) -> dict[str, str]:
+    """Return field ownership links from the frozen business model."""
+    return {
+        str(field["local_id"]): str(field["entity_ref"])
+        for field in model.get("business_fields", ())
+        if isinstance(field, dict) and field.get("local_id") and field.get("entity_ref")
+    }
+
+
+def symbol_legend(
+    symbols: Sequence[SymbolOccurrence], field_owners: Mapping[str, str] | None = None
+) -> dict[str, list[dict[str, object]]]:
+    """Expose identifiers and display names without supplying policy candidates."""
+    grouped: dict[str, list[dict[str, object]]] = {}
+    for symbol in symbols:
+        identifier = symbol.local_id or symbol.candidate_id
+        entry: dict[str, object] = {
+            "id": identifier,
+            "name": symbol.name,
+            "aliases": list(symbol.aliases),
+        }
+        if symbol.kind == "business_fields" and field_owners and identifier in field_owners:
+            entry["entity_ref"] = field_owners[identifier]
+        grouped.setdefault(symbol.kind, []).append(entry)
+    return grouped
+
+
 def _strings(value: object) -> set[str]:
     if isinstance(value, str):
         return {value}

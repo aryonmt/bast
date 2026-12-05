@@ -1,5 +1,7 @@
 """Projection preserves every claim and prevents premature definitive decisions."""
 
+from typing import Literal
+
 import pytest
 
 from bast_agent.domain.business_model import BusinessField
@@ -98,6 +100,178 @@ def test_mismatched_policy_claim_identity_is_not_compiled() -> None:
     result = compile_policy(snapshot, source_complete=True)
     assert not result.claims
     assert result.dispositions[0].disposition == "unresolved"
+
+
+def test_projection_merges_equivalent_read_claims_and_preserves_citations() -> None:
+    second_span = SPAN.model_copy(update={"block_id": "b2"})
+    first = PolicyClaim(
+        claim_id="a",
+        revision=1,
+        scope=SCOPE,
+        effect="allow",
+        evidence=(SPAN,),
+        predicates=(RolesRequired(roles=("staff", "owner"), mode="any"),),
+    )
+    second = first.model_copy(
+        update={
+            "claim_id": "b",
+            "scope": SCOPE.model_copy(update={"action": "view"}),
+            "evidence": (second_span,),
+            "predicates": (RolesRequired(roles=("owner", "staff"), mode="any"),),
+        }
+    )
+    snapshot = SemanticSnapshot(
+        snapshot_id="test",
+        claims=tuple(
+            SemanticClaim(
+                claim_id=policy.claim_id,
+                revision=policy.revision,
+                text="Read permission",
+                evidence=policy.evidence,
+                relevance="permission",
+                semantic_status="supported",
+                encoding_status="structured",
+                policy=policy,
+            )
+            for policy in (second, first)
+        ),
+    )
+
+    projection = compile_policy(snapshot, source_complete=True)
+
+    [compiled] = projection.claims
+    assert compiled.scope == SCOPE
+    assert compiled.evidence == (SPAN, second_span)
+    assert {row.claim_id: row.disposition for row in projection.dispositions} == {
+        "a": "compiled",
+        "b": "compiled",
+    }
+
+
+@pytest.mark.parametrize("operation", ["خواندن یا ویرایش", "publish_or_reject"])
+def test_projection_refuses_noncanonical_action_without_a_known_family(operation: str) -> None:
+    scope = SCOPE.model_copy(update={"action": operation})
+    policy = PolicyClaim(claim_id="a", revision=1, scope=scope, effect="deny", evidence=(SPAN,))
+    snapshot = SemanticSnapshot(
+        snapshot_id="test",
+        claims=(
+            SemanticClaim(
+                claim_id="a",
+                revision=1,
+                text="Unsplit actions",
+                evidence=(SPAN,),
+                relevance="permission",
+                semantic_status="supported",
+                encoding_status="structured",
+                policy=policy,
+            ),
+        ),
+    )
+
+    projection = compile_policy(snapshot, source_complete=True)
+
+    assert not projection.claims
+    assert projection.global_incomplete
+    assert projection.uncertainties[0].scope is None
+
+
+@pytest.mark.parametrize("includes_state", [False, True])
+def test_ownership_grant_preserves_the_documented_draft_state(includes_state: bool) -> None:
+    text = "ویراستار فقط پیش‌نویس‌های خودش را تغییر یا ارسال می‌کند."
+    block = SOURCE.blocks[0].model_copy(update={"text": text})
+    cited = SPAN.model_copy(
+        update={"end": len(text), "evidence_hash": f"sha256:{sha256_hex(text)}"}
+    )
+    facts: tuple[FactEquals, ...] = (FactEquals(fact="actor_is_owner", expected=True),)
+    if includes_state:
+        facts += (FactEquals(fact="state", expected="draft"),)
+    policy = PolicyClaim(
+        claim_id="a",
+        revision=1,
+        scope=PolicyScope(resource_id="article", action="submit"),
+        effect="allow",
+        evidence=(cited,),
+        predicates=facts,
+    )
+    claim = SemanticClaim(
+        claim_id="a",
+        revision=1,
+        text=text,
+        evidence=(cited,),
+        relevance="permission",
+        semantic_status="supported",
+        encoding_status="structured",
+        policy=policy,
+    )
+    projection = compile_policy(
+        SemanticSnapshot(snapshot_id="s", claims=(claim,)),
+        source_complete=True,
+        source_blocks=(block,),
+    )
+
+    if includes_state:
+        assert projection.claims == (policy,)
+    else:
+        assert not projection.claims
+        assert projection.uncertainties[0].scope == policy.scope
+
+
+@pytest.mark.parametrize("same_role", [True, False])
+def test_role_table_summary_does_not_widen_a_confirmed_exclusive_permission(
+    same_role: bool,
+) -> None:
+    role_row = "ویراستار | ارسال نوشته‌های خودش"
+    rule = "ویراستار فقط پیش‌نویس‌های خودش را ارسال می‌کند."
+    blocks = tuple(
+        SOURCE.blocks[0].model_copy(update={"id": key, "type": kind, "text": text})
+        for key, kind, text in (("t", "table_row", role_row), ("r", "paragraph", rule))
+    )
+    claims = []
+    for block in blocks:
+        span = SPAN.model_copy(
+            update={
+                "block_id": block.id,
+                "end": len(block.text),
+                "evidence_hash": f"sha256:{sha256_hex(block.text)}",
+            }
+        )
+        facts: tuple[FactEquals, ...] = (FactEquals(fact="actor_is_owner", expected=True),)
+        if block.id == "r":
+            facts += (FactEquals(fact="state", expected="draft"),)
+        policy = PolicyClaim(
+            claim_id=block.id,
+            revision=1,
+            scope=PolicyScope(resource_id="article", action="submit"),
+            effect="allow",
+            evidence=(span,),
+            predicates=(
+                RolesRequired(
+                    roles=("editor",) if same_role or block.id == "t" else ("reviewer",),
+                    mode="any",
+                ),
+                *facts,
+            ),
+        )
+        claims.append(
+            SemanticClaim(
+                claim_id=block.id,
+                revision=1,
+                text=block.text,
+                evidence=(span,),
+                relevance="permission",
+                semantic_status="supported",
+                encoding_status="structured",
+                policy=policy,
+            )
+        )
+
+    projection = compile_policy(
+        SemanticSnapshot(snapshot_id="s", claims=tuple(claims)),
+        source_complete=True,
+        source_blocks=blocks,
+    )
+    assert [claim.claim_id for claim in projection.claims] == (["r"] if same_role else ["r", "t"])
+    assert not projection.uncertainties
 
 
 @pytest.mark.parametrize(
@@ -300,7 +474,7 @@ def test_projection_accepts_allow_only_with_possessive_multi_field_names() -> No
         "f2": BusinessField(
             local_id="f2",
             entity_ref="parcel",
-            name="شناسهٔ ملی",
+            name="شناسه ملی",
             description="",
             source_blocks=["b"],
         ),
@@ -308,7 +482,7 @@ def test_projection_accepts_allow_only_with_possessive_multi_field_names() -> No
     policy = PolicyClaim(
         claim_id="a",
         revision=1,
-        scope=PolicyScope(resource_id="parcel", action="view"),
+        scope=PolicyScope(resource_id="parcel", action="read"),
         field_ids=("f1", "f2"),
         effect="allow_only",
         evidence=evidence,
@@ -454,7 +628,12 @@ def test_projection_accepts_whole_entity_allow_only_when_entity_equals_subject_f
     assert not projection.uncertainties
 
 
-def test_projection_accepts_allow_only_when_field_name_has_possessive_suffix() -> None:
+@pytest.mark.parametrize("effect", ["allow", "allow_only"])
+@pytest.mark.parametrize("owner_condition", [True, False])
+def test_projection_preserves_exclusive_ownership_branches_and_field_names(
+    effect: Literal["allow", "allow_only"],
+    owner_condition: bool,
+) -> None:
     text = "قاعدهٔ BR-LS-07: اطلاعات تماس و شناسهٔ ملی مالک فقط برای خود مالک و بازبین مجاز است."
     block = SOURCE.blocks[0].model_copy(update={"text": text})
     evidence = (
@@ -483,7 +662,7 @@ def test_projection_accepts_allow_only_when_field_name_has_possessive_suffix() -
         revision=1,
         scope=PolicyScope(resource_id="parcel", action="read"),
         field_ids=("f1", "f2"),
-        effect="allow_only",
+        effect=effect,
         evidence=evidence,
         predicates=(
             AnyOf(
@@ -491,7 +670,7 @@ def test_projection_accepts_allow_only_when_field_name_has_possessive_suffix() -
                     PredicateGroup(
                         predicates=(
                             RolesRequired(roles=("owner",), mode="any"),
-                            FactEquals(fact="actor_is_owner", expected=True),
+                            FactEquals(fact="actor_is_owner", expected=owner_condition),
                         )
                     ),
                     PredicateGroup(predicates=(RolesRequired(roles=("reviewer",), mode="any"),)),
@@ -517,5 +696,9 @@ def test_projection_accepts_allow_only_when_field_name_has_possessive_suffix() -
     projection = compile_policy(
         snapshot, source_complete=True, source_blocks=(block,), field_inventory=fields
     )
-    assert projection.claims == (policy,)
-    assert not projection.uncertainties
+    if owner_condition:
+        assert projection.claims == (policy.model_copy(update={"effect": "allow_only"}),)
+        assert not projection.uncertainties
+    else:
+        assert not projection.claims
+        assert projection.uncertainties[0].reason == "ownership_alternative_unrepresented"

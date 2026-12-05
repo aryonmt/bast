@@ -6,6 +6,11 @@ from bast_agent.domain.semantic_model import SourceReviewAudit
 from bast_agent.modules.doc_analysis.analysis_inputs import load_analysis_inputs
 from bast_agent.modules.doc_analysis.source_review import SourceReviewer
 from bast_agent.modules.doc_analysis.source_snapshot import build_source_snapshot
+from bast_agent.modules.doc_analysis.symbol_inventory import (
+    build_symbol_inventory,
+    field_entities,
+    symbol_legend,
+)
 from bast_agent.modules.stage import RunCancelled, StageContext
 
 
@@ -14,8 +19,15 @@ def run_source_review_pass(
 ) -> SourceReviewAudit:
     """Persist source coverage, claim semantics and pending candidate reconciliation."""
     inputs = load_analysis_inputs(ctx)
-    windows = reviewer.review(inputs.blocks.blocks, cancelled=ctx.is_cancelled)
-    snapshot = build_source_snapshot(inputs.intake, windows, blocks=inputs.blocks.blocks)
+    symbols = build_symbol_inventory(inputs.intake, inputs.model, inputs.blocks.blocks)
+    windows = reviewer.review(
+        inputs.blocks.blocks,
+        symbols=symbol_legend(symbols, field_entities(inputs.model)),
+        cancelled=ctx.is_cancelled,
+    )
+    snapshot = build_source_snapshot(
+        inputs.intake, windows, blocks=inputs.blocks.blocks, symbols=symbols
+    )
     interrupted = bool(ctx.is_cancelled and ctx.is_cancelled())
     report = SourceReviewAudit(
         run_id=ctx.run_id,

@@ -8,6 +8,7 @@ from pydantic import BaseModel
 
 from bast_agent.domain.blocks import Block, DocumentBlocks
 from bast_agent.modules.doc_analysis.analysis_intake import build_intake
+from bast_agent.modules.doc_analysis.analysis_package import load_package
 from bast_agent.modules.doc_analysis.s04_semantic_judge import SemanticJudgeStage
 from bast_agent.modules.doc_analysis.s05_matrix import MatrixStage
 from bast_agent.modules.doc_analysis.source_review import SourceReviewer
@@ -24,10 +25,13 @@ RUN_ID = "20261130T100000Z-000001"
 class ContextReviewer:
     def __init__(self, disposition: Literal["context_only", "uncertain"] = "context_only") -> None:
         self.disposition = disposition
+        self.payload: dict[str, object] = {}
 
     def generate_structured[T: BaseModel](self, request: LlmRequest[T]) -> LlmResponse[T]:
         assert "candidate-marker" not in request.user_prompt
-        windows = json.loads(request.user_prompt)["windows"]
+        payload = json.loads(request.user_prompt)
+        self.payload = payload
+        windows = payload["windows"]
         parsed = request.response_schema.model_validate(
             {
                 "items": [
@@ -62,7 +66,7 @@ class DraftReviewer:
                             "disposition": "claims",
                             "claims": [
                                 {
-                                    "text": "Reviewers may approve the document.",
+                                    "text": window["review"]["target"]["text"],
                                     "kind": "rule",
                                     "evidence": [window["review"]["target"]["span"]],
                                     "semantic_status": (
@@ -73,10 +77,16 @@ class DraftReviewer:
                                     "relevance": "permission",
                                     "encoding_status": "structured",
                                     "policy_draft": None
-                                    if self.confirmation in {"fallback", "unrepresented"}
+                                    if self.confirmation
+                                    in {"fallback", "unrepresented", "unencoded"}
                                     else {
                                         "scope": {"resource_id": "document", "action": "approve"},
-                                        "effect": "allow",
+                                        "effect": (
+                                            "deny"
+                                            if self.confirmation
+                                            in {"repair_owner", "unanswered_owner"}
+                                            else "allow"
+                                        ),
                                         "predicates": [
                                             {
                                                 "kind": "roles_required",
@@ -91,6 +101,11 @@ class DraftReviewer:
                     }
                 ]
             }
+        elif (
+            request.purpose == "encode_document_policies"
+            and self.confirmation == "unanswered_owner"
+        ):
+            body = {"items": []}
         elif request.purpose == "encode_document_policies":
             [claim] = payload["claims"]
             body = {
@@ -99,14 +114,34 @@ class DraftReviewer:
                         "claim_id": claim["claim_id"],
                         "resource_id": "document",
                         "action": "approve",
-                        "effect": "allow",
-                        "roles": ["reviewer"],
+                        "effect": "deny" if self.confirmation == "repair_owner" else "allow",
+                        "roles": [] if self.confirmation == "unencoded" else ["reviewer"],
+                        "facts": (
+                            [{"kind": "fact_equals", "fact": "actor_is_creator", "expected": True}]
+                            if self.confirmation == "repair_owner"
+                            else []
+                        ),
                         "unrepresented": (
                             ["missing field"] if self.confirmation == "unrepresented" else []
                         ),
                     }
                 ]
             }
+        elif request.purpose == "reconcile_candidates":
+            body = {
+                "assessments": [
+                    {
+                        "candidate_id": item["candidate_id"],
+                        "status": "supported",
+                        "reason": "The cited document identifies this resource.",
+                        "evidence": [payload["sources"][0]["span"]],
+                    }
+                    for item in payload["candidates"]
+                ]
+            }
+        elif not payload.get("policy_claims"):
+            assert request.purpose == "review_global_inventory"
+            body = {"issues": []}
         else:
             assert request.purpose == "review_global_inventory"
             [claim] = payload["policy_claims"]
@@ -136,9 +171,13 @@ class DraftReviewer:
         )
 
 
-def _frozen_inputs(*, with_candidate: bool) -> StageContext:
+def _frozen_inputs(
+    *,
+    with_candidate: bool,
+    with_entity: bool = False,
+    text: str = "Reviewers may approve the document.",
+) -> StageContext:
     store = InMemoryRunStore()
-    text = "Reviewers may approve the document."
     blocks = DocumentBlocks(
         run_id=RUN_ID,
         document_hash="h",
@@ -164,6 +203,10 @@ def _frozen_inputs(*, with_candidate: bool) -> StageContext:
         "document_hash": "h",
         "cards": [{"local_id": "candidate-marker"}] if with_candidate else [],
     }
+    if with_entity:
+        model["entities"] = [
+            {"local_id": "document", "name": "Document", "source_blocks": ["b"]},
+        ]
     store.write_json(RUN_ID, "blocks.json", blocks.model_dump(mode="json"))
     store.write_json(RUN_ID, "model.json", model)
     intake = build_intake(
@@ -174,11 +217,15 @@ def _frozen_inputs(*, with_candidate: bool) -> StageContext:
 
 
 def test_source_first_pass_persists_unreviewed_candidate_inventory() -> None:
-    ctx = _frozen_inputs(with_candidate=True)
+    ctx = _frozen_inputs(with_candidate=True, with_entity=True)
+    provider = ContextReviewer()
     result = run_source_review_pass(
-        ctx, SourceReviewer(ContextReviewer(), FakeClock()), redact=lambda value: value
+        ctx, SourceReviewer(provider, FakeClock()), redact=lambda value: value
     )
     artifact = json.loads(ctx.store.read_text(RUN_ID, "source_review.json"))
+    assert provider.payload["symbols"] == {
+        "entities": [{"id": "document", "name": "Document", "aliases": []}]
+    }
     assert result.coverage_complete
     assert artifact["windows"][0]["model"] == "gemini-fake"
     assert artifact["prompt_hash"].startswith("sha256:")
@@ -203,6 +250,183 @@ def test_empty_answer_does_not_hide_semantic_uncertainty(
     assert matrix["global_incomplete"] is (disposition == "uncertain")
     if disposition == "uncertain":
         assert review["unresolved"] == ["source_window:b:0:uncertain"]
+
+
+def test_localized_semantic_gap_preserves_unrelated_matrix_family() -> None:
+    ctx = _frozen_inputs(with_candidate=False)
+    provider = DraftReviewer("explicit")
+    SemanticJudgeStage(provider, provider, FakeClock(), lambda value: value).run(None, ctx)
+    model = json.loads(ctx.store.read_text(RUN_ID, "semantic_model.json"))
+    review = json.loads(ctx.store.read_text(RUN_ID, "semantic_review.json"))
+    [confirmed] = model["snapshot"]["claims"]
+    missing = {
+        **confirmed,
+        "claim_id": "unresolved-update",
+        "semantic_status": "provisional",
+        "policy": {
+            **confirmed["policy"],
+            "claim_id": "unresolved-update",
+            "scope": {**confirmed["policy"]["scope"], "action": "update"},
+        },
+    }
+    model["snapshot"]["claims"].append(missing)
+    model["semantic_complete"] = False
+    review["semantic_complete"] = False
+    review["unresolved"] = ["claim:unresolved-update:provisional:structured"]
+    ctx.store.write_json(RUN_ID, "semantic_model.json", model)
+    ctx.store.write_json(RUN_ID, "semantic_review.json", review)
+
+    MatrixStage(lambda value: value).run(None, ctx)
+
+    matrix = json.loads(ctx.store.read_text(RUN_ID, "matrix.json"))
+    manifest = json.loads(ctx.store.read_text(RUN_ID, "analysis_manifest.json"))
+    by_action = {family["action"]: family for family in matrix["family_readiness"]}
+    assert by_action[confirmed["policy"]["scope"]["action"]]["definitive_ready"]
+    assert not by_action["update"]["definitive_ready"]
+    assert not matrix["global_incomplete"]
+    assert not manifest["complete"]
+
+
+def test_partial_package_delivers_rules_with_resolvable_evidence() -> None:
+    ctx = _frozen_inputs(with_candidate=False)
+    provider = DraftReviewer("omitted")
+    SemanticJudgeStage(provider, provider, FakeClock(), lambda value: value).run(None, ctx)
+    model = json.loads(ctx.store.read_text(RUN_ID, "semantic_model.json"))
+    review = json.loads(ctx.store.read_text(RUN_ID, "semantic_review.json"))
+    [original] = model["snapshot"]["claims"]
+    model["snapshot"]["claims"].append(
+        {
+            **original,
+            "claim_id": "unresolvable",
+            "policy": None,
+            "evidence": [{**original["evidence"][0], "evidence_hash": "wrong"}],
+        }
+    )
+    review["unresolved"].append("source_window:b:0:uncertain")
+    ctx.store.write_json(RUN_ID, "semantic_model.json", model)
+    ctx.store.write_json(RUN_ID, "semantic_review.json", review)
+
+    MatrixStage(lambda value: value).run(None, ctx)
+    package = load_package(ctx)
+    matrix = package.artifacts["matrix.json"]
+    assert not package.manifest.complete
+    assert matrix["global_incomplete"]
+    assert not matrix["claims"]
+    [candidate] = matrix["rule_candidates"]
+    assert candidate["claim_id"] == original["claim_id"]
+    assert candidate["semantic_status"] == "provisional"
+    assert candidate["projection_status"] == "unresolved"
+    assert candidate["evidence"] == original["evidence"]
+    assert candidate["policy"]["scope"]["action"] == "approve"
+
+
+@pytest.mark.parametrize(
+    ("text", "reason"),
+    [
+        ("مشترک وضعیت عمومی پروندهٔ خودش را می‌بیند.", "public_status_scope_unrepresented"),
+        (
+            "مالک همان ساختمان می‌تواند گزارش را مشاهده کند.",
+            "ownership_or_branch_scope_unrepresented",
+        ),
+        (
+            "فهرست سفارش‌ها فقط سفارش‌های واحدهای همان مالک را نشان می‌دهد.",
+            "ownership_or_branch_scope_unrepresented",
+        ),
+        (
+            "فقط مالک ساختمان درخواست را تأیید می‌کند.",
+            "ownership_or_branch_scope_unrepresented",
+        ),
+    ],
+)
+def test_review_candidate_preserves_a_rule_without_an_overbroad_grant(
+    text: str,
+    reason: str,
+) -> None:
+    ctx = _frozen_inputs(with_candidate=False, text=text)
+    provider = DraftReviewer("explicit")
+    SemanticJudgeStage(provider, provider, FakeClock(), lambda value: value).run(None, ctx)
+    model = json.loads(ctx.store.read_text(RUN_ID, "semantic_model.json"))
+    [original] = model["snapshot"]["claims"]
+    original["policy"]["scope"]["action"] = "read"
+    if reason == "public_status_scope_unrepresented":
+        original["policy"]["predicates"].append(
+            {"kind": "fact_equals", "fact": "actor_is_owner", "expected": True}
+        )
+    ctx.store.write_json(RUN_ID, "semantic_model.json", model)
+
+    MatrixStage(lambda value: value).run(None, ctx)
+    matrix = load_package(ctx).artifacts["matrix.json"]
+    assert not matrix["claims"]
+    [candidate] = matrix["rule_candidates"]
+    assert candidate["policy"] is None
+    assert candidate["evidence"] == original["evidence"]
+    assert candidate["review_reason"] == reason
+
+
+def test_public_listing_candidate_matches_the_scoped_matrix_rule() -> None:
+    text = "گزارش با وضعیت `archived` در فهرست عمومی نمایش داده نمی‌شود."
+    ctx = _frozen_inputs(with_candidate=False, text=text)
+    provider = DraftReviewer("explicit")
+    SemanticJudgeStage(provider, provider, FakeClock(), lambda value: value).run(None, ctx)
+    model = json.loads(ctx.store.read_text(RUN_ID, "semantic_model.json"))
+    [original] = model["snapshot"]["claims"]
+    original["policy"]["scope"]["action"] = "read"
+    original["policy"]["effect"] = "deny"
+    original["policy"]["closed_roles"] = None
+    original["policy"]["predicates"] = [
+        {"kind": "fact_equals", "fact": "state", "expected": "archived"}
+    ]
+    ctx.store.write_json(RUN_ID, "semantic_model.json", model)
+
+    MatrixStage(lambda value: value).run(None, ctx)
+    matrix = load_package(ctx).artifacts["matrix.json"]
+
+    [claim] = matrix["claims"]
+    [candidate] = matrix["rule_candidates"]
+    assert claim["scope"]["action"] == "list"
+    assert candidate["policy"] == claim
+    assert candidate["evidence"] == original["evidence"]
+
+
+def test_ownership_condition_is_reencoded_before_global_confirmation() -> None:
+    ctx = _frozen_inputs(with_candidate=False, text="بازبین سند خودش را تأیید نمی‌کند.")
+    provider = DraftReviewer("repair_owner")
+    SemanticJudgeStage(provider, provider, FakeClock(), lambda value: value).run(None, ctx)
+    MatrixStage(lambda value: value).run(None, ctx)
+    matrix = json.loads(ctx.store.read_text(RUN_ID, "matrix.json"))
+
+    [claim] = matrix["claims"]
+    assert claim["effect"] == "deny"
+    assert any(p.get("fact") == "actor_is_creator" and p["expected"] for p in claim["predicates"])
+
+
+@pytest.mark.parametrize("reason", ["unrepresented", "unencoded"])
+def test_unencoded_condition_retains_its_canonical_family(reason: str) -> None:
+    ctx = _frozen_inputs(with_candidate=False, with_entity=True)
+    provider = DraftReviewer(reason)
+    SemanticJudgeStage(provider, provider, FakeClock(), lambda value: value).run(None, ctx)
+    MatrixStage(lambda value: value).run(None, ctx)
+
+    matrix = json.loads(ctx.store.read_text(RUN_ID, "matrix.json"))
+    assert not matrix["claims"]
+    assert not matrix["global_incomplete"]
+    [gap] = matrix["uncertainties"]
+    assert gap["scope"] == {"resource_id": "document", "action": "approve", "field_id": None}
+
+
+def test_missing_replacement_does_not_erase_a_known_operation() -> None:
+    ctx = _frozen_inputs(
+        with_candidate=False, with_entity=True, text="بازبین سند خودش را تأیید نمی‌کند."
+    )
+    provider = DraftReviewer("unanswered_owner")
+    SemanticJudgeStage(provider, provider, FakeClock(), lambda value: value).run(None, ctx)
+    MatrixStage(lambda value: value).run(None, ctx)
+
+    matrix = json.loads(ctx.store.read_text(RUN_ID, "matrix.json"))
+    assert not matrix["claims"]
+    assert not matrix["global_incomplete"]
+    [gap] = matrix["uncertainties"]
+    assert gap["scope"] == {"resource_id": "document", "action": "approve", "field_id": None}
 
 
 @pytest.mark.parametrize(
@@ -235,7 +459,9 @@ def test_source_only_policy_needs_an_explicit_matching_global_confirmation(
     matrix = json.loads(ctx.store.read_text(RUN_ID, "matrix.json"))
     confirmed = confirmation in {"explicit", "fallback"}
     assert len(matrix["claims"]) == int(confirmed)
-    assert matrix["global_incomplete"] is (not confirmed)
+    if not confirmed:
+        assert not any(row["definitive_ready"] for row in matrix["family_readiness"])
+    assert matrix["global_incomplete"] is (confirmation == "unrepresented")
     if confirmed:
         assert matrix["claims"][0]["predicates"][0]["roles"] == ["reviewer"]
         report = json.loads(ctx.store.read_text(RUN_ID, "semantic_review.json"))

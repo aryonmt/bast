@@ -1,5 +1,6 @@
 """Record each stage 4 model request in the existing live console artifact."""
 
+from collections import Counter
 from dataclasses import replace
 from functools import partial
 from threading import Lock
@@ -24,12 +25,19 @@ class ProgressProvider:
         self.provider = provider
         self.progress = progress
         self.counter = 0
+        self._purposes: Counter[str] = Counter()
         self._counter_lock = Lock()
+
+    def calls_for(self, purpose: str) -> int:
+        """Return the number of logical provider requests for the given purpose."""
+        with self._counter_lock:
+            return self._purposes[purpose]
 
     def generate_structured[T: BaseModel](self, request: LlmRequest[T]) -> LlmResponse[T]:
         """Record an attempt and its outcome without storing document prompts."""
         with self._counter_lock:
             self.counter += 1
+            self._purposes[request.purpose] += 1
         index, call_ref = self.progress.start_review(request.purpose)
         try:
             response = self.provider.generate_structured(

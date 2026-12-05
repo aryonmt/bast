@@ -9,16 +9,22 @@ from bast_agent.kernel.hashing import sha256_hex
 from bast_agent.modules.doc_analysis.analysis_inputs import load_analysis_inputs
 from bast_agent.modules.doc_analysis.candidate_reconciliation import CandidateReviewer
 from bast_agent.modules.doc_analysis.global_review import GlobalReviewer
-from bast_agent.modules.doc_analysis.ownership_drafting import encode_explicit_ownership
+from bast_agent.modules.doc_analysis.ownership_drafting import (
+    encode_explicit_ownership,
+    encode_explicit_public_fields,
+)
+from bast_agent.modules.doc_analysis.policy_canonical import noncanonical_reviewable_ids
 from bast_agent.modules.doc_analysis.policy_drafting import (
     apply_policy_drafts,
     encode_policy_drafts,
 )
+from bast_agent.modules.doc_analysis.policy_projection import compile_policy, field_inventory
 from bast_agent.modules.doc_analysis.source_review import SourceReviewer
 from bast_agent.modules.doc_analysis.source_review_pass import run_source_review_pass
 from bast_agent.modules.doc_analysis.symbol_inventory import (
     build_operation_inventory,
     build_symbol_inventory,
+    field_entities,
     related_sources,
 )
 from bast_agent.modules.stage import RunCancelled, StageContext
@@ -53,56 +59,83 @@ def run_preliminary_review(
         override_bytes=inputs.override_bytes,
         related_sources=links,
     )
-    reviewable = (
+    raw_reviewable = (
         set(source.reviewable_policy_ids) if not inputs.intake.override_directives else set()
     )
+    fields = field_inventory(inputs.model.get("business_fields"))
+    reencode_ids: frozenset[str] = frozenset()
+    if policy_provider is not None and raw_reviewable:
+        preview = compile_policy(
+            source.source_snapshot,
+            source_complete=True,
+            source_blocks=inputs.blocks.blocks,
+            field_inventory=fields,
+        )
+        flagged = {
+            gap.claim_id
+            for gap in preview.uncertainties
+            if gap.claim_id is not None and gap.reason != "unresolved_semantic_claim"
+        }
+        reencode_ids = (noncanonical_reviewable_ids(source, symbols) | flagged) & raw_reviewable
+    reviewable = raw_reviewable - reencode_ids
     literal = (
         encode_explicit_ownership(
             source.source_snapshot.claims,
-            source.encodable_policy_ids,
+            (*source.encodable_policy_ids, *sorted(reencode_ids)),
             inputs.blocks.blocks,
             symbols,
         )
         if not inputs.intake.override_directives
         else ()
     )
-    literal_ids = tuple(item.claim_id for item in literal)
-    field_entities = {
-        str(f["local_id"]): str(f["entity_ref"])
-        for f in inputs.model.get("business_fields", ())
-        if isinstance(f, dict) and f.get("local_id") and f.get("entity_ref")
-    }
+    public = (
+        encode_explicit_public_fields(
+            source.source_snapshot.claims,
+            (*source.encodable_policy_ids, *sorted(reencode_ids)),
+            inputs.blocks.blocks,
+            symbols,
+            fields=fields,
+        )
+        if not inputs.intake.override_directives
+        else ()
+    )
+    literal_ids = frozenset(item.claim_id for item in (*literal, *public))
     encoding = (
         encode_policy_drafts(
             source,
             inputs.blocks.blocks,
             policy_provider,
             cancelled=ctx.is_cancelled,
-            exclude=frozenset(literal_ids),
+            exclude=literal_ids,
+            extra_ids=reencode_ids,
             vocabulary=(symbols, operations),
-            field_entities=field_entities,
+            field_entities=field_entities(inputs.model),
         )
         if policy_provider is not None and not inputs.intake.override_directives
         else ()
     )
-    if literal:
-        encoding = (
-            PolicyDraftBatch(
-                claim_ids=literal_ids,
-                proposals=literal,
-                outcome="answered",
-                method="explicit_ownership",
-            ),
-            *encoding,
-        )
+    local_batches = (
+        PolicyDraftBatch(
+            claim_ids=tuple(item.claim_id for item in literal),
+            proposals=literal,
+            outcome="answered",
+            method="explicit_ownership",
+        ),
+        PolicyDraftBatch(
+            claim_ids=tuple(item.claim_id for item in public),
+            proposals=public,
+            outcome="answered",
+            method="explicit_public_fields",
+        ),
+    )
+    encoding = (*(batch for batch in local_batches if batch.proposals), *encoding)
     reviewable.update(item.claim_id for batch in encoding for item in batch.proposals)
+    applied = apply_policy_drafts(source, encoding, reencode_ids=reencode_ids, symbols=symbols)
     global_reviews = global_reviewer.review(
         symbols,
         inputs.blocks.blocks,
         cancelled=ctx.is_cancelled,
-        policy_claims=tuple(
-            claim for claim in apply_policy_drafts(source, encoding) if claim.claim_id in reviewable
-        ),
+        policy_claims=tuple(claim for claim in applied if claim.claim_id in reviewable),
     )
     interrupted = bool(ctx.is_cancelled and ctx.is_cancelled())
     audit = ReconciliationAudit(

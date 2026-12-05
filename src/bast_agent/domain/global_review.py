@@ -44,6 +44,7 @@ class GlobalReviewAudit(BaseModel):
     source_spans: tuple[EvidenceSpan, ...] = ()
     outcome: Literal["reviewed", "not_sent", "invalid_answer", "provider_error", "missing_context"]
     issues: tuple[GlobalIssue, ...] = ()
+    diagnostics: tuple[GlobalIssue, ...] = ()
     cross_group_pending: bool = False
     model: str | None = None
     model_version: str | None = None

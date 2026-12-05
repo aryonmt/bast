@@ -1,0 +1,134 @@
+{
+  "calls": [
+    {
+      "batch_id": "s01_p01",
+      "pass": "pass1_section",
+      "attempt": 1,
+      "call_ref": "20261205T064536Z-42ca2c/s02-001",
+      "state": "ok",
+      "started_at": "2026-12-05T06:45:46.798+00:00",
+      "ended_at": "2026-12-05T06:45:58.510+00:00",
+      "error": null
+    },
+    {
+      "batch_id": "s02_p01",
+      "pass": "pass1_section",
+      "attempt": 1,
+      "call_ref": "20261205T064536Z-42ca2c/s02-002",
+      "state": "ok",
+      "started_at": "2026-12-05T06:45:46.819+00:00",
+      "ended_at": "2026-12-05T06:45:58.127+00:00",
+      "error": null
+    },
+    {
+      "batch_id": "s01_p01",
+      "pass": "pass1_section",
+      "attempt": 1,
+      "call_ref": "20261205T064536Z-42ca2c/s02-003",
+      "state": "ok",
+      "started_at": "2026-12-05T06:45:58.524+00:00",
+      "ended_at": "2026-12-05T06:46:06.403+00:00",
+      "error": null
+    },
+    {
+      "batch_id": "consolidation",
+      "pass": "pass2_consolidation",
+      "attempt": 1,
+      "call_ref": "20261205T064536Z-42ca2c/s02-004",
+      "state": "ok",
+      "started_at": "2026-12-05T06:46:06.416+00:00",
+      "ended_at": "2026-12-05T06:46:08.780+00:00",
+      "error": null
+    },
+    {
+      "batch_id": "vocabulary_entity",
+      "pass": "pass2_consolidation",
+      "attempt": 1,
+      "call_ref": "20261205T064536Z-42ca2c/s02-005",
+      "state": "ok",
+      "started_at": "2026-12-05T06:46:08.803+00:00",
+      "ended_at": "2026-12-05T06:46:13.892+00:00",
+      "error": null
+    },
+    {
+      "batch_id": "vocabulary_role",
+      "pass": "pass2_consolidation",
+      "attempt": 1,
+      "call_ref": "20261205T064536Z-42ca2c/s02-006",
+      "state": "ok",
+      "started_at": "2026-12-05T06:46:08.810+00:00",
+      "ended_at": "2026-12-05T06:46:15.509+00:00",
+      "error": null
+    },
+    {
+      "batch_id": "vocabulary_field",
+      "pass": "pass2_consolidation",
+      "attempt": 1,
+      "call_ref": "20261205T064536Z-42ca2c/s02-007",
+      "state": "ok",
+      "started_at": "2026-12-05T06:46:15.520+00:00",
+      "ended_at": "2026-12-05T06:46:20.132+00:00",
+      "error": null
+    },
+    {
+      "batch_id": "s04-001",
+      "pass": "review_business_document_source",
+      "attempt": 1,
+      "call_ref": "20261205T064536Z-42ca2c/s04-001",
+      "state": "ok",
+      "started_at": "2026-12-05T06:46:20.312+00:00",
+      "ended_at": "2026-12-05T06:46:39.187+00:00",
+      "error": null
+    },
+    {
+      "batch_id": "s04-002",
+      "pass": "reconcile_candidates",
+      "attempt": 1,
+      "call_ref": "20261205T064536Z-42ca2c/s04-002",
+      "state": "ok",
+      "started_at": "2026-12-05T06:46:39.266+00:00",
+      "ended_at": "2026-12-05T06:46:51.354+00:00",
+      "error": null
+    },
+    {
+      "batch_id": "s04-003",
+      "pass": "reconcile_candidates",
+      "attempt": 1,
+      "call_ref": "20261205T064536Z-42ca2c/s04-003",
+      "state": "ok",
+      "started_at": "2026-12-05T06:46:51.369+00:00",
+      "ended_at": "2026-12-05T06:47:03.578+00:00",
+      "error": null
+    },
+    {
+      "batch_id": "s04-004",
+      "pass": "encode_document_policies",
+      "attempt": 1,
+      "call_ref": "20261205T064536Z-42ca2c/s04-004",
+      "state": "ok",
+      "started_at": "2026-12-05T06:47:03.587+00:00",
+      "ended_at": "2026-12-05T06:47:11.540+00:00",
+      "error": null
+    },
+    {
+      "batch_id": "s04-005",
+      "pass": "review_global_inventory",
+      "attempt": 1,
+      "call_ref": "20261205T064536Z-42ca2c/s04-005",
+      "state": "ok",
+      "started_at": "2026-12-05T06:47:11.561+00:00",
+      "ended_at": "2026-12-05T06:47:18.573+00:00",
+      "error": null
+    },
+    {
+      "batch_id": "s04-006",
+      "pass": "review_global_inventory",
+      "attempt": 1,
+      "call_ref": "20261205T064536Z-42ca2c/s04-006",
+      "state": "ok",
+      "started_at": "2026-12-05T06:47:18.579+00:00",
+      "ended_at": "2026-12-05T06:47:24.605+00:00",
+      "error": null
+    }
+  ]
+}

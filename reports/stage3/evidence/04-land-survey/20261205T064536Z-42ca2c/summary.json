@@ -1,0 +1,11 @@
+{
+  "run_id": "20261205T064536Z-42ca2c",
+  "verdict": "not_assessed",
+  "probes": {
+    "total": 3,
+    "ok": 2,
+    "denied": 1,
+    "errors": 0
+  },
+  "note": "no adjudication stage has run; probe counts are evidence, not a verdict"
+}

@@ -2,19 +2,18 @@
 
 import json
 from collections import defaultdict
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from typing import Any
 
-from pydantic import ValidationError
-
-from bast_agent.domain.business_model import BusinessField
+from bast_agent.domain.blocks import Block
 from bast_agent.domain.policy import PolicyProjection
 from bast_agent.domain.run import StageResult
 from bast_agent.domain.semantic_model import SemanticSnapshot
 from bast_agent.kernel.errors import Stage3DocumentMismatchError
+from bast_agent.kernel.hashing import sha256_hex
 from bast_agent.modules.doc_analysis.analysis_inputs import load_analysis_inputs
 from bast_agent.modules.doc_analysis.analysis_package import publish_manifest
-from bast_agent.modules.doc_analysis.policy_projection import compile_policy
+from bast_agent.modules.doc_analysis.policy_projection import compile_policy, field_inventory
 from bast_agent.modules.stage import StageContext
 
 STAGE_NAME = "s05_matrix"
@@ -53,14 +52,12 @@ class MatrixStage:
         ):
             msg = "Semantic artifacts do not match the frozen document"
             raise Stage3DocumentMismatchError(msg)
-        source_complete = (
-            review.get("coverage_complete") is True and review.get("semantic_complete") is True
-        )
+        source_complete = _source_complete(review, snapshot)
         projection = compile_policy(
             snapshot,
             source_complete=source_complete,
             source_blocks=inputs.blocks.blocks,
-            field_inventory=_field_inventory(inputs.model.get("business_fields")),
+            field_inventory=field_inventory(inputs.model.get("business_fields")),
         )
         families = _family_readiness(projection, source_complete=source_complete)
         matrix = {
@@ -69,13 +66,18 @@ class MatrixStage:
             "document_hash": inputs.intake.document_hash,
             "snapshot_id": snapshot.snapshot_id,
             "claims": [item.model_dump(mode="json") for item in projection.claims],
+            "rule_candidates": _rule_candidates(snapshot, projection, inputs.blocks.blocks),
             "uncertainties": [item.model_dump(mode="json") for item in projection.uncertainties],
             "dispositions": [item.model_dump(mode="json") for item in projection.dispositions],
             "global_incomplete": projection.global_incomplete,
             "family_readiness": families,
         }
         matrix_ref = ctx.write_json("matrix.json", self.redact(matrix))
-        complete = not projection.global_incomplete and not projection.uncertainties
+        complete = (
+            review.get("semantic_complete") is True
+            and not projection.global_incomplete
+            and not projection.uncertainties
+        )
         manifest_ref = publish_manifest(
             ctx,
             document_hash=inputs.intake.document_hash,
@@ -93,19 +95,71 @@ class MatrixStage:
         )
 
 
-def _field_inventory(raw: object) -> dict[str, BusinessField]:
-    fields: dict[str, BusinessField] = {}
-    duplicates: set[str] = set()
-    if isinstance(raw, list):
-        for item in raw:
-            try:
-                field = BusinessField.model_validate(item)
-            except ValidationError:
-                continue
-            if field.local_id in fields:
-                duplicates.add(field.local_id)
-            fields[field.local_id] = field
-    return {key: value for key, value in fields.items() if key not in duplicates}
+def _rule_candidates(
+    snapshot: SemanticSnapshot, projection: PolicyProjection, blocks: Sequence[Block]
+) -> list[dict[str, Any]]:
+    source = {block.id: (f"sha256:{sha256_hex(block.text)}", len(block.text)) for block in blocks}
+    dispositions = {item.claim_id: item.disposition for item in projection.dispositions}
+    gaps = {item.claim_id: item for item in projection.uncertainties}
+    compiled = {item.claim_id: item for item in projection.claims}
+    candidates = []
+    for claim in sorted(snapshot.claims, key=lambda item: item.claim_id):
+        if claim.semantic_status == "unsupported" or (
+            claim.kind not in {"rule", "exception"} and claim.relevance != "permission"
+        ):
+            continue
+        if not all(
+            (block := source.get(ref.block_id)) is not None
+            and ref.evidence_hash == block[0]
+            and 0 <= ref.start < ref.end <= block[1]
+            for ref in claim.evidence
+        ):
+            continue
+        status = dispositions[claim.claim_id]
+        gap = gaps.get(claim.claim_id)
+        candidate = claim.model_dump(mode="json")
+        if status == "compiled":
+            policy = compiled.get(claim.claim_id)
+            candidate["policy"] = (
+                policy.model_copy(update={"evidence": claim.evidence}).model_dump(mode="json")
+                if policy is not None
+                else None
+            )
+        elif status == "not_applicable" or (gap and gap.reason != "unresolved_semantic_claim"):
+            candidate["policy"] = None
+        if gap and gap.scope is not None:
+            candidate["affected_scope"] = gap.scope.model_dump(mode="json")
+        candidates.append(
+            {
+                **candidate,
+                "projection_status": status,
+                "review_reason": gap.reason if gap else None,
+            }
+        )
+    return candidates
+
+
+def _source_complete(review: dict[str, Any], snapshot: SemanticSnapshot) -> bool:
+    if review.get("coverage_complete") is not True:
+        return False
+    if review.get("semantic_complete") is True:
+        return True
+    # Claim uncertainty is represented by the compiler, including uncertainty without a scope.
+    # Unfinished source windows or unaccounted review findings have no such guarantee.
+    pending = review.get("unresolved")
+    claim_ids = {claim.claim_id for claim in snapshot.claims}
+    return (
+        isinstance(pending, list)
+        and bool(pending)
+        and all(
+            isinstance(item, str)
+            and (
+                (item.startswith("claim:") and item.split(":", 2)[1] in claim_ids)
+                or (item.startswith("candidate:") and item.endswith(":assessed"))
+            )
+            for item in pending
+        )
+    )
 
 
 def _family_readiness(

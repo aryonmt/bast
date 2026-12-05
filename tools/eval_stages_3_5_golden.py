@@ -11,8 +11,16 @@ from __future__ import annotations
 import argparse
 import json
 import re
+from collections import Counter
 from pathlib import Path
 from typing import Any
+
+from pydantic import TypeAdapter, ValidationError
+
+from bast_agent.domain.evidence import EvidenceSpan
+from bast_agent.kernel.hashing import HASH_PREFIX, sha256_hex
+
+_EVIDENCE_SPANS = TypeAdapter(list[EvidenceSpan])
 
 
 def _load_artifact(run_dir: Path, logical_name: str) -> tuple[dict[str, Any] | None, Path | None]:
@@ -50,12 +58,54 @@ def _relevance_status(expected: str | None, observed: list[str], *, has_evidence
     return "matched" if expected in observed else "mismatch"
 
 
+def _matrix_evidence_counts(
+    matrix: dict[str, Any], source: dict[str, Any]
+) -> tuple[Counter[str], int]:
+    for field in ("run_id", "document_hash"):
+        if not matrix.get(field) or matrix[field] != source.get(field):
+            msg = f"matrix and source blocks do not share the same {field}"
+            raise ValueError(msg)
+    blocks = source["blocks"]
+    index = {
+        block["id"]: (f"{HASH_PREFIX}{sha256_hex(block['text'])}", len(block["text"]))
+        for block in blocks
+    }
+    if len(index) != len(blocks):
+        msg = "source contains duplicate block IDs"
+        raise ValueError(msg)
+
+    counts: Counter[str] = Counter()
+    invalid = 0
+    for claim in matrix["claims"]:
+        try:
+            spans = _EVIDENCE_SPANS.validate_python(claim.get("evidence"), strict=True)
+        except ValidationError:
+            invalid += 1
+            continue
+        if spans and all(
+            span.block_id in index
+            and span.evidence_hash == index[span.block_id][0]
+            and 0 <= span.start < span.end <= index[span.block_id][1]
+            for span in spans
+        ):
+            counts.update({span.block_id for span in spans})
+        else:
+            invalid += 1
+    return counts, invalid
+
+
 def evaluate_run(run_dir: Path, golden_path: Path) -> dict[str, Any]:
     """Compare local analysis artifacts with the golden rules."""
     golden = json.loads(golden_path.read_text(encoding="utf-8"))
     semantic_model, sm_path = _load_artifact(run_dir, "semantic_model.json")
     matrix, mx_path = _load_artifact(run_dir, "matrix.json")
     _check_identity(golden["document_hash"], semantic_model, matrix)
+    blocks, _ = _load_artifact(run_dir, "blocks.json")
+    verified, invalid = (
+        _matrix_evidence_counts(matrix, blocks)
+        if matrix is not None and blocks is not None
+        else (None, None)
+    )
 
     claims = (
         semantic_model.get("snapshot", {}).get("claims", []) if semantic_model is not None else []
@@ -90,6 +140,9 @@ def evaluate_run(run_dir: Path, golden_path: Path) -> dict[str, Any]:
                 "structured_drafts": len(structured),
                 "supported_claims": len(supported),
                 "compiled_in_matrix": len(compiled),
+                "verified_matrix_claims": verified[rule["block_id"]]
+                if verified is not None
+                else None,
                 "expected_relevance": expected_relevance,
                 "observed_relevance": observed_relevance,
                 "relevance_status": _relevance_status(
@@ -116,6 +169,12 @@ def evaluate_run(run_dir: Path, golden_path: Path) -> dict[str, Any]:
             "rules_with_structured_draft": sum(r["structured_drafts"] > 0 for r in rule_rows),
             "rules_supported_by_review": sum(r["supported_claims"] > 0 for r in rule_rows),
             "rules_compiled_in_matrix": sum(r["compiled_in_matrix"] > 0 for r in rule_rows),
+            "rules_with_verified_matrix_evidence": (
+                sum(r["verified_matrix_claims"] > 0 for r in rule_rows)
+                if verified is not None
+                else None
+            ),
+            "matrix_claims_with_unverifiable_evidence": invalid,
             "rules_with_relevance_mismatch": sum(
                 r["relevance_status"] == "mismatch" for r in rule_rows
             ),
@@ -152,6 +211,12 @@ def main() -> None:
     print(f"  Structured drafts : {s['rules_with_structured_draft']} / {s['total_golden_rules']}")
     print(f"  Supported (S4)    : {s['rules_supported_by_review']} / {s['total_golden_rules']}")
     print(f"  Compiled (S5)     : {s['rules_compiled_in_matrix']} / {s['total_golden_rules']}")
+    verified = s["rules_with_verified_matrix_evidence"]
+    if verified is None:
+        print("  Matrix evidence   : unmeasured (matrix or blocks missing)")
+    else:
+        print(f"  Matrix evidence   : {verified} / {s['total_golden_rules']}")
+        print(f"  Unverifiable claims: {s['matrix_claims_with_unverifiable_evidence']}")
     print(
         f"  Critical queries listed: {s['total_critical_queries']}\n"
         f"  Relevance mismatches   : {s['rules_with_relevance_mismatch']}"

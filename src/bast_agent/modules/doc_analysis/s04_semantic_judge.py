@@ -15,8 +15,13 @@ from bast_agent.kernel.hashing import dump_artifact_json, sha256_hex
 from bast_agent.modules.doc_analysis.analysis_inputs import load_analysis_inputs
 from bast_agent.modules.doc_analysis.call_progress import CallProgress
 from bast_agent.modules.doc_analysis.candidate_reconciliation import CandidateReviewer
-from bast_agent.modules.doc_analysis.global_review import GlobalReviewer, confirmed_policy_revisions
+from bast_agent.modules.doc_analysis.global_review import (
+    GlobalReviewer,
+    confirmed_policy_revisions,
+    global_issues,
+)
 from bast_agent.modules.doc_analysis.live_review_progress import ProgressProvider
+from bast_agent.modules.doc_analysis.policy_canonical import noncanonical_reviewable_ids
 from bast_agent.modules.doc_analysis.policy_drafting import apply_policy_drafts
 from bast_agent.modules.doc_analysis.repair_coordinator import RepairCoordinator
 from bast_agent.modules.doc_analysis.repair_evidence import repair_issues_from_reviews
@@ -121,10 +126,29 @@ def _candidate_links(
                 claim_ids=retained,
             )
         )
-    confirmed = confirmed_policy_revisions(reconciliation.global_reviews)
-    reviewable = set(source.reviewable_policy_ids)
+    confirmed = confirmed_policy_revisions(
+        reconciliation.global_reviews,
+        literal_drafts=tuple(
+            proposal
+            for batch in reconciliation.policy_encoding
+            if batch.method in {"explicit_ownership", "explicit_public_fields"}
+            for proposal in batch.proposals
+        ),
+    )
+    source_reviewable = set(source.reviewable_policy_ids)
+    attempted = {key for batch in reconciliation.policy_encoding for key in batch.claim_ids}
+    reencode_ids = noncanonical_reviewable_ids(source, reconciliation.symbols) | (
+        source_reviewable & attempted
+    )
+    reviewable = source_reviewable - reencode_ids
     reviewable.update(
         item.claim_id for batch in reconciliation.policy_encoding for item in batch.proposals
+    )
+    applied = apply_policy_drafts(
+        source,
+        reconciliation.policy_encoding,
+        reencode_ids=reencode_ids,
+        symbols=reconciliation.symbols,
     )
     claims = tuple(
         claim.model_copy(
@@ -138,7 +162,7 @@ def _candidate_links(
                 ),
             }
         )
-        for claim in apply_policy_drafts(source, reconciliation.policy_encoding)
+        for claim in applied
     )
     symbols = {
         item.candidate_id: tuple(
@@ -175,9 +199,9 @@ class SemanticJudgeStage:
         proposer = ProgressProvider(self.proposer, progress)
         source_reviewer = SourceReviewer(reviewer, self.clock)
         candidate_reviewer = CandidateReviewer(
-            reviewer, self.clock, batch_size=40, max_calls=60, max_seconds=1200.0
+            reviewer, self.clock, batch_size=48, max_calls=75, max_seconds=1200.0
         )
-        global_reviewer = GlobalReviewer(reviewer, self.clock, max_calls=16, max_seconds=600.0)
+        global_reviewer = GlobalReviewer(reviewer, self.clock, max_calls=60, max_seconds=1800.0)
         reconciliation = run_preliminary_review(
             ctx,
             source_reviewer,
@@ -203,14 +227,10 @@ class SemanticJudgeStage:
         if repairs is not None:
             snapshot = repairs.snapshot
         unresolved = unresolved_review_items(source, reconciliation, snapshot, repairs)
-        source_calls = len({item.batch_id for item in source.windows if item.batch_id is not None})
-        candidate_calls = len(
-            {item.batch_id for item in reconciliation.assessments if item.batch_id is not None}
-        )
-        global_calls = len(
-            {item.batch_id for item in reconciliation.global_reviews if item.batch_id is not None}
-        )
-        draft_calls = sum(item.method == "model" for item in reconciliation.policy_encoding)
+        source_calls = reviewer.calls_for("review_business_document_source")
+        candidate_calls = reviewer.calls_for("reconcile_candidates")
+        global_calls = reviewer.calls_for("review_global_inventory")
+        draft_calls = reviewer.calls_for("encode_document_policies")
         initial_calls = source_calls + candidate_calls + global_calls + draft_calls
         repair_calls = proposer.counter + reviewer.counter - initial_calls
         call_counts = {
@@ -237,8 +257,7 @@ class SemanticJudgeStage:
             "candidate_dispositions": [item.model_dump(mode="json") for item in dispositions],
             "global_issues": [
                 issue.model_dump(mode="json")
-                for review in reconciliation.global_reviews
-                for issue in review.issues
+                for issue in global_issues(reconciliation.global_reviews)
             ],
             "semantic_complete": semantic_complete,
         }

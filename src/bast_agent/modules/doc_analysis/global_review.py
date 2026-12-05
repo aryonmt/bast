@@ -1,6 +1,7 @@
 """Bounded review of whole-document symbol inventory against original evidence."""
 
 import json
+import math
 from collections import deque
 from collections.abc import Callable, Mapping, Sequence
 
@@ -12,6 +13,7 @@ from bast_agent.domain.global_review import (
     GlobalReviewAudit,
     PolicyConfirmation,
 )
+from bast_agent.domain.policy import PolicyClaim
 from bast_agent.domain.semantic_model import SemanticClaim
 from bast_agent.domain.symbol_inventory import SymbolOccurrence
 from bast_agent.kernel.hashing import sha256_hex
@@ -24,6 +26,11 @@ duplicate concepts, omissions, exceptions and conflicting assertions; do not sil
 discard roles or rules. Give alternatives where ambiguous. Cite source spans and candidate IDs
 only from this request. A suggested issue is not itself a verified change. Return no issue only
 when this group provides no basis for one. Missing cross-group context remains unresolved.
+An entity representing a person and a business role held by that person are distinct concepts.
+Similar names alone are not duplicate or conflicting policies. Flag a material disagreement only
+if you can cite the conflicting restrictions, identities, or scope.
+For a material conflict between a role and an entity, state the competing policy interpretations
+in alternatives and cite the source for them.
 When policy_claims are present, check each claim's actor, resource, action, field, effect,
 predicates, closed_roles, and exceptions against the complete supplied sources. Evaluate ALL
 policy_claims in the request—never stop after only a few items. For EVERY
@@ -32,11 +39,22 @@ a PolicyConfirmation entry with its exact claim_id, revision, and supporting sou
 policy_confirmations. Omit a draft only if it contradicts the document, misses a material
 condition or exception, or uses an ungrounded actor, resource, action, or effect. Silence does
 not confirm a draft.
-Confirm require only when that fact is necessary for the operation across actors. A statement
-of a necessary fact does not grant permission to everyone who satisfies the fact.
+Confirm require only when that fact is necessary for the operation across actors.
+Verify deny polarity: NEVER confirm a deny whose predicate states the required/good condition
+instead of the forbidden/violation condition (e.g. "بدون وثیقه ممنوع است" must NEVER be deny
+with collateral_verified=true).
+Reject permissions inferred from a workflow example if the normative rule limits the actor,
+ownership or workflow state more tightly. If a cited rule names multiple actions, verify that
+the draft covers only its named action and distinguish legitimate separately encoded actions.
+Verify that each field is associated with its resource and that a restriction on public
+visibility does not become an unconditional read denial. A public-list prohibition needs a list
+operation, public context, and every stated condition. Use the exact state identifier when the
+source defines one. Compare numeric units to the source and distinguish separate actors who must
+approve a workflow from roles held by a single actor.
 For allow_only, verify the exclusivity, every alternative and its actor-specific conditions,
 and the full field scope before confirming.
 """
+_CLAIMS_PER_REVIEW = 12
 
 
 def _contains(outer: EvidenceSpan, inner: EvidenceSpan) -> bool:
@@ -69,7 +87,12 @@ def _review_payload(
         ],
     }
     if policy_claims:
-        payload["policy_claims"] = [claim.model_dump(mode="json") for claim in policy_claims]
+        payload["policy_claims"] = [
+            claim.model_dump(
+                mode="json", include={"claim_id", "revision", "text", "evidence", "policy"}
+            )
+            for claim in policy_claims
+        ]
     return json.dumps(payload, ensure_ascii=False), spans
 
 
@@ -98,24 +121,44 @@ def _filter_confirmations(
     return tuple(accepted)
 
 
-def _issue_blocks_confirmation(issue: GlobalIssue, confirmation: PolicyConfirmation) -> bool:
-    issue_blocks = {span.block_id for span in issue.evidence}
-    conf_blocks = {span.block_id for span in confirmation.evidence}
-    return bool(issue_blocks & conf_blocks)
+def global_issues(reviews: Sequence[GlobalReviewAudit]) -> tuple[GlobalIssue, ...]:
+    """Return unique issues in review order while retaining per-batch audit evidence."""
+    return tuple(dict.fromkeys(issue for review in reviews for issue in review.issues))
 
 
-def confirmed_policy_revisions(reviews: Sequence[GlobalReviewAudit]) -> set[tuple[str, int]]:
-    """Return exact revisions explicitly confirmed without overlapping unresolved issues."""
-    confirmed: set[tuple[str, int]] = set()
-    for review in reviews:
-        if review.outcome != "reviewed" or review.cross_group_pending:
-            continue
-        for item in review.policy_confirmations:
-            if item.claim_id not in review.policy_confirmation_ids:
-                continue
-            if any(_issue_blocks_confirmation(issue, item) for issue in review.issues):
-                continue
-            confirmed.add((item.claim_id, item.revision))
+def confirmed_policy_revisions(
+    reviews: Sequence[GlobalReviewAudit], *, literal_drafts: Sequence[PolicyClaim] = ()
+) -> set[tuple[str, int]]:
+    """Keep explicit confirmations or deterministic drafts with complete contextual review."""
+    flagged_blocks = {span.block_id for issue in global_issues(reviews) for span in issue.evidence}
+    reviewed = [
+        review
+        for review in reviews
+        if review.outcome == "reviewed" and not review.cross_group_pending
+    ]
+    confirmed = {
+        (item.claim_id, item.revision)
+        for review in reviewed
+        for item in review.policy_confirmations
+        if item.claim_id in review.policy_confirmation_ids
+        and not flagged_blocks.intersection(span.block_id for span in item.evidence)
+    }
+    if literal_drafts and len(reviewed) == len(reviews):
+        reviewed_spans = {
+            claim_id: review.source_spans
+            for review in reviewed
+            for claim_id in review.policy_confirmation_ids
+        }
+        confirmed.update(
+            (draft.claim_id, draft.revision)
+            for draft in literal_drafts
+            if draft.claim_id in reviewed_spans
+            and all(
+                ref.block_id not in flagged_blocks
+                and any(_contains(span, ref) for span in reviewed_spans[draft.claim_id])
+                for ref in draft.evidence
+            )
+        )
     return confirmed
 
 
@@ -139,7 +182,7 @@ class GlobalReviewer:
         self.max_input_bytes, self.max_calls = max_input_bytes, max_calls
         self.max_seconds = max_seconds
 
-    def review(  # noqa: C901, PLR0912, PLR0915 - coordinates bounded cross-group review
+    def review(
         self,
         symbols: Sequence[SymbolOccurrence],
         blocks: Sequence[Block],
@@ -148,52 +191,88 @@ class GlobalReviewer:
         policy_claims: Sequence[SemanticClaim] = (),
     ) -> tuple[GlobalReviewAudit, ...]:
         """Return evidenced issues and explicitly record incomplete cross-group review."""
-        if policy_claims and not (cancelled and cancelled()):
-            chunk_size = 25 if self.max_calls > 1 else len(policy_claims)
-            chunks = [
-                policy_claims[i : i + chunk_size] for i in range(0, len(policy_claims), chunk_size)
-            ]
-            if len(chunks) <= self.max_calls:
-                ids = tuple(symbol.candidate_id for symbol in symbols)
-                built = [_review_payload(symbols, blocks, chunk) for chunk in chunks]
-                prompt_len = len(_PROMPT.encode("utf-8"))
-                if all(
-                    s and len(p.encode("utf-8")) + prompt_len <= self.max_input_bytes
-                    for p, s in built
-                ):
-                    results: list[GlobalReviewAudit] = []
-                    omitted: list[SemanticClaim] = []
-                    for idx, ((p, spans), chunk) in enumerate(
-                        zip(built, chunks, strict=True), start=1
-                    ):
-                        audit = self._call(
-                            p, ids, spans, partitioned=False, batch_id=idx, policy_claims=chunk
-                        )
-                        if audit.outcome == "invalid_answer" and self.max_calls > len(chunks):
-                            retry = self._call(
-                                p, ids, spans, partitioned=False, batch_id=idx, policy_claims=chunk
-                            )
-                            if retry.outcome == "reviewed":
-                                audit = retry
-                        results.append(audit)
-                        if audit.outcome == "reviewed" and not audit.issues:
-                            done = {c.claim_id for c in audit.policy_confirmations}
-                            if done and len(done) < len(chunk):
-                                omitted.extend(c for c in chunk if c.claim_id not in done)
-                    if omitted and len(results) < self.max_calls:
-                        p2, s2 = _review_payload(symbols, blocks, omitted)
-                        if len(p2.encode("utf-8")) + prompt_len <= self.max_input_bytes:
-                            results.append(
-                                self._call(
-                                    p2,
-                                    ids,
-                                    s2,
-                                    partitioned=False,
-                                    batch_id=len(results) + 1,
-                                    policy_claims=omitted,
-                                )
-                            )
-                    return tuple(results)
+        if policy_claims:
+            results = self._review_policies(symbols, blocks, policy_claims, cancelled)
+            if results is not None:
+                return results
+        return self._review_symbols(symbols, blocks, cancelled)
+
+    def _review_policies(
+        self,
+        symbols: Sequence[SymbolOccurrence],
+        blocks: Sequence[Block],
+        claims: Sequence[SemanticClaim],
+        cancelled: Callable[[], bool] | None,
+    ) -> tuple[GlobalReviewAudit, ...] | None:
+        if not blocks:
+            return None
+        if self.max_calls > 1:
+            chunk_size = max(_CLAIMS_PER_REVIEW, math.ceil(len(claims) / self.max_calls))
+        else:
+            chunk_size = len(claims)
+        chunks = [claims[i : i + chunk_size] for i in range(0, len(claims), chunk_size)]
+        payloads = [_review_payload(symbols, blocks, chunk) for chunk in chunks]
+        if any(not self._fits(payload) for payload, _ in payloads):
+            return None
+        ids = tuple(symbol.candidate_id for symbol in symbols)
+        queue = deque(zip(payloads, chunks, strict=True))
+        started = self.clock.monotonic()
+        results = []
+        retried: set[tuple[str, ...]] = set()
+        calls = 0
+        while queue:
+            (payload, spans), chunk = queue.popleft()
+            if self._stopped(started, calls, cancelled):
+                results.append(
+                    GlobalReviewAudit(
+                        candidate_ids=ids,
+                        outcome="not_sent",
+                        policy_confirmation_ids=tuple(claim.claim_id for claim in chunk),
+                    )
+                )
+                continue
+            calls += 1
+            audit = self._call(
+                payload, symbols, spans, partitioned=False, batch_id=calls, policy_claims=chunk
+            )
+            if (
+                audit.outcome == "invalid_answer"
+                and len(chunk) > 1
+                and calls + len(queue) + 2 <= self.max_calls
+            ):
+                middle = len(chunk) // 2
+                for part in (chunk[middle:], chunk[:middle]):
+                    queue.appendleft((_review_payload(symbols, blocks, part), part))
+            elif (
+                audit.outcome == "reviewed"
+                and len(chunk) > 1
+                and not audit.policy_confirmations
+                and not audit.issues
+                and calls + len(queue) < self.max_calls
+                and audit.policy_confirmation_ids not in retried
+            ):
+                retried.add(audit.policy_confirmation_ids)
+                queue.appendleft(((payload, spans), chunk))
+            else:
+                results.append(audit)
+        return tuple(results)
+
+    def _fits(self, payload: str) -> bool:
+        return len(payload.encode("utf-8")) + len(_PROMPT.encode("utf-8")) <= self.max_input_bytes
+
+    def _stopped(self, started: float, calls: int, cancelled: Callable[[], bool] | None) -> bool:
+        return (
+            bool(cancelled and cancelled())
+            or calls >= self.max_calls
+            or self.clock.monotonic() - started >= self.max_seconds
+        )
+
+    def _review_symbols(
+        self,
+        symbols: Sequence[SymbolOccurrence],
+        blocks: Sequence[Block],
+        cancelled: Callable[[], bool] | None,
+    ) -> tuple[GlobalReviewAudit, ...]:
         if not symbols:
             return ()
         index = {block.id: block for block in blocks}
@@ -219,7 +298,7 @@ class GlobalReviewer:
                 )
                 continue
             payload, spans = _review_payload(group, [index[ref] for ref in refs])
-            if len(payload.encode("utf-8")) + len(_PROMPT.encode("utf-8")) > self.max_input_bytes:
+            if not self._fits(payload):
                 if len(group) > 1:
                     middle = len(group) // 2
                     groups.appendleft((group[middle:], True))
@@ -234,12 +313,7 @@ class GlobalReviewer:
                         )
                     )
                 continue
-            if (
-                not spans
-                or (cancelled and cancelled())
-                or calls >= self.max_calls
-                or self.clock.monotonic() - started >= self.max_seconds
-            ):
+            if not spans or self._stopped(started, calls, cancelled):
                 audits.append(
                     GlobalReviewAudit(
                         candidate_ids=ids,
@@ -250,19 +324,23 @@ class GlobalReviewer:
                 )
                 continue
             calls += 1
-            audits.append(self._call(payload, ids, spans, partitioned=partitioned, batch_id=calls))
+            audits.append(
+                self._call(payload, group, spans, partitioned=partitioned, batch_id=calls)
+            )
         return tuple(audits)
 
     def _call(
         self,
         payload: str,
-        ids: tuple[str, ...],
+        symbols: Sequence[SymbolOccurrence],
         spans: tuple[EvidenceSpan, ...],
         *,
         partitioned: bool,
         batch_id: int,
         policy_claims: Sequence[SemanticClaim] = (),
     ) -> GlobalReviewAudit:
+        kinds = {symbol.candidate_id: symbol.kind for symbol in symbols}
+        ids = tuple(kinds)
         sent_policies = {claim.claim_id: claim for claim in policy_claims}
         request = LlmRequest(
             system_prompt=_PROMPT,
@@ -286,17 +364,24 @@ class GlobalReviewer:
             and all(any(_contains(sent, cited) for sent in spans) for cited in issue.evidence)
             for issue in response.parsed.issues
         )
-        confirmations = (
-            _filter_confirmations(response.parsed.policy_confirmations, sent_policies, spans)
-            if issues_valid
-            else ()
+        confirmations = _filter_confirmations(
+            response.parsed.policy_confirmations, sent_policies, spans
+        )
+        issues = response.parsed.issues if issues_valid else ()
+        diagnostics = tuple(
+            issue
+            for issue in issues
+            if (issue.kind == "duplicate" or (issue.kind == "conflict" and not issue.alternatives))
+            and len(issue.candidate_ids) == 2  # noqa: PLR2004 - a pair of different symbol kinds
+            and {kinds[key] for key in issue.candidate_ids} == {"entities", "business_roles"}
         )
         return GlobalReviewAudit(
             candidate_ids=ids,
             batch_id=batch_id,
             source_spans=spans,
-            outcome="reviewed" if issues_valid else "invalid_answer",
-            issues=response.parsed.issues if issues_valid else (),
+            outcome="reviewed" if (issues_valid or bool(confirmations)) else "invalid_answer",
+            issues=tuple(issue for issue in issues if issue not in diagnostics),
+            diagnostics=diagnostics,
             cross_group_pending=partitioned,
             model=response.model,
             model_version=response.model_version,

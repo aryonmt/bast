@@ -69,6 +69,28 @@ class CallProgress:
             batch_id = f"s04-{self._review_count:03d}"
             return self._append(batch_id, pass_name, 1, call_id=batch_id)
 
+    def start_stage_call(
+        self,
+        stage_prefix: str,
+        pass_name: str,
+        *,
+        attempt: int = 1,
+        label: str = "",
+    ) -> tuple[int, str]:
+        """Record one LLM call for stage 6+ and return its index and log reference."""
+        with self._lock:
+            seq = (
+                sum(
+                    1
+                    for entry in self._calls
+                    if str(entry.get("batch_id", "")).startswith(f"{stage_prefix}-")
+                )
+                + 1
+            )
+            call_id = f"{stage_prefix}-{seq:03d}"
+            batch_id = f"{call_id}:{label}" if label else call_id
+            return self._append(batch_id, pass_name, attempt, call_id=call_id)
+
     def _append(
         self, batch_id: str, pass_name: str, attempt: int, *, call_id: str
     ) -> tuple[int, str]:

@@ -1,27 +1,20 @@
-# Implementation handoff for stages 3–5
+# راهنمای پیاده‌سازی مرحله‌های ۳ تا ۵
 
-**Status:** Temporary implementation specification. Start here. Implement this package as one change or as ordered, independently reviewable slices. The package is self-contained and does not require the design conversation or a local run directory.
+این پوشه قراردادهای فنی مراحل ۳، ۴ و ۵ را نگه می‌دارد. پیاده‌سازی جاری در `src/bast_agent/modules/doc_analysis/` است؛ وضعیت ثبت مراحل در `modules/registry.py` و اتصال وابستگی‌ها در `modules/default_stages.py` قرار دارد.
 
-## Task
+## ترتیب مطالعه
 
-Freeze the behavior, schemas, prompts, and output files of stages 1 and 2. Implement three checkpoints after them: evidence intake, semantic review, and conditional permission projection. The deliverable is a versioned, traceable business model and permission matrix consumable by stage 6. Keep stage 6 separate. Implement its handoff reader and an offline consumer contract test, without implementing system mapping or changing execution or verdict stages. Do not treat stage completion as a quality verdict.
+1. سند [مرحله‌ی ۳](stage-3.md) قرارداد ورودی، دفتر رخدادها، اعتبارسنجی ساختاری و پوشش را شرح می‌دهد.
+2. سند [مرحله‌ی ۴](stage-4.md) بازبینی منبع، تطبیق نامزدها، داوری کلان، پیش‌نویس قواعد و ترمیم محدود را شرح می‌دهد.
+3. سند [مرحله‌ی ۵](stage-5.md) تبدیل محافظه‌کارانه‌ی قواعد به ماتریس و انتشار بسته‌ی مصرف مرحله‌ی بعد را شرح می‌دهد.
+4. سند [طرح ارزیابی](implementation-plan.md) داده‌های آزمون و روش سنجش کیفیت را نگه می‌دارد.
 
-## Read in this order
+## مرجع و سازگاری
 
-1. Read the root [AGENTS.md](../../../AGENTS.md), then the required repository material: [index](../../index.md), [decisions](../../decisions.md), [conventions](../../conventions.md), [current overview](../../architecture/overview.md), [testing](../../testing.md), [tracing](../../tracing.md), [Git workflow](../../git-workflow.md), and [run artifacts](../../reference/run-folder.md). Apply the project instructions for implementing stages and writing tests.
-2. Read the relevant parts of the [statement of work](../../project/01a_SOW_Project_Description.md) and [tasks](../../project/01b_Tasks_and_Acceptance_Criteria.md), especially document analysis and structured rule extraction. In the [architecture](../../architecture/architecture.md), read stages 1–3 as history and the stage 6 section for the consumer's conceptual needs. Read only the relevant model and artifact sections of the [tech stack](../../architecture/tech_stack.md).
-3. Inspect the producer contracts in [blocks.py](../../../src/bast_agent/domain/blocks.py), [business_model.py](../../../src/bast_agent/domain/business_model.py), [cards.py](../../../src/bast_agent/domain/cards.py), and the [stage 2 implementation](../../../src/bast_agent/modules/doc_analysis/s02_extract.py). Read the [stage 2 report](../../../reports/stage2/report.md) and the [checked-in bank evidence](../../../reports/stage2/evidence/01-bank-loans/20261201T112308Z-723ca2/model.json) with its sibling blocks and structural artifacts. Also inspect the procurement evidence listed in the report. Local runs are optional and ignored by Git.
-4. Inspect the [existing stage 3](../../../src/bast_agent/modules/doc_analysis/s03_structural_check.py), its [integration test](../../../tests/integration/test_s03_stage_integration.py), its coverage, stable IDs and overrides helpers, then the [registry](../../../src/bast_agent/modules/registry.py), [stage wiring](../../../src/bast_agent/modules/default_stages.py), [runner](../../../src/bast_agent/modules/pipeline.py), [bootstrap](../../../src/bast_agent/entrypoints/bootstrap.py) and [model port](../../../src/bast_agent/ports/llm_provider.py). Search readers and tests for stage IDs and artifact names before changing them.
-5. Read the [stage 3 spec](stage-3.md), [stage 4 spec](stage-4.md), [stage 5 spec](stage-5.md) and [implementation and review plan](implementation-plan.md) in that order.
+کد و آزمون‌های جاری مرجع رفتار پیاده‌شده‌اند. تصمیم‌های تثبیت‌شده در [تصمیم‌های پروژه](../../decisions.md) بر این اسناد مقدم‌اند. در اختلاف با طرح معماری قدیمی، وضعیت جاری در [نمای معماری](../../architecture/overview.md) و جزئیات مراحل در این پوشه را بررسی کنید.
 
-## Precedence and compatibility
+هر تغییر قرارداد باید خواننده‌ها و اجراهای قدیمی را در نظر بگیرد. مرحله‌ی ۳ فایل‌های `structural_model.json` و `structural_report.md` را برای سازگاری نگه می‌دارد و `analysis_intake.json` را به‌عنوان ورودی پایدار مرحله‌ی ۴ می‌سازد. مرحله‌ی ۵ با `analysis_manifest.json` هویت و digest بسته‌ی منتشرشده را تثبیت می‌کند.
 
-For this implementation, this package supersedes conflicting descriptions of stages 3–5 and their stage 6 handoff in the historical architecture and tech stack. Keep the large historical documents as reference. Repository engineering rules and decisions outside this redesign still apply. The package is an English implementation handoff. Update permanent Persian documentation at implementation time where a decision or contract changes.
+## محدودیت شواهد
 
-Stage 3 is already implemented, registered, and used by tests. It checks structure, reconciles block-level coverage, assigns card keys, applies manual overrides, and writes structural_model.json and structural_report.md. Its valid/rejected labels and coverage summary describe that implementation. The redesign adds immutable input identity, conservative candidate quarantine, traceable dispositions, and a separate downstream intake contract. A rejection or missing card in the old model cannot prevent reconsideration of the original evidence. Stage 4 becomes an independent document reader and a bounded repair coordinator. Stage 5 projects the reviewed model and publishes a complete handoff, including rules it cannot project.
-
-Keep the registry IDs s03_structural_check, s04_semantic_judge and s05_matrix. Preserve stage 3's existing legacy artifact contract and manual override interface as a compatibility view during this migration. Reuse sound implementation pieces where convenient. Stage 4 must read the new intake and frozen source, so changing the implementation underneath the compatibility view is permitted. Preserve old run folders. Document which artifacts are authoritative and migrate references explicitly if a future change retires the compatibility view.
-
-## Evidence and limits
-
-The four representative registered reports contain 431 cards, including 93 text-only cards. Every source block had a stage 2 coverage row. Semantic completeness was unevaluated. Measure preservation relative to the cleaned stage 1 artifact and the frozen stage 2 records. Measure semantic recall independently against annotated documents. Treat claims, summaries and human overrides as proposals until their applicable evidence and status are established.
+اجرای موفق مرحله به‌تنهایی درستی معنا یا امنیت را ثابت نمی‌کند. وضعیت پوشش، ابهام‌ها، خطاهای مدل و شواهد منبع باید از artifactهای همان اجرا خوانده شوند. گزارش مرحله‌ی ۳ در [پوشه‌ی گزارش‌ها](../../../reports/stage3/report.md) نمونه‌ی ارزیابی و محدودیت‌هایش را ثبت می‌کند.

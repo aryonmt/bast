@@ -1,27 +1,27 @@
-# Stage 3 — Evidence intake and candidate ledger
+# مرحله‌ی ۳: ثبت ورودی و دفتر نامزدها
 
-Implement under the existing s03_structural_check checkpoint. See the [handoff entry point](README.md) for the frozen input boundary and compatibility requirements.
+مرحله‌ی `s03_structural_check` مرز میان استخراج مرحله‌ی ۲ و بازبینی معنایی مرحله‌ی ۴ است. قرارداد سازگاری و مسیر فایل‌ها در [راهنمای این پوشه](README.md) آمده است.
 
-## Inputs and identity
+## ورودی و هویت
 
-Required artifacts are blocks.json and model.json. Validate supported schema versions, matching run_id and document_hash, and context run ID before processing. Reject a missing or unreadable required artifact, invalid envelope or duplicate source block IDs as a hard failure. A malformed individual candidate is recoverable. model.raw.json is optional for diagnosis and never a prerequisite. Read optional rules_override.json once, including parse failures in audit.
+فایل‌های لازم `blocks.json` و `model.json` هستند. پیش از پردازش، نسخه‌های schema، `run_id`، `document_hash` و شناسه‌ی اجرای جاری بررسی می‌شوند. فایل لازمِ غایب یا ناخوانا، envelope نامعتبر، یا شناسه‌ی تکراری بند خطای قطعی است. نامزد معیوب به‌تنهایی قابل قرنطینه است. فایل `model.raw.json` اختیاری و فقط برای تشخیص خطاست. فایل اختیاری `rules_override.json` یک بار خوانده می‌شود و خطای parse آن نیز در ممیزی می‌ماند.
 
-Use the stored artifact bytes for file digests, including already persisted redaction. Source offsets in review records are half-open Unicode code point offsets into a particular persisted Block.text, paired with block ID and evidence hash. Keep stage 1 original line and byte ranges as separate metadata. Do not compute raw Markdown offsets from cleaned text. Preserve stage 1 table cells, list structure, headings and ordering for evidence retrieval.
+digest از بایت‌های ذخیره‌شده‌ی artifact محاسبه می‌شود، از جمله پاک‌سازی رمزهایی که پیش‌تر اعمال شده‌اند. بازه‌ی شاهد از جایگاه‌های Unicode متن ذخیره‌شده‌ی `Block.text` به شکل نیمه‌باز `[start, end)` استفاده می‌کند و همراه شناسه‌ی بند و هش شاهد است. بازه‌ی بایت و شماره‌ی خط مرحله‌ی ۱ جداگانه حفظ می‌شوند؛ از متن پاک‌شده offset خام Markdown ساخته نمی‌شود. ساختار جدول، فهرست، عنوان و ترتیب سند برای بازیابی شاهد باقی می‌ماند.
 
-## Output
+## خروجی دفتر
 
-Publish analysis_intake.json, a versioned artifact with run_id, document_hash, frozen input artifact names and digests, and:
+مرحله فایل نسخه‌دار `analysis_intake.json` را با `run_id`، `document_hash`، نام و digest ورودی‌های ثابت‌شده منتشر می‌کند. فایل باید این موارد را نگه دارد:
 
-- A block ledger in document order with exactly one row per block. Include source identity, kind, initial coverage hint and references to original candidates. Initial review status is pending. Stage 2 coverage is a hint, including has_rules and non_security. Retain orphan or duplicate hints as diagnostics.
-- A candidate ledger covering entities, roles, fields, rule cards, explicit principles, coverage records, and unresolved items. Give each occurrence an opaque run-local ID independent of a provided local ID. Point each record to its exact position in the immutable artifact. Keep type, source references and duplicate or malformed diagnostics. Never overwrite one occurrence with another. Quarantine invalid items but schedule their recoverable source for review.
-- A manual override ledger. Retain add, replace and disable outcomes and original and replacement lineage. Preserve the existing override targeting contract. Translate applied outcomes into candidate directives once. Disabled originals remain in history and cannot be silently reintroduced as active duplicates. Replacement and addition require ordinary semantic review; a directive is not proof of document support. Record broken directives without discarding the unaffected model.
-- A summary with counts, damaged references, missing initial coverage hints, and audit references. Keep historical structural_model.json and structural_report.md as described in the README. Those are not required inputs to stage 4.
+- یک ردیف به‌ازای هر بند، به ترتیب سند، با شناسه‌ی منبع، نوع، سرنخ اولیه‌ی پوشش و پیوند به نامزدهای اصلی. وضعیت بازبینی اولیه `pending` است. وضعیت‌های مرحله‌ی ۲ مانند `has_rules` و `non_security` فقط سرنخ‌اند. سرنخ تکراری یا بی‌پشتوانه به‌صورت diagnostic ثبت می‌شود.
+- هر رخداد موجودیت، نقش، فیلد، کارت قاعده، اصل صریح، پوشش و مورد حل‌نشده. هر رخداد شناسه‌ی محلی مستقل از `local_id` می‌گیرد و به جایگاه دقیق در artifact تغییرناپذیر اشاره می‌کند. نوع، شاهد منبع و تشخیص خرابی یا تکرار ثبت می‌شوند؛ رخدادها روی هم نوشته نمی‌شوند. نامزد ناسالم قرنطینه می‌شود و شاهد قابل بازیابی‌اش برای بازبینی حفظ می‌ماند.
+- سابقه‌ی اصلاح دستی با عمل‌های `add`، `replace` و `disable`، نتیجه و lineage میان نسخه‌ی اصلی و جایگزین. قرارداد هدف‌گیری فعلی حفظ می‌شود. مورد غیرفعال در سابقه می‌ماند و بی‌صدا به‌عنوان نامزد فعال بازنمی‌گردد. افزودن و جایگزینی همچنان به بازبینی معنایی نیاز دارند؛ فرمان دستی شاهد پشتیبانی سند نیست. فرمان خراب نباید مدل نامرتبط را دور بریزد.
+- خلاصه‌ی شمارش‌ها، ارجاع‌های خراب، سرنخ‌های اولیه‌ی پوشش جامانده و نشانی ممیزی. فایل‌های سازگار `structural_model.json` و `structural_report.md` نیز تولید می‌شوند؛ مرحله‌ی ۴ به آن‌ها وابسته نیست.
 
-All source evidence is resolvable through frozen artifacts. Avoid copying documents or provider output into logs. Persist through RunStore, apply the existing redaction policy, and keep stage lifecycle events in PipelineRunner.
+تمام شاهدها از ورودی‌های ثابت‌شده قابل بازیابی‌اند. متن سند و پاسخ مدل در trace کپی نمی‌شوند؛ ذخیره‌سازی از `RunStore` و پاک‌سازی موجود پیروی می‌کند. رخدادهای چرخه‌ی عمر را `PipelineRunner` می‌نویسد.
 
-## Acceptance
+## معیارهای پذیرش
 
-- Verify equality of source block IDs to the ledger inventory and conservation of original candidate occurrences, including duplicate local IDs and unknown candidate references.
-- Check mismatch, unsupported schema, missing required file, individual malformed records and recoverable quarantine separately.
-- Verify old overrides and legacy output readers, including an override seen once across later repair rounds.
-- Confirm stage 1 and 2 artifacts retain their exact digests before and after the full analysis flow.
+- شناسه‌های بندهای منبع با موجودی دفتر برابر باشند و همه‌ی رخدادهای نامزد حفظ شوند؛ این شامل `local_id` تکراری و ارجاع نامعتبر است.
+- ناسازگاری هویت، schema پشتیبانی‌نشده، فایل لازمِ غایب، عضو معیوب و قرنطینه‌ی قابل‌بازیابی جدا آزموده شوند.
+- اصلاح‌های قدیمی و خواننده‌های خروجی سازگار بررسی شوند؛ اصلاح یک‌باره در دورهای بعدی ترمیم دوباره اعمال نشود.
+- digest فایل‌های مرحله‌ی ۱ و ۲ پیش و پس از جریان کامل تحلیل ثابت بماند.

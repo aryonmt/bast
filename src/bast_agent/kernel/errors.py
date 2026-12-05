@@ -90,3 +90,15 @@ class Stage3DocumentMismatchError(BastError):
     """Stage 3 inputs ``blocks.json`` and ``model.json`` belong to different runs or documents."""
 
     code: ClassVar[str] = "STAGE3_DOCUMENT_MISMATCH"
+
+
+class OpenApiMissingError(BastError):
+    """A target run was started without a usable OpenAPI document."""
+
+    code: ClassVar[str] = "OPENAPI_MISSING"
+
+
+class OpenApiExternalRefError(BastError):
+    """An OpenAPI document contains an external ``$ref`` outside the local document."""
+
+    code: ClassVar[str] = "OPENAPI_EXTERNAL_REF"

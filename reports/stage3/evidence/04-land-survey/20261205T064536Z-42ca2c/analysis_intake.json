@@ -1,0 +1,753 @@
+{
+  "schema_version": "1.0",
+  "run_id": "20261205T064536Z-42ca2c",
+  "document_hash": "sha256:6a4cadce01bf5c7fe6db7f5439ba6ecdc0a618e775e69ec29f49afc9cd2c1b05",
+  "inputs": {
+    "blocks.json": "sha256:362f4bf228bd90b0694d9ed1fe021910b23e93c6776a5c84a630db64cbbaee64",
+    "model.json": "sha256:1f3a86a58e9a674cc200349f8387387d0eea841ee79a1f9212c3949eda27308f"
+  },
+  "blocks": [
+    {
+      "block_id": "B-01-01",
+      "kind": "heading",
+      "candidate_ids": [
+        "C-a02c500d5dfddb2a642ac603"
+      ],
+      "coverage_hint_ids": [
+        "C-a02c500d5dfddb2a642ac603"
+      ],
+      "review_status": "pending"
+    },
+    {
+      "block_id": "B-01-02",
+      "kind": "paragraph",
+      "candidate_ids": [
+        "C-3cdf423b78fd57252c2afd92",
+        "C-c995ed311d4317bad248c463",
+        "C-e8fd1fb8f238f3692971dfad",
+        "C-bf3891128f1bc8271aa22332",
+        "C-491deb718d180643e4cc0274",
+        "C-527c80282736c84bcb18c774",
+        "C-6b1794c3f28f3caf823f0c65"
+      ],
+      "coverage_hint_ids": [
+        "C-6b1794c3f28f3caf823f0c65"
+      ],
+      "review_status": "pending"
+    },
+    {
+      "block_id": "B-01-03",
+      "kind": "heading",
+      "candidate_ids": [
+        "C-8a21737b65560599d492f8e5"
+      ],
+      "coverage_hint_ids": [
+        "C-8a21737b65560599d492f8e5"
+      ],
+      "review_status": "pending"
+    },
+    {
+      "block_id": "B-01-04",
+      "kind": "table_row",
+      "candidate_ids": [
+        "C-d196292dbaa66b03090d0c4e"
+      ],
+      "coverage_hint_ids": [
+        "C-d196292dbaa66b03090d0c4e"
+      ],
+      "review_status": "pending"
+    },
+    {
+      "block_id": "B-01-05",
+      "kind": "table_row",
+      "candidate_ids": [
+        "C-c995ed311d4317bad248c463",
+        "C-bebd6bc87779ef09a6bd0809",
+        "C-54cced84e3cb0a3cc3421749",
+        "C-ca19faf2add759a3e8a50777"
+      ],
+      "coverage_hint_ids": [
+        "C-ca19faf2add759a3e8a50777"
+      ],
+      "review_status": "pending"
+    },
+    {
+      "block_id": "B-01-06",
+      "kind": "table_row",
+      "candidate_ids": [
+        "C-c995ed311d4317bad248c463",
+        "C-cf5cd9daecbfb54b25fad473",
+        "C-170971a7e5b6d6b7888f428b",
+        "C-0a835d76a23347ae53312b12",
+        "C-1a36789d04db84addbb7c0ce"
+      ],
+      "coverage_hint_ids": [
+        "C-1a36789d04db84addbb7c0ce"
+      ],
+      "review_status": "pending"
+    },
+    {
+      "block_id": "B-01-07",
+      "kind": "table_row",
+      "candidate_ids": [
+        "C-3cdf423b78fd57252c2afd92",
+        "C-1ed4659b0822e961fd34bf85",
+        "C-905afced925f0ff4bb5a815b",
+        "C-38ad604cbfdeb091ff19c632"
+      ],
+      "coverage_hint_ids": [
+        "C-38ad604cbfdeb091ff19c632"
+      ],
+      "review_status": "pending"
+    },
+    {
+      "block_id": "B-01-08",
+      "kind": "heading",
+      "candidate_ids": [
+        "C-2165db6f81ebd1559ffaf31b"
+      ],
+      "coverage_hint_ids": [
+        "C-2165db6f81ebd1559ffaf31b"
+      ],
+      "review_status": "pending"
+    },
+    {
+      "block_id": "B-01-09",
+      "kind": "list_item",
+      "candidate_ids": [
+        "C-527c80282736c84bcb18c774",
+        "C-bbc6358dffaa71755fcdadc0"
+      ],
+      "coverage_hint_ids": [
+        "C-bbc6358dffaa71755fcdadc0"
+      ],
+      "review_status": "pending"
+    },
+    {
+      "block_id": "B-01-10",
+      "kind": "list_item",
+      "candidate_ids": [
+        "C-c995ed311d4317bad248c463",
+        "C-bebd6bc87779ef09a6bd0809",
+        "C-14123489cca5be7f9a332485",
+        "C-7e69b432c6d3441345d407c1"
+      ],
+      "coverage_hint_ids": [
+        "C-7e69b432c6d3441345d407c1"
+      ],
+      "review_status": "pending"
+    },
+    {
+      "block_id": "B-01-11",
+      "kind": "list_item",
+      "candidate_ids": [
+        "C-3cdf423b78fd57252c2afd92",
+        "C-e8fd1fb8f238f3692971dfad",
+        "C-d75266040f9d475ff80da953"
+      ],
+      "coverage_hint_ids": [
+        "C-d75266040f9d475ff80da953"
+      ],
+      "review_status": "pending"
+    },
+    {
+      "block_id": "B-02-01",
+      "kind": "heading",
+      "candidate_ids": [
+        "C-7d4f67a2a844aac70d15d8d4"
+      ],
+      "coverage_hint_ids": [
+        "C-7d4f67a2a844aac70d15d8d4"
+      ],
+      "review_status": "pending"
+    },
+    {
+      "block_id": "B-02-02",
+      "kind": "paragraph",
+      "candidate_ids": [
+        "C-c995ed311d4317bad248c463",
+        "C-bebd6bc87779ef09a6bd0809",
+        "C-170971a7e5b6d6b7888f428b",
+        "C-18baafa823127930c193d1cc"
+      ],
+      "coverage_hint_ids": [
+        "C-18baafa823127930c193d1cc"
+      ],
+      "review_status": "pending"
+    },
+    {
+      "block_id": "B-02-03",
+      "kind": "heading",
+      "candidate_ids": [
+        "C-c309a005de2bde82109472c9"
+      ],
+      "coverage_hint_ids": [
+        "C-c309a005de2bde82109472c9"
+      ],
+      "review_status": "pending"
+    },
+    {
+      "block_id": "B-02-04",
+      "kind": "list_item",
+      "candidate_ids": [
+        "C-c995ed311d4317bad248c463",
+        "C-bebd6bc87779ef09a6bd0809",
+        "C-511cd8e1e7b7adb4b670a8c8",
+        "C-c0fe97a486fe07e5c5ad77ec"
+      ],
+      "coverage_hint_ids": [
+        "C-c0fe97a486fe07e5c5ad77ec"
+      ],
+      "review_status": "pending"
+    },
+    {
+      "block_id": "B-02-05",
+      "kind": "list_item",
+      "candidate_ids": [
+        "C-c995ed311d4317bad248c463",
+        "C-d88dd9173f583f88510e59f7",
+        "C-2039309a47c4655ac9f3b5ef"
+      ],
+      "coverage_hint_ids": [
+        "C-2039309a47c4655ac9f3b5ef"
+      ],
+      "review_status": "pending"
+    },
+    {
+      "block_id": "B-02-06",
+      "kind": "list_item",
+      "candidate_ids": [
+        "C-c995ed311d4317bad248c463",
+        "C-bebd6bc87779ef09a6bd0809",
+        "C-58e02d76a81cbecf43d5cfb6",
+        "C-b06eebf8fb47881b803e47c7"
+      ],
+      "coverage_hint_ids": [
+        "C-b06eebf8fb47881b803e47c7"
+      ],
+      "review_status": "pending"
+    },
+    {
+      "block_id": "B-02-07",
+      "kind": "list_item",
+      "candidate_ids": [
+        "C-170971a7e5b6d6b7888f428b",
+        "C-1ed4659b0822e961fd34bf85",
+        "C-a0a36d94e245ef8cff4f92da",
+        "C-74c5e917307e116489bfcc9d",
+        "C-8c93b6b376356fca433acc03",
+        "C-8c43fa90f06c8cada9e85c85"
+      ],
+      "coverage_hint_ids": [
+        "C-8c43fa90f06c8cada9e85c85"
+      ],
+      "review_status": "pending"
+    },
+    {
+      "block_id": "B-02-08",
+      "kind": "paragraph",
+      "candidate_ids": [
+        "C-3cdf423b78fd57252c2afd92",
+        "C-1ed4659b0822e961fd34bf85",
+        "C-3edf6675ac85cef7afe0440d"
+      ],
+      "coverage_hint_ids": [
+        "C-3edf6675ac85cef7afe0440d"
+      ],
+      "review_status": "pending"
+    }
+  ],
+  "candidates": [
+    {
+      "candidate_id": "C-3cdf423b78fd57252c2afd92",
+      "kind": "entities",
+      "position": 0,
+      "local_id": "s01_p01_entity_01",
+      "source_blocks": [
+        "B-01-02",
+        "B-01-07",
+        "B-01-11",
+        "B-02-08"
+      ],
+      "unknown_blocks": [],
+      "quarantined": false,
+      "diagnostics": []
+    },
+    {
+      "candidate_id": "C-c995ed311d4317bad248c463",
+      "kind": "entities",
+      "position": 1,
+      "local_id": "s01_p01_entity_02",
+      "source_blocks": [
+        "B-01-02",
+        "B-01-05",
+        "B-01-06",
+        "B-01-10",
+        "B-02-02",
+        "B-02-04",
+        "B-02-05",
+        "B-02-06"
+      ],
+      "unknown_blocks": [],
+      "quarantined": false,
+      "diagnostics": []
+    },
+    {
+      "candidate_id": "C-cf5cd9daecbfb54b25fad473",
+      "kind": "entities",
+      "position": 2,
+      "local_id": "s01_p01_entity_03",
+      "source_blocks": [
+        "B-01-06"
+      ],
+      "unknown_blocks": [],
+      "quarantined": false,
+      "diagnostics": []
+    },
+    {
+      "candidate_id": "C-bebd6bc87779ef09a6bd0809",
+      "kind": "business_roles",
+      "position": 0,
+      "local_id": "s01_p01_role_01",
+      "source_blocks": [
+        "B-01-05",
+        "B-01-10",
+        "B-02-02",
+        "B-02-04",
+        "B-02-06"
+      ],
+      "unknown_blocks": [],
+      "quarantined": false,
+      "diagnostics": []
+    },
+    {
+      "candidate_id": "C-170971a7e5b6d6b7888f428b",
+      "kind": "business_roles",
+      "position": 1,
+      "local_id": "s01_p01_role_02",
+      "source_blocks": [
+        "B-01-06",
+        "B-02-02",
+        "B-02-07"
+      ],
+      "unknown_blocks": [],
+      "quarantined": false,
+      "diagnostics": []
+    },
+    {
+      "candidate_id": "C-1ed4659b0822e961fd34bf85",
+      "kind": "business_roles",
+      "position": 2,
+      "local_id": "s01_p01_role_03",
+      "source_blocks": [
+        "B-01-07",
+        "B-02-07",
+        "B-02-08"
+      ],
+      "unknown_blocks": [],
+      "quarantined": false,
+      "diagnostics": []
+    },
+    {
+      "candidate_id": "C-e8fd1fb8f238f3692971dfad",
+      "kind": "business_fields",
+      "position": 0,
+      "local_id": "s01_p01_field_01",
+      "source_blocks": [
+        "B-01-02",
+        "B-01-11"
+      ],
+      "unknown_blocks": [],
+      "quarantined": false,
+      "diagnostics": []
+    },
+    {
+      "candidate_id": "C-bf3891128f1bc8271aa22332",
+      "kind": "business_fields",
+      "position": 1,
+      "local_id": "s01_p01_field_02",
+      "source_blocks": [
+        "B-01-02"
+      ],
+      "unknown_blocks": [],
+      "quarantined": false,
+      "diagnostics": []
+    },
+    {
+      "candidate_id": "C-491deb718d180643e4cc0274",
+      "kind": "business_fields",
+      "position": 2,
+      "local_id": "s01_p01_field_03",
+      "source_blocks": [
+        "B-01-02"
+      ],
+      "unknown_blocks": [],
+      "quarantined": false,
+      "diagnostics": []
+    },
+    {
+      "candidate_id": "C-527c80282736c84bcb18c774",
+      "kind": "business_fields",
+      "position": 3,
+      "local_id": "s01_p01_field_04",
+      "source_blocks": [
+        "B-01-02",
+        "B-01-09"
+      ],
+      "unknown_blocks": [],
+      "quarantined": false,
+      "diagnostics": []
+    },
+    {
+      "candidate_id": "C-a0a36d94e245ef8cff4f92da",
+      "kind": "business_fields",
+      "position": 4,
+      "local_id": "s02_p01_field_01",
+      "source_blocks": [
+        "B-02-07"
+      ],
+      "unknown_blocks": [],
+      "quarantined": false,
+      "diagnostics": []
+    },
+    {
+      "candidate_id": "C-74c5e917307e116489bfcc9d",
+      "kind": "business_fields",
+      "position": 5,
+      "local_id": "s02_p01_field_02",
+      "source_blocks": [
+        "B-02-07"
+      ],
+      "unknown_blocks": [],
+      "quarantined": false,
+      "diagnostics": []
+    },
+    {
+      "candidate_id": "C-54cced84e3cb0a3cc3421749",
+      "kind": "cards",
+      "position": 0,
+      "local_id": "s01_p01_rule_01",
+      "source_blocks": [
+        "B-01-05"
+      ],
+      "unknown_blocks": [],
+      "quarantined": false,
+      "diagnostics": []
+    },
+    {
+      "candidate_id": "C-0a835d76a23347ae53312b12",
+      "kind": "cards",
+      "position": 1,
+      "local_id": "s01_p01_rule_02",
+      "source_blocks": [
+        "B-01-06"
+      ],
+      "unknown_blocks": [],
+      "quarantined": false,
+      "diagnostics": []
+    },
+    {
+      "candidate_id": "C-905afced925f0ff4bb5a815b",
+      "kind": "cards",
+      "position": 2,
+      "local_id": "s01_p01_rule_03",
+      "source_blocks": [
+        "B-01-07"
+      ],
+      "unknown_blocks": [],
+      "quarantined": false,
+      "diagnostics": []
+    },
+    {
+      "candidate_id": "C-14123489cca5be7f9a332485",
+      "kind": "cards",
+      "position": 3,
+      "local_id": "s01_p01_rule_05",
+      "source_blocks": [
+        "B-01-10"
+      ],
+      "unknown_blocks": [],
+      "quarantined": false,
+      "diagnostics": []
+    },
+    {
+      "candidate_id": "C-511cd8e1e7b7adb4b670a8c8",
+      "kind": "cards",
+      "position": 4,
+      "local_id": "s02_p01_rule_01",
+      "source_blocks": [
+        "B-02-04"
+      ],
+      "unknown_blocks": [],
+      "quarantined": false,
+      "diagnostics": []
+    },
+    {
+      "candidate_id": "C-d88dd9173f583f88510e59f7",
+      "kind": "cards",
+      "position": 5,
+      "local_id": "s02_p01_rule_02",
+      "source_blocks": [
+        "B-02-05"
+      ],
+      "unknown_blocks": [],
+      "quarantined": false,
+      "diagnostics": []
+    },
+    {
+      "candidate_id": "C-58e02d76a81cbecf43d5cfb6",
+      "kind": "cards",
+      "position": 6,
+      "local_id": "s02_p01_rule_03",
+      "source_blocks": [
+        "B-02-06"
+      ],
+      "unknown_blocks": [],
+      "quarantined": false,
+      "diagnostics": []
+    },
+    {
+      "candidate_id": "C-8c93b6b376356fca433acc03",
+      "kind": "cards",
+      "position": 7,
+      "local_id": "s02_p01_rule_04",
+      "source_blocks": [
+        "B-02-07"
+      ],
+      "unknown_blocks": [],
+      "quarantined": false,
+      "diagnostics": []
+    },
+    {
+      "candidate_id": "C-a02c500d5dfddb2a642ac603",
+      "kind": "block_coverage",
+      "position": 0,
+      "local_id": null,
+      "source_blocks": [
+        "B-01-01"
+      ],
+      "unknown_blocks": [],
+      "quarantined": false,
+      "diagnostics": []
+    },
+    {
+      "candidate_id": "C-6b1794c3f28f3caf823f0c65",
+      "kind": "block_coverage",
+      "position": 1,
+      "local_id": null,
+      "source_blocks": [
+        "B-01-02"
+      ],
+      "unknown_blocks": [],
+      "quarantined": false,
+      "diagnostics": []
+    },
+    {
+      "candidate_id": "C-8a21737b65560599d492f8e5",
+      "kind": "block_coverage",
+      "position": 2,
+      "local_id": null,
+      "source_blocks": [
+        "B-01-03"
+      ],
+      "unknown_blocks": [],
+      "quarantined": false,
+      "diagnostics": []
+    },
+    {
+      "candidate_id": "C-d196292dbaa66b03090d0c4e",
+      "kind": "block_coverage",
+      "position": 3,
+      "local_id": null,
+      "source_blocks": [
+        "B-01-04"
+      ],
+      "unknown_blocks": [],
+      "quarantined": false,
+      "diagnostics": []
+    },
+    {
+      "candidate_id": "C-ca19faf2add759a3e8a50777",
+      "kind": "block_coverage",
+      "position": 4,
+      "local_id": null,
+      "source_blocks": [
+        "B-01-05"
+      ],
+      "unknown_blocks": [],
+      "quarantined": false,
+      "diagnostics": []
+    },
+    {
+      "candidate_id": "C-1a36789d04db84addbb7c0ce",
+      "kind": "block_coverage",
+      "position": 5,
+      "local_id": null,
+      "source_blocks": [
+        "B-01-06"
+      ],
+      "unknown_blocks": [],
+      "quarantined": false,
+      "diagnostics": []
+    },
+    {
+      "candidate_id": "C-38ad604cbfdeb091ff19c632",
+      "kind": "block_coverage",
+      "position": 6,
+      "local_id": null,
+      "source_blocks": [
+        "B-01-07"
+      ],
+      "unknown_blocks": [],
+      "quarantined": false,
+      "diagnostics": []
+    },
+    {
+      "candidate_id": "C-2165db6f81ebd1559ffaf31b",
+      "kind": "block_coverage",
+      "position": 7,
+      "local_id": null,
+      "source_blocks": [
+        "B-01-08"
+      ],
+      "unknown_blocks": [],
+      "quarantined": false,
+      "diagnostics": []
+    },
+    {
+      "candidate_id": "C-bbc6358dffaa71755fcdadc0",
+      "kind": "block_coverage",
+      "position": 8,
+      "local_id": null,
+      "source_blocks": [
+        "B-01-09"
+      ],
+      "unknown_blocks": [],
+      "quarantined": false,
+      "diagnostics": []
+    },
+    {
+      "candidate_id": "C-7e69b432c6d3441345d407c1",
+      "kind": "block_coverage",
+      "position": 9,
+      "local_id": null,
+      "source_blocks": [
+        "B-01-10"
+      ],
+      "unknown_blocks": [],
+      "quarantined": false,
+      "diagnostics": []
+    },
+    {
+      "candidate_id": "C-d75266040f9d475ff80da953",
+      "kind": "block_coverage",
+      "position": 10,
+      "local_id": null,
+      "source_blocks": [
+        "B-01-11"
+      ],
+      "unknown_blocks": [],
+      "quarantined": false,
+      "diagnostics": []
+    },
+    {
+      "candidate_id": "C-7d4f67a2a844aac70d15d8d4",
+      "kind": "block_coverage",
+      "position": 11,
+      "local_id": null,
+      "source_blocks": [
+        "B-02-01"
+      ],
+      "unknown_blocks": [],
+      "quarantined": false,
+      "diagnostics": []
+    },
+    {
+      "candidate_id": "C-18baafa823127930c193d1cc",
+      "kind": "block_coverage",
+      "position": 12,
+      "local_id": null,
+      "source_blocks": [
+        "B-02-02"
+      ],
+      "unknown_blocks": [],
+      "quarantined": false,
+      "diagnostics": []
+    },
+    {
+      "candidate_id": "C-c309a005de2bde82109472c9",
+      "kind": "block_coverage",
+      "position": 13,
+      "local_id": null,
+      "source_blocks": [
+        "B-02-03"
+      ],
+      "unknown_blocks": [],
+      "quarantined": false,
+      "diagnostics": []
+    },
+    {
+      "candidate_id": "C-c0fe97a486fe07e5c5ad77ec",
+      "kind": "block_coverage",
+      "position": 14,
+      "local_id": null,
+      "source_blocks": [
+        "B-02-04"
+      ],
+      "unknown_blocks": [],
+      "quarantined": false,
+      "diagnostics": []
+    },
+    {
+      "candidate_id": "C-2039309a47c4655ac9f3b5ef",
+      "kind": "block_coverage",
+      "position": 15,
+      "local_id": null,
+      "source_blocks": [
+        "B-02-05"
+      ],
+      "unknown_blocks": [],
+      "quarantined": false,
+      "diagnostics": []
+    },
+    {
+      "candidate_id": "C-b06eebf8fb47881b803e47c7",
+      "kind": "block_coverage",
+      "position": 16,
+      "local_id": null,
+      "source_blocks": [
+        "B-02-06"
+      ],
+      "unknown_blocks": [],
+      "quarantined": false,
+      "diagnostics": []
+    },
+    {
+      "candidate_id": "C-8c43fa90f06c8cada9e85c85",
+      "kind": "block_coverage",
+      "position": 17,
+      "local_id": null,
+      "source_blocks": [
+        "B-02-07"
+      ],
+      "unknown_blocks": [],
+      "quarantined": false,
+      "diagnostics": []
+    },
+    {
+      "candidate_id": "C-3edf6675ac85cef7afe0440d",
+      "kind": "block_coverage",
+      "position": 18,
+      "local_id": null,
+      "source_blocks": [
+        "B-02-08"
+      ],
+      "unknown_blocks": [],
+      "quarantined": false,
+      "diagnostics": []
+    }
+  ],
+  "override_digest": null,
+  "override_outcomes": [],
+  "override_directives": []
+}

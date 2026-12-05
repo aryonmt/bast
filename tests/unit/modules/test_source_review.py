@@ -124,6 +124,62 @@ def test_source_windows_are_batched_but_each_target_keeps_its_own_result() -> No
     assert [item.batch_id for item in result] == [1, 1, 1, 2, 2]
 
 
+def test_source_review_reanchors_an_exact_claim_with_bad_but_in_bounds_offsets() -> None:
+    sentence = "فقط کارشناس می‌تواند پرونده را تأیید کند."
+    prefix = "شرح کلی سامانه. "
+    text = f"{prefix}{sentence} گزارش برای ممیزی ذخیره می‌شود."
+    block = Block(
+        id="b",
+        type="paragraph",
+        text=text,
+        section_no="1",
+        block_no="1",
+        line_start=1,
+        line_end=1,
+        source_start_byte=0,
+        source_end_byte=len(text.encode()),
+    )
+
+    class OffsetReviewer:
+        def generate_structured[T: BaseModel](self, request: LlmRequest[T]) -> LlmResponse[T]:
+            [window] = json.loads(request.user_prompt)["windows"]
+            cited = {**window["review"]["target"]["span"], "start": 2, "end": 18}
+            result = request.response_schema.model_validate(
+                {
+                    "items": [
+                        {
+                            "window_id": window["window_id"],
+                            "answer": {
+                                "disposition": "claims",
+                                "claims": [
+                                    {
+                                        "text": sentence,
+                                        "evidence": [cited],
+                                        "kind": "rule",
+                                        "semantic_status": "supported",
+                                        "encoding_status": "unresolved",
+                                        "relevance": "permission",
+                                        "policy_draft": None,
+                                    }
+                                ],
+                            },
+                        }
+                    ]
+                }
+            )
+            return LlmResponse(
+                parsed=result, raw_text="", model="test", model_version="1", duration_ms=0
+            )
+
+    [audit] = SourceReviewer(OffsetReviewer(), FakeClock()).review((block,))
+
+    assert audit.answer is not None
+    [claim] = audit.answer.claims
+    [cited] = claim.evidence
+    assert cited.start == len(prefix)
+    assert text[cited.start : cited.end] == sentence
+
+
 def test_uncertain_answer_can_include_claims_without_being_treated_as_context() -> None:
     answer = WindowAnswer.model_validate(
         {

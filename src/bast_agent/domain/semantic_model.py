@@ -5,7 +5,7 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field
 
 from bast_agent.domain.document_review import EvidenceSpan, WindowAudit
-from bast_agent.domain.policy import PolicyClaim
+from bast_agent.domain.policy import PolicyClaim, PolicyScope
 
 SemanticStatus = Literal["supported", "provisional", "unsupported", "unreviewed"]
 
@@ -27,6 +27,7 @@ class SemanticClaim(BaseModel):
     dissent: tuple[str, ...] = ()
     relevance: Literal["permission", "other", "unknown"] = "unknown"
     policy: PolicyClaim | None = None
+    affected_scope: PolicyScope | None = None
 
 
 class SemanticSnapshot(BaseModel):
