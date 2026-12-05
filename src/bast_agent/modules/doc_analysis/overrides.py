@@ -27,16 +27,16 @@ def _extract_raw_list(raw_payload: object) -> tuple[list[object] | None, list[Ov
 
 def extract_override_entries(
     raw_payload: object,
-) -> tuple[list[dict[str, Any]], list[OverrideOutcome]]:
+) -> tuple[list[tuple[int, dict[str, Any]]], list[OverrideOutcome]]:
     """Normalize ``rules_override.json`` into a list of override action dicts."""
     entries, parse_errs = _extract_raw_list(raw_payload)
     if entries is None:
         return [], parse_errs
-    valid_dicts: list[dict[str, Any]] = []
+    valid_dicts: list[tuple[int, dict[str, Any]]] = []
     malformed: list[OverrideOutcome] = []
     for idx, entry in enumerate(entries):
         if isinstance(entry, dict):
-            valid_dicts.append(entry)
+            valid_dicts.append((idx, entry))
         else:
             err = make_error("INVALID_OVERRIDE_ENTRY", "Override entry must be an object")
             malformed.append(
@@ -196,11 +196,18 @@ def apply_rules_overrides(
     cards: list[dict[str, Any]],
     ref_index: ValidRefIndex,
     lookup: NameLookup,
+    *,
+    applied_slots: dict[int, int] | None = None,
 ) -> list[OverrideOutcome]:
     """Apply ``rules_override.json`` entries to validated cards in place and recompute IDs."""
     entries, outcomes = extract_override_entries(raw_override_payload)
-    for idx, entry in enumerate(entries):
-        outcomes.append(_apply_single_override(idx, entry, cards, ref_index))
+    for idx, entry in entries:
+        pos = len(cards) if entry.get("action") == "add" else _find_target_index(cards, entry)
+        outcome = _apply_single_override(idx, entry, cards, ref_index)
+        outcomes.append(outcome)
+        if outcome.applied and pos is not None and applied_slots is not None:
+            applied_slots[idx] = pos
+    outcomes.sort(key=lambda outcome: outcome.index)
     assign_card_stable_ids(cards, lookup)
     by_lid = {str(c.get("local_id")): c.get("rule_key") for c in cards}
     for outcome in outcomes:

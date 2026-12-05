@@ -51,8 +51,17 @@ ALL_STAGES: tuple[StageSpec, ...] = (
         ("T05", "T06"),
         implemented=True,
     ),
-    StageSpec(4, "s04_semantic_judge", "doc_analysis", "Semantic judge", ("T05",)),
-    StageSpec(5, "s05_matrix", "doc_analysis", "Authorization matrix", ("T04", "T10")),
+    StageSpec(
+        4, "s04_semantic_judge", "doc_analysis", "Semantic judge", ("T05",), implemented=True
+    ),
+    StageSpec(
+        5,
+        "s05_matrix",
+        "doc_analysis",
+        "Authorization matrix",
+        ("T04", "T10"),
+        implemented=True,
+    ),
     StageSpec(6, "s06_system_map", "scenario_gen", "System map", ("T10", "T12")),
     StageSpec(7, "s07_objectives", "scenario_gen", "Test objectives", ("T07", "T08", "T09", "T10")),
     StageSpec(

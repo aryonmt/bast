@@ -2,10 +2,24 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
-from typing import Protocol
+from dataclasses import dataclass, field
+from typing import TYPE_CHECKING, Protocol
 
 from pydantic import BaseModel
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+
+STAGE4_PURPOSES = frozenset(
+    {
+        "review_business_document_source",
+        "reconcile_candidates",
+        "encode_document_policies",
+        "review_global_inventory",
+        "propose_semantic_repair",
+        "review_semantic_repair",
+    }
+)
 
 
 class LlmError(Exception):
@@ -43,6 +57,8 @@ class LlmRequest[T: BaseModel]:
         response_schema: Pydantic model class validating the structured output.
         temperature: Sampling temperature (``0.0`` for deterministic extraction).
         purpose: Short machine-readable tag such as ``extract_section``.
+        call_ref: Local correlation identifier for logs, never sent to the model.
+        on_key_error: Optional local callback for a safe key label and failure description.
     """
 
     system_prompt: str
@@ -50,6 +66,8 @@ class LlmRequest[T: BaseModel]:
     response_schema: type[T]
     temperature: float = 0.0
     purpose: str = "extract"
+    call_ref: str | None = None
+    on_key_error: Callable[[str], None] | None = field(default=None, repr=False, compare=False)
 
 
 @dataclass(frozen=True, slots=True)

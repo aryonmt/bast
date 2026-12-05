@@ -18,11 +18,15 @@ def test_probing_and_report_are_implemented_with_the_agent_loop_task():
         "s01_ingest",
         "s02_extract",
         "s03_structural_check",
+        "s04_semantic_judge",
+        "s05_matrix",
         "s08_agent_loop",
         "s10_report",
     ]
 
 
-def test_skip_reason_names_the_pending_tasks():
+def test_document_analysis_stages_are_registered_as_implemented():
     semantic = next(spec for spec in ALL_STAGES if spec.name == "s04_semantic_judge")
-    assert semantic.skip_reason == "not_implemented: tasks T05 pending"
+    matrix = next(spec for spec in ALL_STAGES if spec.name == "s05_matrix")
+    assert semantic.implemented
+    assert matrix.implemented

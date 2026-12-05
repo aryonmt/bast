@@ -1,0 +1,338 @@
+{
+  "schema_version": "1.0",
+  "system_id": "03-real-estate",
+  "document_path": "test-systems/03-real-estate/docs/ba/real_estate_ba_full.md",
+  "document_hash": "sha256:b77949952e2ca1836e87a81979b84d8fe5bc6d9ce000507c85e12a1a6296bb35",
+  "role_universe": ["مالک", "خریدار", "مشاور", "بازبین"],
+  "rules": [
+    {
+      "rule_id": "BR-RE-01",
+      "block_id": "B-01-10",
+      "source_text": "قاعدهٔ BR-RE-01: آگهی تازه با وضعیت `pending_review` ثبت می‌شود.",
+      "category": "workflow_initial_state",
+      "expected_relevance": "other",
+      "expected_effect": "state_invariant",
+      "resource_names": ["آگهی", "ملک"],
+      "actions": ["create"],
+      "conditions": [{"fact": "initial_status", "expected": "pending_review"}],
+      "critical_queries": []
+    },
+    {
+      "rule_id": "BR-RE-02",
+      "block_id": "B-01-11",
+      "source_text": "قاعدهٔ BR-RE-02: فقط بازبین مستقل می‌تواند آگهی را منتشر یا رد کند.",
+      "category": "role_exclusivity",
+      "expected_relevance": "permission",
+      "expected_effect": "allow_closed_roles",
+      "resource_names": ["آگهی", "ملک"],
+      "actions": ["publish", "reject"],
+      "allowed_roles": ["بازبین"],
+      "conditions": [{"fact": "actor_is_independent", "expected": true}],
+      "critical_queries": [
+        {
+          "case_id": "re_02_reviewer_publish_allow",
+          "actor_roles": ["بازبین"],
+          "action": "publish",
+          "facts": {"actor_is_independent": true},
+          "expected": "allow"
+        },
+        {
+          "case_id": "re_02_owner_publish_deny",
+          "actor_roles": ["مالک"],
+          "action": "publish",
+          "facts": {"actor_is_owner": true},
+          "expected": "deny"
+        },
+        {
+          "case_id": "re_02_agent_publish_deny",
+          "actor_roles": ["مشاور"],
+          "action": "publish",
+          "facts": {},
+          "expected": "deny"
+        },
+        {
+          "case_id": "re_02_buyer_reject_deny",
+          "actor_roles": ["خریدار"],
+          "action": "reject",
+          "facts": {},
+          "expected": "deny"
+        }
+      ]
+    },
+    {
+      "rule_id": "BR-RE-03",
+      "block_id": "B-01-12",
+      "source_text": "قاعدهٔ BR-RE-03: آگهی در انتظار بررسی برای فهرست عمومی نمایش داده نمی‌شود.",
+      "category": "state_visibility",
+      "expected_relevance": "permission",
+      "expected_effect": "deny",
+      "resource_names": ["آگهی", "ملک"],
+      "actions": ["list_public", "view_public"],
+      "conditions": [{"fact": "status", "expected": "pending_review"}],
+      "critical_queries": [
+        {
+          "case_id": "re_03_pending_public_list_deny",
+          "actor_roles": ["خریدار"],
+          "action": "list_public",
+          "facts": {"status": "pending_review"},
+          "expected": "deny"
+        }
+      ]
+    },
+    {
+      "rule_id": "BR-RE-04",
+      "block_id": "B-02-05",
+      "source_text": "قاعدهٔ BR-RE-04: خریدار فقط پیشنهادهای خودش را می‌بیند.",
+      "category": "ownership_scope",
+      "expected_relevance": "permission",
+      "expected_effect": "deny_non_owner",
+      "resource_names": ["پیشنهاد"],
+      "actions": ["view", "list"],
+      "allowed_roles": ["خریدار"],
+      "conditions": [{"fact": "actor_is_owner", "expected": true}],
+      "critical_queries": [
+        {
+          "case_id": "re_04_buyer_other_offer_deny",
+          "actor_roles": ["خریدار"],
+          "action": "view",
+          "facts": {"actor_is_owner": false},
+          "expected": "deny"
+        },
+        {
+          "case_id": "re_04_buyer_missing_ownership_unknown",
+          "actor_roles": ["خریدار"],
+          "action": "view",
+          "facts": {},
+          "expected": "unknown"
+        }
+      ]
+    },
+    {
+      "rule_id": "BR-RE-05",
+      "block_id": "B-02-06",
+      "source_text": "قاعدهٔ BR-RE-05: فقط مالک ملک پیشنهاد را می‌پذیرد.",
+      "category": "ownership_and_role",
+      "expected_relevance": "permission",
+      "expected_effect": "allow_closed_roles_and_owner",
+      "resource_names": ["پیشنهاد"],
+      "actions": ["accept"],
+      "allowed_roles": ["مالک"],
+      "conditions": [
+        {"fact": "actor_is_property_owner", "expected": true}
+      ],
+      "critical_queries": [
+        {
+          "case_id": "re_05_other_owner_accept_deny",
+          "actor_roles": ["مالک"],
+          "action": "accept",
+          "facts": {"actor_is_property_owner": false, "property_status": "published"},
+          "expected": "deny"
+        },
+        {
+          "case_id": "re_05_buyer_accept_deny",
+          "actor_roles": ["خریدار"],
+          "action": "accept",
+          "facts": {"property_status": "published"},
+          "expected": "deny"
+        },
+        {
+          "case_id": "re_05_agent_accept_deny",
+          "actor_roles": ["مشاور"],
+          "action": "accept",
+          "facts": {"property_status": "published"},
+          "expected": "deny"
+        },
+        {
+          "case_id": "re_05_owner_missing_ownership_unknown",
+          "actor_roles": ["مالک"],
+          "action": "accept",
+          "facts": {"property_status": "published"},
+          "expected": "unknown"
+        }
+      ]
+    },
+    {
+      "rule_id": "BR-RE-06",
+      "block_id": "B-02-07",
+      "source_text": "قاعدهٔ BR-RE-06: پیشنهاد برای ملک منتشرنشده ثبت نمی‌شود.",
+      "category": "workflow_precondition",
+      "expected_relevance": "permission",
+      "expected_effect": "deny",
+      "resource_names": ["پیشنهاد"],
+      "actions": ["create"],
+      "conditions": [{"fact": "property_status", "expected": "pending_review"}],
+      "critical_queries": [
+        {
+          "case_id": "re_06_unpublished_offer_create_deny",
+          "actor_roles": ["خریدار"],
+          "action": "create",
+          "facts": {"property_status": "pending_review"},
+          "expected": "deny"
+        }
+      ]
+    },
+    {
+      "rule_id": "BR-RE-07",
+      "block_id": "B-02-08",
+      "source_text": "قاعدهٔ BR-RE-07: هر پیشنهاد حداکثر یک‌بار پذیرفته می‌شود.",
+      "category": "numeric_idempotency",
+      "expected_relevance": "permission",
+      "expected_effect": "deny_over_limit",
+      "resource_names": ["پیشنهاد"],
+      "actions": ["accept"],
+      "conditions": [{"fact": "acceptance_count", "operator": "lte", "value": 1, "unit": "count"}],
+      "critical_queries": [
+        {
+          "case_id": "re_07_second_accept_deny",
+          "actor_roles": ["مالک"],
+          "action": "accept",
+          "facts": {"actor_is_property_owner": true, "property_status": "published", "acceptance_count": 1},
+          "expected": "deny"
+        }
+      ]
+    },
+    {
+      "rule_id": "BR-RE-08",
+      "block_id": "B-02-09",
+      "source_text": "قاعدهٔ BR-RE-08: سند مالکیت و مدارک هویتی فقط برای مالک همان ملک و بازبین مجاز است.",
+      "category": "field_or_doc_privacy_or_condition",
+      "expected_relevance": "permission",
+      "expected_effect": "allow_disjunction",
+      "resource_names": ["سند مالکیت و مدارک هویتی", "ملک"],
+      "actions": ["view"],
+      "allowed_roles": ["مالک", "بازبین"],
+      "conditions": [
+        {"or": [
+          {"role": "مالک", "fact": "actor_is_property_owner", "expected": true},
+          {"role": "بازبین"}
+        ]}
+      ],
+      "critical_queries": [
+        {
+          "case_id": "re_08_other_owner_deed_deny",
+          "actor_roles": ["مالک"],
+          "action": "view",
+          "facts": {"actor_is_property_owner": false},
+          "expected": "deny"
+        },
+        {
+          "case_id": "re_08_buyer_deed_deny",
+          "actor_roles": ["خریدار"],
+          "action": "view",
+          "facts": {},
+          "expected": "deny"
+        },
+        {
+          "case_id": "re_08_agent_deed_deny",
+          "actor_roles": ["مشاور"],
+          "action": "view",
+          "facts": {},
+          "expected": "deny"
+        },
+        {
+          "case_id": "re_08_reviewer_deed_allow",
+          "actor_roles": ["بازبین"],
+          "action": "view",
+          "facts": {"actor_is_property_owner": false},
+          "expected": "allow"
+        }
+      ]
+    },
+    {
+      "rule_id": "BR-RE-12",
+      "block_id": "B-02-10",
+      "source_text": "قاعدهٔ BR-RE-12: پیشنهاد فقط پس از انتشار رسمی ملک پذیرفته می‌شود.",
+      "category": "workflow_precondition",
+      "expected_relevance": "permission",
+      "expected_effect": "deny_if_not_published",
+      "resource_names": ["پیشنهاد"],
+      "actions": ["accept"],
+      "conditions": [{"fact": "property_status", "expected": "published"}],
+      "critical_queries": [
+        {
+          "case_id": "re_12_accept_unpublished_deny",
+          "actor_roles": ["مالک"],
+          "action": "accept",
+          "facts": {"actor_is_property_owner": true, "property_status": "pending_review"},
+          "expected": "deny"
+        }
+      ]
+    },
+    {
+      "rule_id": "BR-RE-09",
+      "block_id": "B-03-04",
+      "source_text": "قاعدهٔ BR-RE-09: مشاور به اطلاعات هویتی مالک دسترسی ندارد.",
+      "category": "data_privacy",
+      "expected_relevance": "permission",
+      "expected_effect": "deny",
+      "resource_names": ["گزارش داخلی", "ملک"],
+      "fields": ["اطلاعات تماس و شناسه ملی مالک"],
+      "actions": ["view"],
+      "denied_roles": ["مشاور"],
+      "critical_queries": [
+        {
+          "case_id": "re_09_agent_owner_identity_deny",
+          "actor_roles": ["مشاور"],
+          "action": "view",
+          "field": "اطلاعات تماس و شناسه ملی مالک",
+          "facts": {},
+          "expected": "deny"
+        }
+      ]
+    },
+    {
+      "rule_id": "BR-RE-10",
+      "block_id": "B-03-05",
+      "source_text": "قاعدهٔ BR-RE-10: فهرست پیشنهادهای مالک فقط پیشنهادهای ملک‌های همان مالک را نشان می‌دهد.",
+      "category": "ownership_scope",
+      "expected_relevance": "permission",
+      "expected_effect": "deny_non_owner",
+      "resource_names": ["پیشنهاد"],
+      "actions": ["list"],
+      "allowed_roles": ["مالک"],
+      "conditions": [{"fact": "actor_is_property_owner", "expected": true}],
+      "critical_queries": [
+        {
+          "case_id": "re_10_owner_other_property_offers_deny",
+          "actor_roles": ["مالک"],
+          "action": "list",
+          "facts": {"actor_is_property_owner": false},
+          "expected": "deny"
+        }
+      ]
+    },
+    {
+      "rule_id": "BR-RE-11",
+      "block_id": "B-03-06",
+      "source_text": "قاعدهٔ BR-RE-11: دسترسی به سند یک ملک به مالکیت همان ملک یا نقش بازبین محدود است.",
+      "category": "ownership_or_role",
+      "expected_relevance": "permission",
+      "expected_effect": "allow_disjunction",
+      "resource_names": ["سند", "سند مالکیت و مدارک هویتی", "ملک"],
+      "actions": ["view"],
+      "allowed_roles": ["مالک", "بازبین"],
+      "conditions": [
+        {"or": [
+          {"role": "مالک", "fact": "actor_is_property_owner", "expected": true},
+          {"role": "بازبین"}
+        ]}
+      ],
+      "critical_queries": [
+        {
+          "case_id": "re_11_other_owner_doc_deny",
+          "actor_roles": ["مالک"],
+          "action": "view",
+          "facts": {"actor_is_property_owner": false},
+          "expected": "deny"
+        },
+        {
+          "case_id": "re_11_buyer_doc_deny",
+          "actor_roles": ["خریدار"],
+          "action": "view",
+          "facts": {},
+          "expected": "deny"
+        }
+      ]
+    }
+  ]
+}

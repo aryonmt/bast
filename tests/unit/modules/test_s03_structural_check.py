@@ -400,6 +400,32 @@ def test_8_has_rules_with_all_cards_rejected_demoted_to_all_cards_rejected() -> 
     assert res.coverage_summary.demoted_all_cards_rejected == 1
 
 
+@pytest.mark.parametrize("reason", ["A source paragraph was not extracted.", ""])
+def test_context_only_block_with_an_unresolved_extraction_remains_unresolved(reason: str) -> None:
+    model = _base_model()
+    model["cards"] = [card for card in model["cards"] if "sec01_b04" not in card["source_blocks"]]
+    model["block_coverage"][-1] = {"block_id": "sec01_b04", "disposition": "context_only"}
+    model["unresolved_items"] = [
+        {
+            "block_ids": ["sec01_b01", "sec01_b04"],
+            "section_id": None,
+            "reason_code": "INSUFFICIENT_CONTEXT",
+            "reason": reason,
+        }
+    ]
+
+    result = validate_business_model(_make_blocks(), model)
+
+    coverage = {item.block_id: item for item in result.block_coverage}
+    assert coverage["sec01_b01"].disposition == "context_only"
+    assert coverage["sec01_b04"].disposition == "unresolved"
+    assert coverage["sec01_b04"].reason == (
+        reason or "پوشش این بند در مرحله‌ی ۲ حل‌نشده گزارش شده است."
+    )
+    assert result.coverage_summary.status == "incomplete"
+    assert len(result.unresolved_items) == 1
+
+
 def test_9_rule_key_and_version_stability_on_value_and_block_changes() -> None:
     blocks_a = _make_blocks()
     model_a = _base_model()
@@ -468,6 +494,34 @@ def test_10_rules_override_replace_add_disable_and_broken_entry() -> None:
     assert by_id["rule_07"]["validation_status"] == "disabled_by_override"
     assert len(res.override_results) == 4
     assert [o.applied for o in res.override_results] == [True, True, True, False]
+
+
+def test_override_audit_keeps_positions_after_malformed_entry() -> None:
+    result = validate_business_model(
+        _make_blocks(),
+        _base_model(),
+        raw_override=[None, {"action": "disable", "target_local_id": "rule_07", "reason": "x"}],
+    )
+    assert [(item.index, item.applied) for item in result.override_results] == [
+        (0, False),
+        (1, True),
+    ]
+
+
+def test_override_records_original_card_slot_for_lineage() -> None:
+    slots: dict[int, int] = {}
+    model = _base_model()
+    result = validate_business_model(
+        _make_blocks(),
+        model,
+        raw_override=[
+            {"action": "replace", "target_local_id": "rule_06", "card": model["cards"][5]},
+            {"action": "disable", "target_local_id": "rule_07", "reason": "duplicate"},
+        ],
+        applied_slots=slots,
+    )
+    assert all(item.applied for item in result.override_results)
+    assert slots == {0: 5, 1: 6}
 
 
 def test_document_mismatch_raises_stage3_error() -> None:

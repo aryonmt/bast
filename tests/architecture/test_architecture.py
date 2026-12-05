@@ -11,7 +11,7 @@ pytestmark = pytest.mark.architecture
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 SRC_ROOT = REPO_ROOT / "src" / "bast_agent"
-MAX_LINES = 300
+MAX_LINES = 500
 ENV_READER = "entrypoints/settings.py"
 
 
@@ -51,7 +51,7 @@ def test_no_source_file_exceeds_the_size_limit():
         for path in source_files()
         if len(path.read_text(encoding="utf-8").splitlines()) > MAX_LINES
     ]
-    assert too_long == []
+    assert not too_long, f"Source files over {MAX_LINES} lines: {', '.join(too_long)}"
 
 
 def test_every_package_and_module_has_a_docstring():

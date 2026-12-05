@@ -81,6 +81,8 @@ def make_runner(
             limits=IngestLimits(max_document_bytes=max_document_bytes, max_block_bytes=6_000),
             redact=lambda value: value,
             llm=ScriptedLlm(),
+            reviewer=ScriptedLlm(),
+            clock=clock,
         )
         return PipelineRunner(stages, deps)
 

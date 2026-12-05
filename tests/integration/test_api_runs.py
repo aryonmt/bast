@@ -59,7 +59,24 @@ class _FakeLlm:
                 )
             ]
         )
-        if request.response_schema.__name__ == "ConsolidationPatch":
+        if request.purpose == "review_business_document_source":
+            windows = json.loads(request.user_prompt)["windows"]
+            parsed = request.response_schema.model_validate(
+                {
+                    "items": [
+                        {
+                            "window_id": item["window_id"],
+                            "answer": {"disposition": "context_only", "claims": []},
+                        }
+                        for item in windows
+                    ]
+                }
+            )
+        elif request.purpose == "reconcile_candidates":
+            parsed = request.response_schema.model_validate({"assessments": []})
+        elif request.purpose == "review_global_inventory":
+            parsed = request.response_schema.model_validate({"issues": []})
+        elif request.response_schema.__name__ == "ConsolidationPatch":
             parsed = request.response_schema()
         else:
             parsed = request.response_schema.model_validate(payload.model_dump())
@@ -295,11 +312,12 @@ def test_post_run_lifecycle_artifacts_and_report_not_ready(tmp_path: Path) -> No
 
     # Verify run folder files and ensure no secret values were persisted
     run_dir = tmp_path / "runs" / run_id
-    assert (run_dir / "target.json").exists()
-    assert (run_dir / "accounts.json").exists()
-    assert (run_dir / "run_config.json").exists()
-    assert (run_dir / "hints.json").exists()
-    assert not (run_dir / "rules_override.json").exists()
+    store = FsRunStore(run_dir.parent)
+    assert store.path_for(run_id, "target.json").exists()
+    assert store.path_for(run_id, "accounts.json").exists()
+    assert store.path_for(run_id, "run_config.json").exists()
+    assert store.path_for(run_id, "hints.json").exists()
+    assert not store.path_for(run_id, "rules_override.json").exists()
     for path in run_dir.rglob("*"):
         if path.is_file():
             content = path.read_text(encoding="utf-8")
@@ -513,9 +531,7 @@ def test_run_completes_when_openapi_fetch_raises_oserror(tmp_path: Path) -> None
     assert probes.json_paths == ["/openapi.json"]
     assert probes.get_paths == []
 
-    probes_artifact = json.loads(
-        (tmp_path / "runs" / run_id / "probes.json").read_text(encoding="utf-8")
-    )
+    probes_artifact = json.loads(FsRunStore(tmp_path / "runs").read_text(run_id, "probes.json"))
     assert probes_artifact == {"requests": []}
 
 
@@ -786,8 +802,8 @@ def test_run_writes_probes_and_summary_for_two_get_paths_ok_and_denied(tmp_path:
 
     assert status_data["state"] == "COMPLETED"
 
-    run_dir = tmp_path / "runs" / run_id
-    probes_data = json.loads((run_dir / "probes.json").read_text(encoding="utf-8"))
+    store = FsRunStore(tmp_path / "runs")
+    probes_data = json.loads(store.read_text(run_id, "probes.json"))
     assert probes_data == {
         "requests": [
             {"method": "GET", "path": "/health", "status": 200},
@@ -795,7 +811,7 @@ def test_run_writes_probes_and_summary_for_two_get_paths_ok_and_denied(tmp_path:
         ]
     }
 
-    summary_disk = json.loads((run_dir / "summary.json").read_text(encoding="utf-8"))
+    summary_disk = json.loads(store.read_text(run_id, "summary.json"))
     report_resp = client.get(f"/v1/runs/{run_id}/report", headers=_auth_headers())
     assert report_resp.status_code == 200
     assert report_resp.json() == summary_disk

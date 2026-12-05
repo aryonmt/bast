@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import threading
 from dataclasses import replace
+from functools import partial
 from typing import TYPE_CHECKING, Any, Literal
 
 from bast_agent.domain.business_model import RawCallRecord
@@ -91,10 +92,16 @@ class BatchCaller:
                 msg = "stopped: the failure limit was reached by another batch"
                 raise LlmFailureLimitError(msg)
             attempts += 1
-            index = self._progress.start(plan.batch_id, plan.pass_name, attempts)
+            index, call_ref = self._progress.start(plan.batch_id, plan.pass_name, attempts)
             request = self._build_request(plan, schema, attempts, last_invalid_error)
             try:
-                resp = self._llm.generate_structured(request)
+                resp = self._llm.generate_structured(
+                    replace(
+                        request,
+                        call_ref=call_ref,
+                        on_key_error=partial(self._progress.key_error, index),
+                    )
+                )
                 resp, notes = _clean_references(resp, post_validate)
                 errors.extend(notes)
                 errors.extend(resp.dropped)

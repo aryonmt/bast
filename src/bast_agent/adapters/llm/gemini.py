@@ -9,14 +9,19 @@ but it cut long answers off with no finish reason and no error, so streaming is 
 
 from __future__ import annotations
 
+import logging
+import math
 import time
 from dataclasses import dataclass, field
+from datetime import UTC, datetime
+from email.utils import parsedate_to_datetime
 from typing import TYPE_CHECKING, Any
 
 import httpx
 from pydantic import BaseModel
 
 from bast_agent.adapters.llm.answers import parse_answer
+from bast_agent.adapters.llm.gemini_diagnostics import quota_categories
 from bast_agent.ports.llm_provider import (
     LlmOutputInvalidError,
     LlmRequest,
@@ -28,15 +33,17 @@ if TYPE_CHECKING:
     from collections.abc import Callable
 
 GEMINI_BASE_URL = "https://generativelanguage.googleapis.com/v1beta"
+logger = logging.getLogger(__name__)
 _UNAVAILABLE_STATUSES = frozenset({401, 403, 404, 429})
 _HTTP_OK = 200
+_HTTP_RATE_LIMITED = 429
 _HTTP_SERVER_ERROR = 500
-_RATE_LIMITED = 429
 # Overload and gateway errors are transient: they are retried with the same bounded backoff.
 _TRANSIENT_STATUSES = frozenset({429, 500, 502, 503, 504})
 _USAGE_KEYS = ("promptTokenCount", "candidatesTokenCount", "thoughtsTokenCount", "totalTokenCount")
 DEFAULT_RETRY_SECONDS = 5.0
 MAX_RETRY_SECONDS = 60.0
+_SLOW_REQUEST_MS = 60_000
 
 
 @dataclass(frozen=True)
@@ -46,7 +53,8 @@ class _Answer:
     status: int
     text: str = ""
     version: str | None = None
-    retry_after: float = 0.0
+    retry_after: float | None = None
+    quota: str | None = None
     finish_reason: str | None = None
     usage: dict[str, int] = field(default_factory=dict)
 
@@ -62,6 +70,7 @@ class GeminiProvider:
 
     Args:
         api_key: Gemini API key (kept in memory only; never logged).
+        key_label: Non-secret configuration name for local diagnostics.
         model: Model name, for example ``gemini-3.5-flash-lite``.
         client: HTTP client; a default one is created when omitted (tests inject a mock).
         max_rate_limit_retries: How many times an HTTP 429 is retried before giving up.
@@ -73,12 +82,14 @@ class GeminiProvider:
         *,
         api_key: str,
         model: str,
+        key_label: str | None = None,
         client: httpx.Client | None = None,
         max_rate_limit_retries: int = 2,
         sleep: Callable[[float], None] = time.sleep,
     ) -> None:
         """Store the key, the model name, the HTTP client and the retry policy."""
         self._api_key = api_key
+        self._key_label = key_label
         self._model = model
         self._client = client or httpx.Client(base_url=GEMINI_BASE_URL, timeout=300.0)
         self._max_rate_limit_retries = max_rate_limit_retries
@@ -101,7 +112,8 @@ class GeminiProvider:
         started = time.monotonic()
         result = self._call_with_rate_limit_retry(request)
         if result.status in _UNAVAILABLE_STATUSES or result.status >= _HTTP_SERVER_ERROR:
-            msg = f"gemini answered HTTP {result.status}"
+            suffix = f" (quota={result.quota})" if result.quota is not None else ""
+            msg = f"gemini answered HTTP {result.status}{suffix}"
             raise LlmUnavailableError(msg)
         if result.status != _HTTP_OK:
             msg = f"gemini answered unexpected HTTP {result.status}"
@@ -131,11 +143,47 @@ class GeminiProvider:
     def _call_with_rate_limit_retry(self, request: LlmRequest[Any]) -> _Answer:
         retries = 0
         while True:
-            result = self._call_once(request)
-            if result.status not in _TRANSIENT_STATUSES or retries >= self._max_rate_limit_retries:
+            started = time.monotonic()
+            attempt = retries + 1
+            try:
+                result = self._call_once(request)
+            except LlmUnavailableError as exc:
+                logger.warning(
+                    "Gemini purpose=%s attempt=%d transport_error=%s elapsed_ms=%d "
+                    "call_ref=%s key_slot=%s",
+                    request.purpose,
+                    attempt,
+                    type(exc.__cause__).__name__,
+                    _elapsed_ms(started),
+                    request.call_ref,
+                    self._key_label,
+                )
+                raise
+            retrying = (
+                result.status in _TRANSIENT_STATUSES and retries < self._max_rate_limit_retries
+            )
+            elapsed_ms = _elapsed_ms(started)
+            retry_delay = (
+                DEFAULT_RETRY_SECONDS if result.retry_after is None else result.retry_after
+            )
+            if result.status != _HTTP_OK or elapsed_ms >= _SLOW_REQUEST_MS:
+                logger.warning(
+                    "Gemini purpose=%s attempt=%d status=%d elapsed_ms=%d "
+                    "retry_in_seconds=%s retry_delay_source=%s call_ref=%s quota=%s key_slot=%s",
+                    request.purpose,
+                    attempt,
+                    result.status,
+                    elapsed_ms,
+                    f"{retry_delay:g}" if retrying else None,
+                    ("default" if result.retry_after is None else "header") if retrying else None,
+                    request.call_ref,
+                    result.quota,
+                    self._key_label,
+                )
+            if not retrying:
                 return result
             retries += 1
-            self._sleep(result.retry_after)
+            self._sleep(retry_delay)
 
     def _call_once(self, request: LlmRequest[Any]) -> _Answer:
         try:
@@ -145,12 +193,21 @@ class GeminiProvider:
                 json=self._body(request),
             )
         except httpx.HTTPError as exc:
+            if self._key_label and request.on_key_error:
+                request.on_key_error(f"{self._key_label} · {type(exc).__name__}")
             msg = f"gemini request failed: {type(exc).__name__}"
             raise LlmUnavailableError(msg) from exc
         if response.status_code != _HTTP_OK:
+            if self._key_label and request.on_key_error:
+                request.on_key_error(f"{self._key_label} · HTTP {response.status_code}")
             return _Answer(
                 status=response.status_code,
                 retry_after=_retry_after_seconds(response),
+                quota=(
+                    quota_categories(response.content)
+                    if response.status_code == _HTTP_RATE_LIMITED
+                    else None
+                ),
             )
         try:
             data = response.json()
@@ -185,14 +242,34 @@ class GeminiProvider:
         }
 
 
-def _retry_after_seconds(response: httpx.Response) -> float:
-    """Return the ``Retry-After`` wait in seconds, bounded to ``MAX_RETRY_SECONDS``."""
-    raw = response.headers.get("retry-after", "")
+def _http_date(raw: str) -> datetime | None:
+    try:
+        date = parsedate_to_datetime(raw)
+    except (ValueError, OverflowError):
+        return None
+    return date if date.tzinfo is not None else date.replace(tzinfo=UTC)
+
+
+def _retry_after_seconds(response: httpx.Response) -> float | None:
+    """Return the bounded server delay, if it supplied a usable Retry-After header."""
+    raw = response.headers.get("retry-after")
+    if raw is None:
+        return None
     try:
         seconds = float(raw)
     except ValueError:
-        return DEFAULT_RETRY_SECONDS
+        deadline = _http_date(raw)
+        if deadline is None:
+            return None
+        reference = _http_date(response.headers.get("date", "")) or datetime.now(UTC)
+        seconds = (deadline - reference).total_seconds()
+    if not math.isfinite(seconds):
+        return None
     return min(max(seconds, 0.0), MAX_RETRY_SECONDS)
+
+
+def _elapsed_ms(started: float) -> int:
+    return int((time.monotonic() - started) * 1000)
 
 
 def _first_candidate(data: dict[str, Any]) -> dict[str, Any]:

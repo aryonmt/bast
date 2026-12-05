@@ -39,21 +39,25 @@ def test_env_example_lists_exactly_the_settings_fields():
     assert documented == set(Settings.model_fields)
 
 
-def test_gateway_settings_come_from_the_environment(monkeypatch):
-    monkeypatch.setenv("BAST_GATEWAY_BASE_URL", "https://arionhub.pro/v1")
-    monkeypatch.setenv("BAST_GATEWAY_API_KEY", "sk-from-env")
-    monkeypatch.setenv("BAST_MODEL_A", "gpt-5.6-luna")
-    monkeypatch.setenv("BAST_MODEL_B", "claude-haiku-5-5")
-
-    settings = Settings()
-
-    assert settings.gateway_base_url == "https://arionhub.pro/v1"
-    assert settings.gateway_api_key is not None
-    assert settings.gateway_api_key.get_secret_value() == "sk-from-env"
-    assert settings.model_a == "gpt-5.6-luna"
-    assert settings.model_b == "claude-haiku-5-5"
+def test_only_gemini_is_configurable_as_a_language_model_provider():
+    fields = Settings.model_fields
+    assert "gemini_model" in fields
+    assert all(not name.startswith(("nvidia_", "gateway_", "model_")) for name in fields)
 
 
-def test_gateway_key_is_redacted_from_secret_values(monkeypatch):
-    monkeypatch.setenv("BAST_GATEWAY_API_KEY", "sk-secret-value")
+def test_legacy_provider_variables_cannot_prevent_gemini_from_loading(tmp_path):
+    legacy = tmp_path / "legacy-settings.env"
+    legacy.write_text(
+        "BAST_GEMINI_API_KEY=fake-key\nBAST_NVIDIA_API_KEY=retired-key\n"
+        "BAST_GATEWAY_BASE_URL=https://example.test\nBAST_MODEL_A=retired-model\n",
+        encoding="utf-8",
+    )
+
+    settings = Settings(_env_file=legacy)
+
+    assert settings.secret_values() == ["fake-key"]
+
+
+def test_additional_gemini_key_is_included_in_secret_values(monkeypatch):
+    monkeypatch.setenv("BAST_GEMINI_API_KEY_2", "sk-secret-value")
     assert "sk-secret-value" in Settings().secret_values()

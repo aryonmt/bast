@@ -78,6 +78,9 @@ class _MemoryRunStore:
     def read_text(self, run_id: str, name: str) -> str:
         return self.files[(run_id, name)]
 
+    def read_bytes(self, run_id: str, name: str) -> bytes:
+        return self.read_text(run_id, name).encode("utf-8")
+
 
 class _FakeLlmProvider:
     """Deterministic scripted LlmProvider double (zero network)."""
@@ -515,9 +518,12 @@ class _AlwaysFails:
     def __init__(self, error: Exception) -> None:
         self._error = error
         self.calls = 0
+        self.call_refs: list[str | None] = []
 
     def generate_structured(self, request: LlmRequest[T]) -> LlmResponse[T]:
-        del request
+        self.call_refs.append(request.call_ref)
+        if request.on_key_error:
+            request.on_key_error("BAST_GEMINI_API_KEY_7 · ReadTimeout")
         self.calls += 1
         raise self._error
 
@@ -554,6 +560,9 @@ def test_timeouts_are_retried_then_the_stage_fails_with_live_progress_kept() -> 
     progress = json.loads(store.read_text("r17", "llm_progress.json"))["calls"]
     assert {c["state"] for c in progress} == {"unavailable"}
     assert [c["attempt"] for c in progress] == [1, 2, 3]
+    assert [c["call_ref"] for c in progress] == ["r17/s02-001", "r17/s02-002", "r17/s02-003"]
+    assert set(llm.call_refs) == {c["call_ref"] for c in progress}
+    assert all(c["key_errors"] == ["BAST_GEMINI_API_KEY_7 · ReadTimeout"] for c in progress)
 
 
 @pytest.mark.integration

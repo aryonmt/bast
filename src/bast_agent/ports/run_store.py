@@ -23,3 +23,7 @@ class RunStore(Protocol):
     def read_text(self, run_id: str, name: str) -> str:
         """Return the stored text; raises ``RunNotFoundError`` if it does not exist."""
         ...
+
+    def read_bytes(self, run_id: str, name: str) -> bytes:
+        """Return the exact stored bytes for artifact integrity verification."""
+        ...

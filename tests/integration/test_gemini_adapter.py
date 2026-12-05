@@ -2,6 +2,7 @@
 
 import json
 from collections.abc import Callable
+from dataclasses import replace
 from typing import Any
 
 import httpx
@@ -32,6 +33,8 @@ class Answer(BaseModel):
 def provider(
     handler: Callable[[httpx.Request], httpx.Response],
     waits: list[float] | None = None,
+    *,
+    key_label: str | None = None,
 ) -> GeminiProvider:
     client = httpx.Client(
         base_url="https://gemini.test/v1beta",
@@ -40,6 +43,7 @@ def provider(
     recorded = waits if waits is not None else []
     return GeminiProvider(
         api_key=FAKE_KEY,
+        key_label=key_label,
         model="model-x",
         client=client,
         sleep=recorded.append,
@@ -73,6 +77,130 @@ def answer(
 
 def json_response(body: dict[str, Any]) -> httpx.Response:
     return httpx.Response(200, json=body)
+
+
+def test_gemini_logs_each_transient_error_without_request_or_response_data(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    statuses = iter([429, 503, 200])
+    waits: list[float] = []
+
+    call_ref = "20261130T100000Z-000001/s04-011"
+    key_errors: list[str] = []
+
+    def handler(http_request: httpx.Request) -> httpx.Response:
+        assert call_ref.encode() not in http_request.content
+        status = next(statuses)
+        if status == 200:
+            return json_response(answer(['{"items": []}']))
+        return httpx.Response(
+            status,
+            headers={"Retry-After": "9"},
+            json={"error": {"message": "provider-secret-detail"}},
+        )
+
+    provider(handler, waits, key_label="BAST_GEMINI_API_KEY_2").generate_structured(
+        replace(request(), call_ref=call_ref, on_key_error=key_errors.append)
+    )
+
+    assert waits == [9, 9]
+    assert "purpose=pass1_section attempt=1 status=429" in caplog.text
+    assert "purpose=pass1_section attempt=2 status=503" in caplog.text
+    assert "elapsed_ms=" in caplog.text
+    assert "retry_in_seconds=9 retry_delay_source=header" in caplog.text
+    assert caplog.text.count(f"call_ref={call_ref}") == 2
+    assert key_errors == ["BAST_GEMINI_API_KEY_2 · HTTP 429", "BAST_GEMINI_API_KEY_2 · HTTP 503"]
+    assert caplog.text.count("key_slot=BAST_GEMINI_API_KEY_2") == 2
+    for private in (FAKE_KEY, "system text", "user text", "provider-secret-detail"):
+        assert private not in caplog.text
+
+
+def test_gemini_logs_transport_timeout_without_exception_details(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    def handler(_request: httpx.Request) -> httpx.Response:
+        msg = "private transport detail"
+        raise httpx.ReadTimeout(msg)
+
+    with pytest.raises(LlmUnavailableError, match="ReadTimeout"):
+        provider(handler).generate_structured(request())
+
+    assert "purpose=pass1_section attempt=1 transport_error=ReadTimeout" in caplog.text
+    assert "elapsed_ms=" in caplog.text
+    assert "private transport detail" not in caplog.text
+
+
+def test_gemini_records_only_normalized_quota_categories(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    def handler(_request: httpx.Request) -> httpx.Response:
+        return httpx.Response(
+            429,
+            json={
+                "error": {
+                    "message": "secret provider message",
+                    "details": [
+                        {
+                            "@type": "type.googleapis.com/google.rpc.QuotaFailure",
+                            "violations": [
+                                {"quotaId": "GenerateRequestsPerDayPerProjectPerModel-FreeTier"},
+                                {"quotaId": "GenerateContentInputTokensPerModelPerMinute-FreeTier"},
+                                {"quotaId": "unknown-quota-id", "subject": "private-project-id"},
+                            ],
+                        }
+                    ],
+                }
+            },
+        )
+
+    with pytest.raises(LlmUnavailableError, match=r"HTTP 429 \(quota=rpd,tpm,unknown\)"):
+        provider(handler).generate_structured(request())
+
+    assert "quota=rpd,tpm,unknown" in caplog.text
+    for private in ("secret provider message", "unknown-quota-id", "private-project-id"):
+        assert private not in caplog.text
+
+
+def test_gemini_uses_default_wait_for_nonfinite_retry_after(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    statuses = iter([429, 200])
+    waits: list[float] = []
+
+    def handler(_request: httpx.Request) -> httpx.Response:
+        if next(statuses) == 429:
+            return httpx.Response(429, headers={"Retry-After": "NaN"})
+        return json_response(answer(['{"items": []}']))
+
+    provider(handler, waits).generate_structured(request())
+
+    assert waits == [DEFAULT_RETRY_SECONDS]
+    assert "retry_in_seconds=5 retry_delay_source=default" in caplog.text
+
+
+@pytest.mark.parametrize(
+    ("retry_date", "seconds"),
+    [
+        ("Wed, 02 Dec 2026 12:00:20 GMT", 20),
+        ("Wed, 02 Dec 2026 12:05:00 GMT", 60),
+        ("Wed, 02 Dec 2026 11:59:55 GMT", 0),
+    ],
+)
+def test_gemini_reads_retry_after_as_http_date(retry_date: str, seconds: int) -> None:
+    statuses = iter([503, 200])
+    waits: list[float] = []
+
+    def handler(_request: httpx.Request) -> httpx.Response:
+        if next(statuses) == 503:
+            return httpx.Response(
+                503,
+                headers={"Date": "Wed, 02 Dec 2026 12:00:00 GMT", "Retry-After": retry_date},
+            )
+        return json_response(answer(['{"items": []}']))
+
+    provider(handler, waits).generate_structured(request())
+
+    assert waits == [seconds]
 
 
 def test_success_returns_the_validated_payload_and_sends_the_schema() -> None:

@@ -137,3 +137,41 @@ def test_timeline_marks_a_truncated_last_trace_line_instead_of_crashing(run_dir)
 
     assert timeline.run_events[-1].event == "run.completed"
     assert timeline.warnings == ["trace.jsonl line 7 is not valid JSON; ignored"]
+
+
+@pytest.mark.parametrize(
+    ("stage", "artifact", "other_artifact"),
+    [
+        ("s03_structural_check", "analysis_intake.json", "semantic_review.json"),
+        ("s04_semantic_judge", "semantic_review.json", "matrix.json"),
+        ("s05_matrix", "matrix.json", "structural_report.md"),
+    ],
+)
+def test_timeline_shows_visible_outputs_before_stage_completion(
+    tmp_path: Path, stage: str, artifact: str, other_artifact: str
+) -> None:
+    folder = tmp_path / RUN_ID
+    _write(folder, artifact, "{}")
+    _write(folder, other_artifact, "{}")
+    _write(folder, "trace.jsonl", _event("stage.started", stage=stage) + "\n")
+
+    timeline = build_timeline(folder)
+    active = next(view for view in timeline.stages if view.name == stage)
+    assert active.outcome is None
+    assert active.artifacts == [artifact]
+    assert all(not view.artifacts for view in timeline.stages if view.name != stage)
+
+    failure = _event("stage.failed", stage=stage)
+    _write(folder, "trace.jsonl", _event("stage.started", stage=stage) + "\n" + failure + "\n")
+
+    failed = next(view for view in build_timeline(folder).stages if view.name == stage)
+    assert failed.outcome == "failed"
+    assert failed.artifacts == [artifact]
+
+
+def test_timeline_hides_incomplete_atomic_writes(run_dir: Path) -> None:
+    _write(run_dir, ".tmp-file.part", '{"partial":')
+
+    timeline = build_timeline(run_dir)
+
+    assert ".tmp-file.part" not in {file.name for file in timeline.files}

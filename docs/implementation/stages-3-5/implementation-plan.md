@@ -1,33 +1,33 @@
-# Implementation, review and delivery
+# طرح پیاده‌سازی، بازبینی و تحویل
 
-Start from [README.md](README.md). Treat the three stage specs as acceptance criteria. Leave stages 1–2 frozen and implement only document analysis and the handoff contract. No live target is required.
+برای ترتیب مطالعه از [راهنمای پوشه](README.md) شروع کنید و معیارهای پذیرش هر مرحله را در سند همان مرحله بخوانید. ورودی‌ها و پیاده‌سازی مرحله‌های ۱ و ۲ ثابت می‌مانند؛ کار به تحلیل سند و قرارداد تحویل محدود است و به هدف زنده نیاز ندارد.
 
-## Work order
+## ترتیب کار
 
-1. Inspect the current branch and worktree before editing. Preserve existing changes. Identify all readers of legacy artifacts and use the repository's working-branch rules. Capture a baseline from the checked-in evidence and keep fixture generation independent of local runs. Do not read secrets.
-2. Write tests first. Introduce typed schemas and shared pure checks for manifest identity, claim conservation, evidence and revision lineage. Put data contracts below orchestration. Use the existing RunStore and model provider ports; wire independent model roles in the entrypoint. Keep provider code, SDK details, and environment reads outside modules. Use one test layer marker per test.
-3. Implement stage 3 intake and compatibility. Check individual candidate quarantine, file integrity, manual overrides, and existing run readers. Keep the legacy checks only as needed for compatibility or reusable validation.
-4. Implement a vertical slice of stage 4 with an offline provider: source-first scan, cross-section index, one real missing claim, one scoped term, one failed atomic patch, and one corrected claim verified against evidence. Then extend to all supported shapes, incomplete coverage, oversized inputs, provider failure, cancellation, and both repair rounds.
-5. Implement stage 5 compiler, evaluator and package reader. Capture executable truth tables before coding combination rules. Cover provenance and model/matrix conservation. Add an offline consumer contract check across all five stages before switching normal default wiring.
-6. Mark the completed checkpoints implemented in registry.py and bind them in default_stages.py and bootstrap. Exercise normal CLI and any affected API/debug path. Stages do not write lifecycle trace events. Keep evidence and review records in stage artifacts, handled within existing store, redaction and reporting conventions.
-7. Update permanent project decisions, run-folder artifact descriptions and affected documentation in Persian. Leave the historical architecture and tech stack untouched. Remove temporary migration scaffolding as appropriate once its required compatibility behavior is covered.
+1. پیش از تغییر، شاخه و وضعیت کاری را بررسی و تغییرهای موجود را حفظ کنید. خواننده‌های artifactهای قدیمی را پیدا و از شواهد تثبیت‌شده‌ی مخزن برای خط مبنا استفاده کنید. رازهای محیطی را نخوانید.
+2. ابتدا آزمون بنویسید. قراردادهای نوع‌دار و بررسی‌های خالص مشترک برای هویت manifest، حفظ ادعاها، شاهد و lineage نسخه بسازید. قرارداد داده را در لایه‌ی پایین‌تر بگذارید؛ از `RunStore` و پورت مدل استفاده کنید و نقش مدل مستقل را در entrypoint وصل کنید.
+3. دفتر مرحله‌ی ۳ و سازگاری خروجی را پیاده کنید. قرنطینه‌ی نامزد، یکپارچگی فایل، اصلاح دستی و خواننده‌های قدیمی را جدا بررسی کنید.
+4. یک برش عمودی آفلاین از مرحله‌ی ۴ بسازید: بازبینی منبع، نمایه‌ی بین‌بخشی، ادعای جامانده، اصطلاح محدود، patch اتمیکِ ردشده و ادعای اصلاح‌شده با شاهد. سپس پوشش ناقص، ورودی بزرگ، خطای ارائه‌دهنده، لغو و هر دو دور ترمیم را بیازمایید.
+5. کامپایلر و ارزیاب مرحله‌ی ۵ و خواننده‌ی بسته را پیاده کنید. پیش از نوشتن قواعد ترکیب، جدول حقیقت اجرایی ثبت کنید. منشأ قواعد، حفظ ادعاها و مصرف آفلاین قرارداد پنج مرحله را پوشش دهد.
+6. پس از تکمیل، checkpointها را در `registry.py` ثبت و در `default_stages.py` و `bootstrap.py` متصل کنید. مسیرهای CLI، API و دیباگ متأثر را بررسی کنید. مرحله‌ها نباید رویداد چرخه‌ی عمر trace بنویسند.
+7. تصمیم‌ها، مرجع فایل‌های اجرا و مستندات متأثر را به فارسی به‌روز کنید. سازگاری مهاجرت را فقط پس از داشتن آزمون کافی جمع کنید.
 
-## Review and re-review
+## بازبینی دوباره
 
-Run a focused review after each slice and an independent integrated review before delivery if another reviewer is available. If unavailable, perform a distinct self-review and state that limitation. Give the reviewer the specs, actual diff, fixtures and check results. Review implementation behavior and test coverage rather than relying on summaries.
+پس از هر بخش، بازبینی متمرکز و پیش از تحویل، بازبینی یکپارچه انجام دهید. اگر بازبین دیگری در دسترس نبود، بازبینی خود را در دوری جدا ثبت کنید. پیاده‌سازی، آزمون‌ها، فیکسچرها و نتیجه‌ی بررسی‌ها را کنار هم بخوانید؛ به خلاصه‌ی تغییرات بسنده نکنید.
 
-- Pass 1 covers frozen artifacts, legacy consumers and overrides, no-loss invariants, lifecycle wiring and partial publication.
-- Pass 2 covers meaning and traceability. Challenge anchoring, missed second claims and distant exceptions, scope changes, atomic repair, re-review, ID lineage, and cases where uncertainty could affect an otherwise certain result.
-- Pass 3 covers projection and independently reading the package. Challenge false allows and false denies, priority, missing facts, field scope, conflict, corrupt manifests and retry/cancellation.
+- دور اول: ورودی‌های ثابت، مصرف‌کننده‌های قدیمی، اصلاح دستی، حفظ داده، اتصال چرخه‌ی عمر و انتشار ناقص.
+- دور دوم: معنا و ردپای شاهد؛ ادعای دوم در یک بند، استثنای دور از متن، تغییر دامنه، ترمیم اتمیک، بازبینی دوباره، lineage شناسه و اثر ابهام بر نتیجه‌ی قطعی.
+- دور سوم: projection و خواندن مستقل بسته؛ اجازه یا منع نادرست، اولویت، داده‌ی مفقود، دامنه‌ی فیلد، تعارض، manifest خراب، retry و لغو.
 
-For each pass record findings with file locations and severity. Fix actionable findings, add focused regression coverage, rerun affected checks and request renewed review of the revised diff. Repeat until no actionable issue remains, then run the full gate. Model review/re-review of document claims is separate from these engineering reviews and is bounded as specified in stage 4.
+برای هر دور، محل و شدت یافته‌ها را ثبت کنید، موارد عملی را اصلاح و آزمون بازگشت اضافه کنید، بررسی‌های متأثر را دوباره اجرا و تغییر اصلاح‌شده را بازبینی کنید. ادامه دهید تا یافته‌ی عملی باز نماند. بازبینی مهندسی از بازبینی ادعاهای سند به‌وسیله‌ی مدل جداست.
 
-## Quality evidence
+## سنجش کیفیت
 
-Use human-labeled Persian cases from the checked-in reports and held-out documents. Annotate primary source spans, all separable claims, material fields, cross-section relations, and expected permission queries. Existing system benchmark files are not exhaustive source-extraction labels. Do not expose held-out labels to any model under evaluation.
+از نمونه‌های فارسی برچسب‌خورده و اسناد کنارگذاشته‌شده برای ارزیابی استفاده کنید. بندهای شاهد، ادعاهای جداشدنی، فیلدهای مهم، رابطه‌های بین‌بخشی و پرس‌وجوهای دسترسی مورد انتظار را علامت بزنید. benchmark سامانه‌های آزمایشی به‌تنهایی برچسب کامل استخراج نیست.
 
-Record the baseline and compare stage 2 alone versus the reviewed output for claim precision/recall, omissions, lost conditions and evidence errors. For the optional stage 5 challenger compare code projection versus assisted proposals on identical inputs. Count false definitive allows and denies separately, unsupported expansions of scope, unresolved results, covered claims, cost and latency. Run repeated evaluations for model variation. Require zero false definitive decisions on critical reference cases for acceptance and flag the limited sample size. Keep the challenger disabled by default unless held-out evaluation shows repeatable coverage gains, no regression in either definitive error rate and acceptable cost. Report this experiment independently of the default implementation gate.
+خط مبنا، خروجی مرحله‌ی ۲ را با خروجی بازبینی‌شده از نظر دقت و پوشش ادعا، حذف‌ها، شرط‌های ازدست‌رفته و خطای شاهد مقایسه می‌کند. آزمایش اختیاری مدل کمکی مرحله‌ی ۵ را جداگانه با ورودی یکسان و projection قطعی بسنجید: اجازه و منع قطعی نادرست، گسترش بی‌شاهد دامنه، نتیجه‌ی حل‌نشده، قواعد پوشش‌یافته، هزینه و زمان. تغییر مدل با اجرای تکراری سنجیده شود و برچسب داده‌ی کنارگذاشته‌شده در اختیار مدل ارزیابی‌شونده قرار نگیرد. فعال‌کردن مدل کمکی به بهبود تکرارپذیر پوشش، بدون افزایش خطای قطعی، و هزینه‌ی پذیرفتنی نیاز دارد.
 
-## Delivery gate
+## دروازه‌ی تحویل
 
-Before committing run the project's gate: uv run ruff check ., uv run ruff format --check ., uv run mypy, uv run lint-imports, and uv run pytest. Run uv run bast run-demo after changing the pipeline. Use the offline fixture path where supported and report any provider-dependent check explicitly. Record baseline and final checks, new artifacts, rollout compatibility, independent review status and remaining quality limitations. An existing green gate alone does not establish semantic quality. Follow the repository's branch and commit rules.
+پیش از commit، دروازه‌ی کیفیت مخزن را اجرا کنید. پس از تغییر پایپلاین، `uv run bast run-demo` نیز لازم است؛ مسیر فیکسچر آفلاین را در صورت پشتیبانی به‌کار ببرید و هر بررسی وابسته به ارائه‌دهنده را جدا گزارش کنید. خط مبنا و نتیجه‌ی نهایی، فایل‌های تازه، سازگاری اجراهای قدیمی، وضعیت بازبینی مستقل و محدودیت کیفیت را ثبت کنید. سبزبودن آزمون‌ها به‌تنهایی کیفیت معنایی را ثابت نمی‌کند؛ قواعد شاخه و commit مخزن را رعایت کنید.
