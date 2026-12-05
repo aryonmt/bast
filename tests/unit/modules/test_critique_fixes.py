@@ -2,10 +2,10 @@
 
 import pytest
 
-from bast_agent.domain.business_model import SectionExtractionPayload
-from bast_agent.modules.doc_analysis.consolidation import CardLink, ConsolidationPatch
-from bast_agent.modules.doc_analysis.finalize import prune_colliding_aliases, strip_unknown_blocks
-from bast_agent.modules.doc_analysis.patch_apply import sanitize_patch
+from src.domain.business_model import SectionExtractionPayload
+from src.modules.doc_analysis.consolidation import CardLink, ConsolidationPatch
+from src.modules.doc_analysis.finalize import prune_colliding_aliases, strip_unknown_blocks
+from src.modules.doc_analysis.patch_apply import sanitize_patch
 
 pytestmark = pytest.mark.unit
 

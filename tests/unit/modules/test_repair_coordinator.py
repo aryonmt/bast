@@ -5,13 +5,13 @@ import json
 import pytest
 from pydantic import BaseModel
 
-from bast_agent.domain.blocks import Block
-from bast_agent.domain.document_review import EvidenceSpan
-from bast_agent.domain.repair import RepairIssue
-from bast_agent.domain.semantic_model import SemanticClaim, SemanticSnapshot
-from bast_agent.kernel.hashing import sha256_hex
-from bast_agent.modules.doc_analysis.repair_coordinator import RepairCoordinator
-from bast_agent.ports.llm_provider import LlmRequest, LlmResponse, LlmUnavailableError
+from src.domain.blocks import Block
+from src.domain.document_review import EvidenceSpan
+from src.domain.repair import RepairIssue
+from src.domain.semantic_model import SemanticClaim, SemanticSnapshot
+from src.kernel.hashing import sha256_hex
+from src.modules.doc_analysis.repair_coordinator import RepairCoordinator
+from src.ports.llm_provider import LlmRequest, LlmResponse, LlmUnavailableError
 from tests.fakes.time_and_ids import FakeClock
 
 pytestmark = pytest.mark.unit

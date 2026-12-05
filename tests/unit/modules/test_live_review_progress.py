@@ -7,9 +7,9 @@ from threading import Barrier
 import pytest
 from pydantic import BaseModel
 
-from bast_agent.modules.doc_analysis.call_progress import CallProgress
-from bast_agent.modules.doc_analysis.live_review_progress import ProgressProvider
-from bast_agent.ports.llm_provider import LlmRequest, LlmResponse, LlmUnavailableError
+from src.modules.doc_analysis.call_progress import CallProgress
+from src.modules.doc_analysis.live_review_progress import ProgressProvider
+from src.ports.llm_provider import LlmRequest, LlmResponse, LlmUnavailableError
 from tests.fakes.run_store import InMemoryRunStore
 
 pytestmark = pytest.mark.unit

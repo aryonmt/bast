@@ -9,8 +9,8 @@ from typing import TypeVar
 import pytest
 from pydantic import BaseModel
 
-from bast_agent.domain.blocks import Block, DocumentBlocks
-from bast_agent.domain.business_model import (
+from src.domain.blocks import Block, DocumentBlocks
+from src.domain.business_model import (
     BlockCoverage,
     BusinessField,
     BusinessModel,
@@ -21,7 +21,7 @@ from bast_agent.domain.business_model import (
     PrincipleStatement,
     SectionExtractionPayload,
 )
-from bast_agent.domain.cards import (
+from src.domain.cards import (
     BusinessAction,
     ConditionGroup,
     DataScope,
@@ -34,13 +34,13 @@ from bast_agent.domain.cards import (
     SourceLink,
     StateInCondition,
 )
-from bast_agent.domain.request import DocumentInput, RunRequest
-from bast_agent.domain.run import ArtifactRef
-from bast_agent.modules.doc_analysis.extract_limits import ExtractLimits
-from bast_agent.modules.doc_analysis.pass1 import PASS1_WORKERS
-from bast_agent.modules.doc_analysis.s02_extract import ExtractStage
-from bast_agent.modules.stage import RunCancelled, StageContext
-from bast_agent.ports.llm_provider import (
+from src.domain.request import DocumentInput, RunRequest
+from src.domain.run import ArtifactRef
+from src.modules.doc_analysis.extract_limits import ExtractLimits
+from src.modules.doc_analysis.pass1 import PASS1_WORKERS
+from src.modules.doc_analysis.s02_extract import ExtractStage
+from src.modules.stage import RunCancelled, StageContext
+from src.ports.llm_provider import (
     LlmFailureLimitError,
     LlmOutputInvalidError,
     LlmRequest,

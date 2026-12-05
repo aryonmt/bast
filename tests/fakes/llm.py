@@ -6,7 +6,7 @@ what the stage sent.
 
 from pydantic import BaseModel
 
-from bast_agent.ports.llm_provider import LlmRequest, LlmResponse
+from src.ports.llm_provider import LlmRequest, LlmResponse
 
 
 class ScriptedLlm:

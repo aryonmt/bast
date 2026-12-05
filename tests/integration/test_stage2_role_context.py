@@ -2,7 +2,7 @@
 
 import pytest
 
-from bast_agent.modules.doc_analysis.role_hints import declared_role_names
+from src.modules.doc_analysis.role_hints import declared_role_names
 from tests.fakes.ingest import stage_one
 
 pytestmark = pytest.mark.integration

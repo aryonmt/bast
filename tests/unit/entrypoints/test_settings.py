@@ -5,7 +5,7 @@ from pathlib import Path
 import pytest
 from pydantic import ValidationError
 
-from bast_agent.entrypoints.settings import Settings
+from src.entrypoints.settings import Settings
 
 pytestmark = pytest.mark.unit
 

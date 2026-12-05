@@ -9,9 +9,9 @@ import pathlib
 
 import pytest
 
-from bast_agent.domain.blocks import Block, DocumentBlocks, ListContext, TableContext
-from bast_agent.domain.unicode_policy import UNICODE_POLICY_VERSION
-from bast_agent.kernel.errors import (
+from src.domain.blocks import Block, DocumentBlocks, ListContext, TableContext
+from src.domain.unicode_policy import UNICODE_POLICY_VERSION
+from src.kernel.errors import (
     DocumentEmptyError,
     DocumentInvalidEncodingError,
     DocumentTooDeeplyNestedError,

@@ -7,9 +7,9 @@ from typing import Any
 import pytest
 from pydantic import ValidationError
 
-from bast_agent.entrypoints.api.errors import ApiError
-from bast_agent.entrypoints.api.schemas import AccountInput, CreateRunRequest
-from bast_agent.entrypoints.api.validation import (
+from src.entrypoints.api.errors import ApiError
+from src.entrypoints.api.schemas import AccountInput, CreateRunRequest
+from src.entrypoints.api.validation import (
     parse_allowlist,
     validate_accounts,
     validate_document,
@@ -17,7 +17,7 @@ from bast_agent.entrypoints.api.validation import (
     validate_run_id,
     validate_target_url,
 )
-from bast_agent.entrypoints.settings import Settings
+from src.entrypoints.settings import Settings
 
 
 @pytest.mark.unit

@@ -2,7 +2,7 @@
 
 import pytest
 
-from bast_agent.modules.registry import ALL_STAGES, STAGE_NAMES
+from src.modules.registry import ALL_STAGES, STAGE_NAMES
 
 pytestmark = pytest.mark.unit
 
@@ -20,13 +20,14 @@ def test_probing_and_report_are_implemented_with_the_agent_loop_task():
         "s03_structural_check",
         "s04_semantic_judge",
         "s05_matrix",
+        "s06_system_map",
+        "s07_objectives",
         "s08_agent_loop",
         "s10_report",
     ]
 
 
-def test_document_analysis_stages_are_registered_as_implemented():
-    semantic = next(spec for spec in ALL_STAGES if spec.name == "s04_semantic_judge")
-    matrix = next(spec for spec in ALL_STAGES if spec.name == "s05_matrix")
-    assert semantic.implemented
-    assert matrix.implemented
+def test_document_analysis_and_scenario_gen_stages_are_registered_as_implemented():
+    for name in ("s04_semantic_judge", "s05_matrix", "s06_system_map", "s07_objectives"):
+        spec = next(s for s in ALL_STAGES if s.name == name)
+        assert spec.implemented

@@ -9,11 +9,13 @@
 {"ts":"2026-11-25T10:15:00.100Z","run_id":"20261125T101500Z-000001","event":"stage.completed","stage":"s04_semantic_judge","data":{"artifacts":["semantic_model.json","semantic_review.json","semantic_report.md"],"summary":{"claims":0,"complete":false,"unresolved":12,"llm_calls":12}}}
 {"ts":"2026-11-25T10:15:00.110Z","run_id":"20261125T101500Z-000001","event":"stage.started","stage":"s05_matrix","data":{}}
 {"ts":"2026-11-25T10:15:00.120Z","run_id":"20261125T101500Z-000001","event":"stage.completed","stage":"s05_matrix","data":{"artifacts":["matrix.json","analysis_manifest.json"],"summary":{"claims":0,"complete":false,"global_incomplete":true}}}
-{"ts":"2026-11-25T10:15:00.130Z","run_id":"20261125T101500Z-000001","event":"stage.skipped","stage":"s06_system_map","data":{"reason":"not_implemented: tasks T10,T12 pending"}}
-{"ts":"2026-11-25T10:15:00.140Z","run_id":"20261125T101500Z-000001","event":"stage.skipped","stage":"s07_objectives","data":{"reason":"not_implemented: tasks T07,T08,T09,T10 pending"}}
-{"ts":"2026-11-25T10:15:00.150Z","run_id":"20261125T101500Z-000001","event":"stage.started","stage":"s08_agent_loop","data":{}}
-{"ts":"2026-11-25T10:15:00.160Z","run_id":"20261125T101500Z-000001","event":"stage.completed","stage":"s08_agent_loop","data":{"artifacts":["probes.json"],"summary":{"requests":0,"errors":0,"skipped":"no_target"}}}
-{"ts":"2026-11-25T10:15:00.170Z","run_id":"20261125T101500Z-000001","event":"stage.skipped","stage":"s09_adjudicator","data":{"reason":"not_implemented: tasks T15 pending"}}
-{"ts":"2026-11-25T10:15:00.180Z","run_id":"20261125T101500Z-000001","event":"stage.started","stage":"s10_report","data":{}}
-{"ts":"2026-11-25T10:15:00.190Z","run_id":"20261125T101500Z-000001","event":"stage.completed","stage":"s10_report","data":{"artifacts":["summary.json"],"summary":{"probes":0,"verdict":"not_assessed"}}}
-{"ts":"2026-11-25T10:15:00.210Z","run_id":"20261125T101500Z-000001","event":"run.completed","stage":null,"data":{"state":"COMPLETED"}}
+{"ts":"2026-11-25T10:15:00.130Z","run_id":"20261125T101500Z-000001","event":"stage.started","stage":"s06_system_map","data":{}}
+{"ts":"2026-11-25T10:15:00.140Z","run_id":"20261125T101500Z-000001","event":"stage.completed","stage":"s06_system_map","data":{"artifacts":["system_map.json"],"summary":{"skipped":"no_target"}}}
+{"ts":"2026-11-25T10:15:00.150Z","run_id":"20261125T101500Z-000001","event":"stage.started","stage":"s07_objectives","data":{}}
+{"ts":"2026-11-25T10:15:00.160Z","run_id":"20261125T101500Z-000001","event":"stage.completed","stage":"s07_objectives","data":{"artifacts":["objectives.json","objectives_report.md"],"summary":{"slices":1,"scenarios":0,"t08":0,"t09":0,"confirmed_eligible":0,"dropped":0,"sub_checks_covered":0}}}
+{"ts":"2026-11-25T10:15:00.170Z","run_id":"20261125T101500Z-000001","event":"stage.started","stage":"s08_agent_loop","data":{}}
+{"ts":"2026-11-25T10:15:00.180Z","run_id":"20261125T101500Z-000001","event":"stage.completed","stage":"s08_agent_loop","data":{"artifacts":["probes.json"],"summary":{"requests":0,"errors":0,"skipped":"no_target"}}}
+{"ts":"2026-11-25T10:15:00.190Z","run_id":"20261125T101500Z-000001","event":"stage.skipped","stage":"s09_adjudicator","data":{"reason":"not_implemented: tasks T15 pending"}}
+{"ts":"2026-11-25T10:15:00.200Z","run_id":"20261125T101500Z-000001","event":"stage.started","stage":"s10_report","data":{}}
+{"ts":"2026-11-25T10:15:00.210Z","run_id":"20261125T101500Z-000001","event":"stage.completed","stage":"s10_report","data":{"artifacts":["summary.json"],"summary":{"probes":0,"verdict":"not_assessed"}}}
+{"ts":"2026-11-25T10:15:00.230Z","run_id":"20261125T101500Z-000001","event":"run.completed","stage":null,"data":{"state":"COMPLETED"}}

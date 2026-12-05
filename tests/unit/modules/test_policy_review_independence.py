@@ -2,7 +2,7 @@
 
 import pytest
 
-from bast_agent.modules.doc_analysis.repair_evidence import review_is_independent
+from src.modules.doc_analysis.repair_evidence import review_is_independent
 
 pytestmark = pytest.mark.unit
 

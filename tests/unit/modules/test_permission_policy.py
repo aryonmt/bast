@@ -2,9 +2,9 @@
 
 import pytest
 
-from bast_agent.domain.blocks import Block, DocumentBlocks
-from bast_agent.domain.document_review import EvidenceSpan
-from bast_agent.domain.policy import (
+from src.domain.blocks import Block, DocumentBlocks
+from src.domain.document_review import EvidenceSpan
+from src.domain.policy import (
     AnyOf,
     ClosedRoles,
     Effect,
@@ -18,8 +18,8 @@ from bast_agent.domain.policy import (
     QuantityCompare,
     RolesRequired,
 )
-from bast_agent.kernel.hashing import sha256_hex
-from bast_agent.modules.doc_analysis.policy_evaluation import PermissionPolicy
+from src.kernel.hashing import sha256_hex
+from src.modules.doc_analysis.policy_evaluation import PermissionPolicy
 
 pytestmark = pytest.mark.unit
 

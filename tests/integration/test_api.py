@@ -10,8 +10,8 @@ from typing import Any
 import pytest
 from pydantic import SecretStr
 
-from bast_agent.entrypoints.api.app import create_app
-from bast_agent.entrypoints.settings import Settings
+from src.entrypoints.api.app import create_app
+from src.entrypoints.settings import Settings
 
 pytestmark = pytest.mark.integration
 

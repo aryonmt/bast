@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 from tools.eval_stages_3_5_golden import evaluate_run
 
-from bast_agent.kernel.hashing import sha256_hex
+from src.kernel.hashing import sha256_hex
 
 pytestmark = pytest.mark.integration
 

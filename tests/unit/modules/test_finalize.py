@@ -4,32 +4,32 @@ from typing import Literal
 
 import pytest
 
-from bast_agent.domain.business_model import (
+from src.domain.business_model import (
     BlockCoverage,
     BusinessRole,
     Entity,
     SectionExtractionPayload,
 )
-from bast_agent.domain.cards import (
+from src.domain.cards import (
     BusinessAction,
     ConditionGroup,
     RolePermissionCard,
     RuleCard,
     SourceLink,
 )
-from bast_agent.domain.dropped_items import dropped_source_blocks
-from bast_agent.modules.doc_analysis.consolidation import (
+from src.domain.dropped_items import dropped_source_blocks
+from src.modules.doc_analysis.consolidation import (
     CardLink,
     ConsolidationPatch,
     MergeAction,
 )
-from bast_agent.modules.doc_analysis.finalize import (
+from src.modules.doc_analysis.finalize import (
     dedupe_card_refs,
     finalize_payload,
     sync_block_refs,
 )
-from bast_agent.modules.doc_analysis.patch_apply import sanitize_patch
-from bast_agent.modules.doc_analysis.reference_salvage import mark_blocks_with_lost_rules
+from src.modules.doc_analysis.patch_apply import sanitize_patch
+from src.modules.doc_analysis.reference_salvage import mark_blocks_with_lost_rules
 
 pytestmark = pytest.mark.unit
 

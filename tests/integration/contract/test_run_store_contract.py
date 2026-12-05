@@ -4,11 +4,11 @@ from pathlib import Path
 
 import pytest
 
-from bast_agent.adapters.storage.fs_run_store import FsRunStore
-from bast_agent.domain.run import ArtifactRef
-from bast_agent.kernel.errors import InvalidIdentifierError, RunNotFoundError
-from bast_agent.kernel.hashing import HASH_PREFIX, dump_artifact_json, sha256_hex
-from bast_agent.ports.run_store import RunStore
+from src.adapters.storage.fs_run_store import FsRunStore
+from src.domain.run import ArtifactRef
+from src.kernel.errors import InvalidIdentifierError, RunNotFoundError
+from src.kernel.hashing import HASH_PREFIX, dump_artifact_json, sha256_hex
+from src.ports.run_store import RunStore
 from tests.fakes.run_store import InMemoryRunStore
 
 pytestmark = pytest.mark.integration

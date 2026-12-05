@@ -4,10 +4,10 @@ import json
 
 import pytest
 
-from bast_agent.domain.structural_model import OverrideOutcome
-from bast_agent.kernel.errors import Stage3DocumentMismatchError
-from bast_agent.modules.doc_analysis.analysis_intake import build_intake
-from bast_agent.modules.doc_analysis.intake_overrides import build_override_directives
+from src.domain.structural_model import OverrideOutcome
+from src.kernel.errors import Stage3DocumentMismatchError
+from src.modules.doc_analysis.analysis_intake import build_intake
+from src.modules.doc_analysis.intake_overrides import build_override_directives
 
 pytestmark = pytest.mark.unit
 

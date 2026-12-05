@@ -2,14 +2,14 @@
 
 import pytest
 
-from bast_agent.domain.business_model import BlockCoverage, SectionExtractionPayload
-from bast_agent.domain.cards import (
+from src.domain.business_model import BlockCoverage, SectionExtractionPayload
+from src.domain.cards import (
     BusinessAction,
     ConditionGroup,
     RolePermissionCard,
     SourceLink,
 )
-from bast_agent.modules.doc_analysis.reference_salvage import drop_invalid_references
+from src.modules.doc_analysis.reference_salvage import drop_invalid_references
 
 pytestmark = pytest.mark.unit
 

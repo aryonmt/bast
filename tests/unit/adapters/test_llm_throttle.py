@@ -10,15 +10,15 @@ from threading import Barrier
 import pytest
 from pydantic import BaseModel
 
-from bast_agent.adapters.llm import throttled
-from bast_agent.adapters.llm.throttled import (
+from src.adapters.llm import throttled
+from src.adapters.llm.throttled import (
     MIN_INTERVAL_SECONDS,
     MIN_KEY_INTERVAL_SECONDS,
     KeyPool,
     ThrottledProvider,
     failure_wait_seconds,
 )
-from bast_agent.ports.llm_provider import (
+from src.ports.llm_provider import (
     LlmProvider,
     LlmRequest,
     LlmResponse,

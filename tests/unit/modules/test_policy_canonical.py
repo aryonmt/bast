@@ -5,28 +5,28 @@ import json
 import pytest
 from pydantic import BaseModel
 
-from bast_agent.domain.analysis_intake import AnalysisIntake
-from bast_agent.domain.blocks import Block
-from bast_agent.domain.claim_review import PolicyDraftItem
-from bast_agent.domain.document_review import EvidenceSpan, SourceClaim, WindowAnswer, WindowAudit
-from bast_agent.domain.policy import FactEquals, PolicyClaim, PolicyScope, RolesRequired
-from bast_agent.domain.semantic_model import SemanticClaim, SemanticSnapshot, SourceReviewAudit
-from bast_agent.domain.symbol_inventory import SymbolOccurrence
-from bast_agent.kernel.hashing import sha256_hex
-from bast_agent.modules.doc_analysis.global_review import GlobalReviewer, confirmed_policy_revisions
-from bast_agent.modules.doc_analysis.policy_canonical import (
+from src.domain.analysis_intake import AnalysisIntake
+from src.domain.blocks import Block
+from src.domain.claim_review import PolicyDraftItem
+from src.domain.document_review import EvidenceSpan, SourceClaim, WindowAnswer, WindowAudit
+from src.domain.policy import FactEquals, PolicyClaim, PolicyScope, RolesRequired
+from src.domain.semantic_model import SemanticClaim, SemanticSnapshot, SourceReviewAudit
+from src.domain.symbol_inventory import SymbolOccurrence
+from src.kernel.hashing import sha256_hex
+from src.modules.doc_analysis.global_review import GlobalReviewer, confirmed_policy_revisions
+from src.modules.doc_analysis.policy_canonical import (
     build_canonical_vocabulary,
     canonicalize_draft_item,
     is_canonical_policy,
     noncanonical_reviewable_ids,
 )
-from bast_agent.modules.doc_analysis.policy_drafting import (
+from src.modules.doc_analysis.policy_drafting import (
     apply_policy_drafts,
     encode_policy_drafts,
 )
-from bast_agent.modules.doc_analysis.policy_projection import compile_policy
-from bast_agent.modules.doc_analysis.source_snapshot import build_source_snapshot
-from bast_agent.ports.llm_provider import LlmRequest, LlmResponse
+from src.modules.doc_analysis.policy_projection import compile_policy
+from src.modules.doc_analysis.source_snapshot import build_source_snapshot
+from src.ports.llm_provider import LlmRequest, LlmResponse
 from tests.fakes.time_and_ids import FakeClock
 
 pytestmark = pytest.mark.unit

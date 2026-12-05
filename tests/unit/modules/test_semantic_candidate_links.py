@@ -2,16 +2,16 @@
 
 import pytest
 
-from bast_agent.domain.candidate_review import (
+from src.domain.candidate_review import (
     CandidateAssessment,
     CandidateReviewAudit,
     ReconciliationAudit,
 )
-from bast_agent.domain.document_review import EvidenceSpan
-from bast_agent.domain.global_review import GlobalIssue, GlobalReviewAudit
-from bast_agent.domain.semantic_model import SemanticClaim, SemanticSnapshot, SourceReviewAudit
-from bast_agent.modules.doc_analysis.repair_evidence import repair_issues_from_reviews
-from bast_agent.modules.doc_analysis.s04_semantic_judge import (
+from src.domain.document_review import EvidenceSpan
+from src.domain.global_review import GlobalIssue, GlobalReviewAudit
+from src.domain.semantic_model import SemanticClaim, SemanticSnapshot, SourceReviewAudit
+from src.modules.doc_analysis.repair_evidence import repair_issues_from_reviews
+from src.modules.doc_analysis.s04_semantic_judge import (
     _candidate_links,
     _reconcile_omitted_context,
 )

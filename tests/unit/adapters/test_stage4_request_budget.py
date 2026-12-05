@@ -4,8 +4,8 @@ import httpx
 import pytest
 from pydantic import BaseModel
 
-from bast_agent.adapters.llm.gemini import GeminiProvider
-from bast_agent.ports.llm_provider import LlmError, LlmRequest
+from src.adapters.llm.gemini import GeminiProvider
+from src.ports.llm_provider import LlmError, LlmRequest
 
 pytestmark = pytest.mark.unit
 

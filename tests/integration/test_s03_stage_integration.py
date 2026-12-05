@@ -6,10 +6,10 @@ import json
 
 import pytest
 
-from bast_agent.domain.blocks import Block, DocumentBlocks
-from bast_agent.domain.request import DocumentInput, RunRequest
-from bast_agent.modules.doc_analysis.s03_structural_check import StructuralCheckStage
-from bast_agent.modules.stage import StageContext
+from src.domain.blocks import Block, DocumentBlocks
+from src.domain.request import DocumentInput, RunRequest
+from src.modules.doc_analysis.s03_structural_check import StructuralCheckStage
+from src.modules.stage import StageContext
 from tests.fakes.run_store import InMemoryRunStore
 
 pytestmark = pytest.mark.integration

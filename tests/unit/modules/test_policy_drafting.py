@@ -5,13 +5,13 @@ import json
 import pytest
 from pydantic import BaseModel
 
-from bast_agent.domain.blocks import Block, TableCell, TableContext
-from bast_agent.domain.document_review import EvidenceSpan
-from bast_agent.domain.semantic_model import SemanticClaim, SemanticSnapshot, SourceReviewAudit
-from bast_agent.domain.symbol_inventory import OperationOccurrence, SymbolOccurrence
-from bast_agent.kernel.hashing import sha256_hex
-from bast_agent.modules.doc_analysis.policy_drafting import encode_policy_drafts
-from bast_agent.ports.llm_provider import LlmRequest, LlmResponse
+from src.domain.blocks import Block, TableCell, TableContext
+from src.domain.document_review import EvidenceSpan
+from src.domain.semantic_model import SemanticClaim, SemanticSnapshot, SourceReviewAudit
+from src.domain.symbol_inventory import OperationOccurrence, SymbolOccurrence
+from src.kernel.hashing import sha256_hex
+from src.modules.doc_analysis.policy_drafting import encode_policy_drafts
+from src.ports.llm_provider import LlmRequest, LlmResponse
 
 pytestmark = pytest.mark.unit
 

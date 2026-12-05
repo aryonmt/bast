@@ -18,7 +18,7 @@
 
 ## نام رویدادها
 
-فایل `src/bast_agent/kernel/trace_events.py` فهرست کامل را دارد:
+فایل `src/kernel/trace_events.py` فهرست کامل را دارد:
 
 - رویداد `run.started`: اجرا شروع شد.
 - رویداد `run.completed`: اجرا بدون خطا تمام شد.

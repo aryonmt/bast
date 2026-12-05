@@ -8,9 +8,9 @@ import json
 
 import pytest
 
-from bast_agent.domain.request import DocumentInput, RunRequest
-from bast_agent.modules.report import SUMMARY_ARTIFACT, ReportStage
-from bast_agent.modules.stage import StageContext
+from src.domain.request import DocumentInput, RunRequest
+from src.modules.report import SUMMARY_ARTIFACT, ReportStage
+from src.modules.stage import StageContext
 from tests.fakes.run_store import InMemoryRunStore
 
 pytestmark = pytest.mark.unit

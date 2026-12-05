@@ -3,10 +3,10 @@
 import pytest
 from pydantic import SecretStr
 
-from bast_agent.adapters.llm.gemini import GeminiProvider
-from bast_agent.entrypoints import bootstrap
-from bast_agent.entrypoints.settings import Settings
-from bast_agent.modules.default_stages import build_default_stages
+from src.adapters.llm.gemini import GeminiProvider
+from src.entrypoints import bootstrap
+from src.entrypoints.settings import Settings
+from src.modules.default_stages import build_default_stages
 
 pytestmark = pytest.mark.unit
 

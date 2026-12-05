@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-from bast_agent.domain.blocks import DocumentBlocks
+from src.domain.blocks import DocumentBlocks
 from tests.fakes.ingest import stage_one
 
 pytestmark = pytest.mark.integration

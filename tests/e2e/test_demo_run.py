@@ -8,10 +8,10 @@ from pathlib import Path
 
 import pytest
 
-from bast_agent.adapters.storage.fs_run_store import FsRunStore
-from bast_agent.entrypoints.cli import main
-from bast_agent.modules.doc_analysis.analysis_package import load_package
-from bast_agent.modules.stage import StageContext
+from src.adapters.storage.fs_run_store import FsRunStore
+from src.entrypoints.cli import main
+from src.modules.doc_analysis.analysis_package import load_package
+from src.modules.stage import StageContext
 from tests.fakes.llm import ScriptedLlm
 from tests.fakes.time_and_ids import FakeClock, FakeIdSource
 
@@ -48,9 +48,9 @@ def test_every_stage_has_exactly_one_terminal_event(run_folder: Path) -> None:
     events = [line.split('"event":"')[1].split('"')[0] for line in lines]
     assert events[0] == "run.started"
     assert events[-1] == "run.completed"
-    assert events.count("stage.started") == 7
-    assert events.count("stage.completed") == 7
-    assert events.count("stage.skipped") == 3
+    assert events.count("stage.started") == 9
+    assert events.count("stage.completed") == 9
+    assert events.count("stage.skipped") == 1
 
 
 def test_offline_consumer_can_read_and_verify_the_numbered_analysis_package(

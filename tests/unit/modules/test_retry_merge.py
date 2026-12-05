@@ -2,9 +2,9 @@
 
 import pytest
 
-from bast_agent.domain.business_model import SectionExtractionPayload
-from bast_agent.domain.cards import RolePermissionCard
-from bast_agent.modules.doc_analysis.pass1 import _merge_retry_payload
+from src.domain.business_model import SectionExtractionPayload
+from src.domain.cards import RolePermissionCard
+from src.modules.doc_analysis.pass1 import _merge_retry_payload
 
 pytestmark = pytest.mark.unit
 

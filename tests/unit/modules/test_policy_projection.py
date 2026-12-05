@@ -4,9 +4,9 @@ from typing import Literal
 
 import pytest
 
-from bast_agent.domain.business_model import BusinessField
-from bast_agent.domain.document_review import EvidenceSpan
-from bast_agent.domain.policy import (
+from src.domain.business_model import BusinessField
+from src.domain.document_review import EvidenceSpan
+from src.domain.policy import (
     AnyOf,
     FactEquals,
     PolicyClaim,
@@ -17,11 +17,11 @@ from bast_agent.domain.policy import (
     PredicateGroup,
     RolesRequired,
 )
-from bast_agent.domain.semantic_model import SemanticClaim, SemanticSnapshot
-from bast_agent.kernel.hashing import sha256_hex
-from bast_agent.modules.doc_analysis.policy_evaluation import PermissionPolicy
-from bast_agent.modules.doc_analysis.policy_projection import compile_policy
-from bast_agent.modules.doc_analysis.s05_matrix import _family_readiness
+from src.domain.semantic_model import SemanticClaim, SemanticSnapshot
+from src.kernel.hashing import sha256_hex
+from src.modules.doc_analysis.policy_evaluation import PermissionPolicy
+from src.modules.doc_analysis.policy_projection import compile_policy
+from src.modules.doc_analysis.s05_matrix import _family_readiness
 from tests.unit.modules.test_permission_policy import SOURCE
 
 pytestmark = pytest.mark.unit

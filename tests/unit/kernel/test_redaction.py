@@ -4,7 +4,7 @@ import pytest
 from hypothesis import HealthCheck, given, settings
 from hypothesis import strategies as st
 
-from bast_agent.kernel.redaction import REDACTED, Redactor, redact
+from src.kernel.redaction import REDACTED, Redactor, redact
 
 pytestmark = pytest.mark.unit
 

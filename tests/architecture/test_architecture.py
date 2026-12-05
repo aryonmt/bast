@@ -10,9 +10,14 @@ import pytest
 pytestmark = pytest.mark.architecture
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-SRC_ROOT = REPO_ROOT / "src" / "bast_agent"
+SRC_ROOT = REPO_ROOT / "src"
 MAX_LINES = 500
 ENV_READER = "entrypoints/settings.py"
+
+
+def test_source_namespace_is_the_src_package():
+    assert (SRC_ROOT / "__init__.py").is_file()
+    assert not (SRC_ROOT / "bast_agent").exists()
 
 
 def source_files() -> list[Path]:

@@ -4,7 +4,7 @@ import json
 
 import pytest
 
-from bast_agent.kernel.hashing import dump_artifact_json, sha256_hex
+from src.kernel.hashing import dump_artifact_json, sha256_hex
 
 pytestmark = pytest.mark.unit
 

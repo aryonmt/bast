@@ -5,9 +5,9 @@ import json
 import pytest
 from pydantic import BaseModel
 
-from bast_agent.adapters.llm.answers import parse_answer
-from bast_agent.domain.business_model import SectionExtractionPayload
-from bast_agent.ports.llm_provider import LlmOutputInvalidError
+from src.adapters.llm.answers import parse_answer
+from src.domain.business_model import SectionExtractionPayload
+from src.ports.llm_provider import LlmOutputInvalidError
 
 pytestmark = pytest.mark.unit
 

@@ -54,4 +54,4 @@ HEALTHCHECK --interval=30s --timeout=3s --start-period=10s --retries=3 \
 
 # --factory: create_app() builds a fresh app per process; --workers 1: runs are tracked in
 # one process and artifacts live in the runs volume, so scale by running more containers.
-CMD ["uvicorn", "bast_agent.entrypoints.api.app:create_app", "--factory", "--host", "0.0.0.0", "--port", "8000", "--workers", "1"]
+CMD ["uvicorn", "src.entrypoints.api.app:create_app", "--factory", "--host", "0.0.0.0", "--port", "8000", "--workers", "1"]

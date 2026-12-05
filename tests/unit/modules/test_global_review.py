@@ -5,15 +5,15 @@ import json
 import pytest
 from pydantic import BaseModel
 
-from bast_agent.domain.blocks import Block
-from bast_agent.domain.document_review import EvidenceSpan
-from bast_agent.domain.global_review import GlobalIssue, GlobalReviewAudit, PolicyConfirmation
-from bast_agent.domain.policy import PolicyClaim, PolicyScope
-from bast_agent.domain.semantic_model import SemanticClaim
-from bast_agent.domain.symbol_inventory import SymbolOccurrence
-from bast_agent.kernel.hashing import sha256_hex
-from bast_agent.modules.doc_analysis.global_review import GlobalReviewer, confirmed_policy_revisions
-from bast_agent.ports.llm_provider import LlmRequest, LlmResponse
+from src.domain.blocks import Block
+from src.domain.document_review import EvidenceSpan
+from src.domain.global_review import GlobalIssue, GlobalReviewAudit, PolicyConfirmation
+from src.domain.policy import PolicyClaim, PolicyScope
+from src.domain.semantic_model import SemanticClaim
+from src.domain.symbol_inventory import SymbolOccurrence
+from src.kernel.hashing import sha256_hex
+from src.modules.doc_analysis.global_review import GlobalReviewer, confirmed_policy_revisions
+from src.ports.llm_provider import LlmRequest, LlmResponse
 from tests.fakes.time_and_ids import FakeClock
 
 pytestmark = pytest.mark.unit

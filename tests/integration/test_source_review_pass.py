@@ -6,15 +6,15 @@ from typing import Literal
 import pytest
 from pydantic import BaseModel
 
-from bast_agent.domain.blocks import Block, DocumentBlocks
-from bast_agent.modules.doc_analysis.analysis_intake import build_intake
-from bast_agent.modules.doc_analysis.analysis_package import load_package
-from bast_agent.modules.doc_analysis.s04_semantic_judge import SemanticJudgeStage
-from bast_agent.modules.doc_analysis.s05_matrix import MatrixStage
-from bast_agent.modules.doc_analysis.source_review import SourceReviewer
-from bast_agent.modules.doc_analysis.source_review_pass import run_source_review_pass
-from bast_agent.modules.stage import StageContext
-from bast_agent.ports.llm_provider import LlmRequest, LlmResponse
+from src.domain.blocks import Block, DocumentBlocks
+from src.modules.doc_analysis.analysis_intake import build_intake
+from src.modules.doc_analysis.analysis_package import load_package
+from src.modules.doc_analysis.s04_semantic_judge import SemanticJudgeStage
+from src.modules.doc_analysis.s05_matrix import MatrixStage
+from src.modules.doc_analysis.source_review import SourceReviewer
+from src.modules.doc_analysis.source_review_pass import run_source_review_pass
+from src.modules.stage import StageContext
+from src.ports.llm_provider import LlmRequest, LlmResponse
 from tests.fakes.run_store import InMemoryRunStore
 from tests.fakes.time_and_ids import FakeClock
 

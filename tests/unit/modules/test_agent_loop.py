@@ -8,9 +8,9 @@ import json
 
 import pytest
 
-from bast_agent.domain.request import DocumentInput, RunRequest
-from bast_agent.modules.agent_loop import AgentLoopStage, ProbeLimits
-from bast_agent.modules.stage import StageContext
+from src.domain.request import DocumentInput, RunRequest
+from src.modules.agent_loop import AgentLoopStage, ProbeLimits
+from src.modules.stage import StageContext
 from tests.fakes.run_store import InMemoryRunStore
 from tests.fakes.target_probe import FakeTargetProbe
 

@@ -9,8 +9,8 @@ import httpx
 import pytest
 from pydantic import BaseModel
 
-from bast_agent.adapters.llm.gemini import DEFAULT_RETRY_SECONDS, GeminiProvider
-from bast_agent.ports.llm_provider import (
+from src.adapters.llm.gemini import DEFAULT_RETRY_SECONDS, GeminiProvider
+from src.ports.llm_provider import (
     LlmOutputInvalidError,
     LlmRequest,
     LlmUnavailableError,

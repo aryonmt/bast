@@ -12,13 +12,13 @@ from typing import TYPE_CHECKING, Any, ClassVar, TypeVar
 import pytest
 from pydantic import BaseModel, SecretStr
 
-from bast_agent.adapters.storage.fs_run_store import FsRunStore
-from bast_agent.domain.business_model import BlockCoverage, SectionExtractionPayload
-from bast_agent.domain.run import RunState, RunStatus
-from bast_agent.entrypoints.api.app import create_app
-from bast_agent.entrypoints.settings import Settings
-from bast_agent.ports.llm_provider import LlmRequest, LlmResponse
-from bast_agent.ports.target_probe import ProbeResponse
+from src.adapters.storage.fs_run_store import FsRunStore
+from src.domain.business_model import BlockCoverage, SectionExtractionPayload
+from src.domain.run import RunState, RunStatus
+from src.entrypoints.api.app import create_app
+from src.entrypoints.settings import Settings
+from src.ports.llm_provider import LlmRequest, LlmResponse
+from src.ports.target_probe import ProbeResponse
 from tests.fakes.time_and_ids import FakeClock
 
 if TYPE_CHECKING:
@@ -76,7 +76,10 @@ class _FakeLlm:
             parsed = request.response_schema.model_validate({"assessments": []})
         elif request.purpose == "review_global_inventory":
             parsed = request.response_schema.model_validate({"issues": []})
-        elif request.response_schema.__name__ == "ConsolidationPatch":
+        elif request.response_schema.__name__ == "ConsolidationPatch" or request.purpose in {
+            "build_system_map",
+            "generate_security_scenarios",
+        }:
             parsed = request.response_schema()
         else:
             parsed = request.response_schema.model_validate(payload.model_dump())

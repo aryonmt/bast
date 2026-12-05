@@ -6,9 +6,9 @@ the key is never printed. Costs a few tokens of the configured model.
 
 from pydantic import BaseModel
 
-from bast_agent.adapters.llm.gemini import GeminiProvider
-from bast_agent.entrypoints.settings import Settings
-from bast_agent.ports.llm_provider import LlmRequest
+from src.adapters.llm.gemini import GeminiProvider
+from src.entrypoints.settings import Settings
+from src.ports.llm_provider import LlmRequest
 
 
 class Item(BaseModel):

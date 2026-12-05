@@ -6,7 +6,7 @@ from typing import Any
 
 import pytest
 
-from bast_agent.entrypoints.debug import test_systems
+from src.entrypoints.debug import test_systems
 
 pytestmark = pytest.mark.integration
 

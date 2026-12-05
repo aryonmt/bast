@@ -7,15 +7,15 @@ from threading import Barrier, Event
 import pytest
 from pydantic import BaseModel
 
-from bast_agent.domain.analysis_intake import AnalysisIntake, IntakeCandidate, OverrideDirective
-from bast_agent.domain.blocks import Block
-from bast_agent.domain.document_review import EvidenceSpan
-from bast_agent.domain.policy import PolicyClaim
-from bast_agent.domain.semantic_model import SemanticClaim, SemanticSnapshot
-from bast_agent.kernel.hashing import sha256_hex
-from bast_agent.modules.doc_analysis.analysis_intake import build_intake
-from bast_agent.modules.doc_analysis.candidate_reconciliation import CandidateReviewer
-from bast_agent.ports.llm_provider import LlmRequest, LlmResponse, LlmUnavailableError
+from src.domain.analysis_intake import AnalysisIntake, IntakeCandidate, OverrideDirective
+from src.domain.blocks import Block
+from src.domain.document_review import EvidenceSpan
+from src.domain.policy import PolicyClaim
+from src.domain.semantic_model import SemanticClaim, SemanticSnapshot
+from src.kernel.hashing import sha256_hex
+from src.modules.doc_analysis.analysis_intake import build_intake
+from src.modules.doc_analysis.candidate_reconciliation import CandidateReviewer
+from src.ports.llm_provider import LlmRequest, LlmResponse, LlmUnavailableError
 from tests.fakes.time_and_ids import FakeClock
 
 pytestmark = pytest.mark.unit

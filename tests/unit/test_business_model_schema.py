@@ -5,12 +5,12 @@ from __future__ import annotations
 import pytest
 from pydantic import ValidationError
 
-from bast_agent.domain.business_model import (
+from src.domain.business_model import (
     BlockCoverage,
     BusinessModel,
     ExtractionMetadata,
 )
-from bast_agent.domain.cards import (
+from src.domain.cards import (
     BusinessAction,
     ConditionGroup,
     DataScope,

@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from bast_agent.adapters.storage.atomic_write import (
+from src.adapters.storage.atomic_write import (
     REPLACE_ATTEMPTS,
     REPLACE_PAUSE_SECONDS,
     atomic_write_bytes,

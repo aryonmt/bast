@@ -1,6 +1,6 @@
 ---
 name: implement-stage
-description: Use when implementing or extending a pipeline stage (s01..s10) or a port/adapter in src/bast_agent. Covers domain models first, tests first, registry and wiring. Triggers - new stage, add adapter, add port, task T03..T18.
+description: Use when implementing or extending a pipeline stage (s01..s10) or a port/adapter in src. Covers domain models first, tests first, registry and wiring. Triggers - new stage, add adapter, add port, task T03..T18.
 ---
 
 # Implement a pipeline stage
@@ -8,7 +8,7 @@ description: Use when implementing or extending a pipeline stage (s01..s10) or a
 1. Read the acceptance criterion in `docs/project/01b_Tasks_and_Acceptance_Criteria.md` and the stage row
    in `docs/architecture/overview.md`. Behaviour details: the matching section of
    `architecture.md` (large; read by section only).
-2. Domain models first in `src/bast_agent/domain/` (Pydantic, `frozen=True`,
+2. Domain models first in `src/domain/` (Pydantic, `frozen=True`,
    `extra="forbid"`).
 3. Write the failing test first (skill `write-tests`) and watch it fail.
 4. Stage code goes in `modules/<package>/`, takes ports through its constructor and never

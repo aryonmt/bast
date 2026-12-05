@@ -4,11 +4,11 @@ The stage writes ``blocks.json`` into an in-memory run store; the helpers read i
 ``DocumentBlocks`` model, so the tests see exactly what the pipeline stores.
 """
 
-from bast_agent.adapters.markdown.parser import MarkdownDocumentParser
-from bast_agent.domain.blocks import DocumentBlocks
-from bast_agent.domain.request import DocumentInput, RunRequest
-from bast_agent.modules.doc_analysis.s01_ingest import BLOCKS_ARTIFACT, IngestLimits, IngestStage
-from bast_agent.modules.stage import StageContext
+from src.adapters.markdown.parser import MarkdownDocumentParser
+from src.domain.blocks import DocumentBlocks
+from src.domain.request import DocumentInput, RunRequest
+from src.modules.doc_analysis.s01_ingest import BLOCKS_ARTIFACT, IngestLimits, IngestStage
+from src.modules.stage import StageContext
 from tests.fakes.run_store import InMemoryRunStore
 
 RUN_ID = "20261125T101500Z-000001"

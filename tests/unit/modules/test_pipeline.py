@@ -5,32 +5,28 @@ from unittest.mock import patch
 
 import pytest
 
-from bast_agent.adapters.markdown.parser import MarkdownDocumentParser
-from bast_agent.domain.request import DocumentInput, RunRequest
-from bast_agent.domain.run import RunState, StageOutcome, StageResult
-from bast_agent.kernel.errors import (
+from src.adapters.markdown.parser import MarkdownDocumentParser
+from src.domain.request import DocumentInput, RunRequest
+from src.domain.run import RunState, StageOutcome, StageResult
+from src.kernel.errors import (
     DocumentEmptyError,
     DocumentInvalidEncodingError,
     PipelineConfigurationError,
 )
-from bast_agent.kernel.trace_events import EventName
-from bast_agent.modules.default_stages import build_default_stages
-from bast_agent.modules.doc_analysis.analysis_package import load_package
-from bast_agent.modules.doc_analysis.s01_ingest import IngestLimits
-from bast_agent.modules.pipeline import PipelineRunner, RunnerDeps
-from bast_agent.modules.registry import STAGE_NAMES
-from bast_agent.modules.stage import StageContext
+from src.kernel.trace_events import EventName
+from src.modules.default_stages import build_default_stages
+from src.modules.doc_analysis.analysis_package import load_package
+from src.modules.doc_analysis.s01_ingest import IngestLimits
+from src.modules.pipeline import PipelineRunner, RunnerDeps
+from src.modules.registry import STAGE_NAMES
+from src.modules.stage import StageContext
 from tests.fakes.llm import ScriptedLlm
 from tests.fakes.trace_sink import FailingSink
 
 pytestmark = pytest.mark.unit
 
 RUN_ID = "20261125T101500Z-000001"
-PENDING_STAGES = (
-    "s06_system_map",
-    "s07_objectives",
-    "s09_adjudicator",
-)
+PENDING_STAGES = ("s09_adjudicator",)
 SECRET = "sk-FAKEFAKEFAKEFAKE0123456789"
 
 
@@ -88,6 +84,9 @@ def test_successful_run_writes_its_files_and_one_event_per_stage(
         "semantic_report.md",
         "matrix.json",
         "analysis_manifest.json",
+        "system_map.json",
+        "objectives.json",
+        "objectives_report.md",
         "probes.json",
         "summary.json",
         "status.json",
@@ -96,7 +95,7 @@ def test_successful_run_writes_its_files_and_one_event_per_stage(
     names = [e.event for e in sink.events]
     assert names[0] is EventName.RUN_STARTED
     assert names[-1] is EventName.RUN_COMPLETED
-    assert names.count(EventName.STAGE_SKIPPED) == len(STAGE_NAMES) - 7
+    assert names.count(EventName.STAGE_SKIPPED) == len(STAGE_NAMES) - 9
     completed = next(e for e in sink.events if e.event is EventName.STAGE_COMPLETED)
     assert completed.stage == "s01_ingest"
     assert completed.data["artifacts"] == ["blocks.json"]
@@ -105,7 +104,7 @@ def test_successful_run_writes_its_files_and_one_event_per_stage(
 def test_skipped_stages_say_why_they_were_not_run(make_runner, sink, run_request):
     make_runner().run(run_request, run_id=RUN_ID)
     skipped = [e for e in sink.events if e.event is EventName.STAGE_SKIPPED]
-    assert skipped[0].stage == "s06_system_map"
+    assert skipped[0].stage == "s09_adjudicator"
     assert str(skipped[0].data["reason"]).startswith("not_implemented:")
 
 

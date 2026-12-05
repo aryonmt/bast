@@ -2,21 +2,21 @@
 
 import pytest
 
-from bast_agent.domain.analysis_intake import AnalysisIntake, IntakeCandidate
-from bast_agent.domain.blocks import Block
-from bast_agent.domain.business_model import BusinessField
-from bast_agent.domain.claim_review import PolicyDraft
-from bast_agent.domain.document_review import EvidenceSpan, SourceClaim, WindowAnswer, WindowAudit
-from bast_agent.domain.policy import FactEquals, PolicyScope
-from bast_agent.domain.semantic_model import SemanticClaim
-from bast_agent.domain.symbol_inventory import SymbolOccurrence
-from bast_agent.kernel.hashing import sha256_hex
-from bast_agent.modules.doc_analysis.ownership_drafting import (
+from src.domain.analysis_intake import AnalysisIntake, IntakeCandidate
+from src.domain.blocks import Block
+from src.domain.business_model import BusinessField
+from src.domain.claim_review import PolicyDraft
+from src.domain.document_review import EvidenceSpan, SourceClaim, WindowAnswer, WindowAudit
+from src.domain.policy import FactEquals, PolicyScope
+from src.domain.semantic_model import SemanticClaim
+from src.domain.symbol_inventory import SymbolOccurrence
+from src.kernel.hashing import sha256_hex
+from src.modules.doc_analysis.ownership_drafting import (
     encode_explicit_ownership,
     encode_explicit_public_fields,
 )
-from bast_agent.modules.doc_analysis.policy_projection import compile_policy
-from bast_agent.modules.doc_analysis.source_snapshot import build_source_snapshot
+from src.modules.doc_analysis.policy_projection import compile_policy
+from src.modules.doc_analysis.source_snapshot import build_source_snapshot
 
 pytestmark = pytest.mark.unit
 

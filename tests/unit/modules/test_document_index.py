@@ -2,10 +2,10 @@
 
 import pytest
 
-from bast_agent.domain.analysis_intake import AnalysisIntake, IntakeCandidate
-from bast_agent.domain.blocks import Block
-from bast_agent.modules.doc_analysis.document_index import DocumentIndex
-from bast_agent.modules.doc_analysis.symbol_inventory import (
+from src.domain.analysis_intake import AnalysisIntake, IntakeCandidate
+from src.domain.blocks import Block
+from src.modules.doc_analysis.document_index import DocumentIndex
+from src.modules.doc_analysis.symbol_inventory import (
     build_operation_inventory,
     build_symbol_inventory,
     related_sources,

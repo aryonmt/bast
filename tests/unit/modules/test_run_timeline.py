@@ -5,8 +5,8 @@ from pathlib import Path
 
 import pytest
 
-from bast_agent.modules.registry import STAGE_NAMES
-from bast_agent.modules.run_timeline import build_timeline
+from src.modules.registry import STAGE_NAMES
+from src.modules.run_timeline import build_timeline
 
 pytestmark = pytest.mark.unit
 

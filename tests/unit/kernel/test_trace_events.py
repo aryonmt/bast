@@ -6,7 +6,7 @@ from datetime import UTC, datetime, timedelta, timezone
 import pytest
 from pydantic import ValidationError
 
-from bast_agent.kernel.trace_events import EventName, TraceEvent
+from src.kernel.trace_events import EventName, TraceEvent
 
 pytestmark = pytest.mark.unit
 

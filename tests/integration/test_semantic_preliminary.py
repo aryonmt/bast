@@ -6,14 +6,14 @@ from typing import Any
 import pytest
 from pydantic import BaseModel
 
-from bast_agent.domain.blocks import Block, DocumentBlocks
-from bast_agent.modules.doc_analysis.analysis_intake import build_intake
-from bast_agent.modules.doc_analysis.candidate_reconciliation import CandidateReviewer
-from bast_agent.modules.doc_analysis.global_review import GlobalReviewer
-from bast_agent.modules.doc_analysis.semantic_preliminary import run_preliminary_review
-from bast_agent.modules.doc_analysis.source_review import SourceReviewer
-from bast_agent.modules.stage import StageContext
-from bast_agent.ports.llm_provider import LlmRequest, LlmResponse
+from src.domain.blocks import Block, DocumentBlocks
+from src.modules.doc_analysis.analysis_intake import build_intake
+from src.modules.doc_analysis.candidate_reconciliation import CandidateReviewer
+from src.modules.doc_analysis.global_review import GlobalReviewer
+from src.modules.doc_analysis.semantic_preliminary import run_preliminary_review
+from src.modules.doc_analysis.source_review import SourceReviewer
+from src.modules.stage import StageContext
+from src.ports.llm_provider import LlmRequest, LlmResponse
 from tests.fakes.run_store import InMemoryRunStore
 from tests.fakes.time_and_ids import FakeClock
 

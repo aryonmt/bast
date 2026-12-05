@@ -5,7 +5,7 @@ from datetime import timedelta
 
 import pytest
 
-from bast_agent.adapters.system import SecureIdSource, SystemClock
+from src.adapters.system import SecureIdSource, SystemClock
 
 pytestmark = pytest.mark.unit
 

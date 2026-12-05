@@ -1,6 +1,6 @@
 """Trace sink fakes: one that records events and one that always fails."""
 
-from bast_agent.kernel.trace_events import TraceEvent
+from src.kernel.trace_events import TraceEvent
 
 
 class InMemoryTraceSink:

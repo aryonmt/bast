@@ -7,9 +7,9 @@ from typing import Any
 
 import pytest
 
-from bast_agent.domain.blocks import Block, DocumentBlocks
-from bast_agent.kernel.errors import Stage3DocumentMismatchError
-from bast_agent.modules.doc_analysis.s03_structural_check import validate_business_model
+from src.domain.blocks import Block, DocumentBlocks
+from src.kernel.errors import Stage3DocumentMismatchError
+from src.modules.doc_analysis.s03_structural_check import validate_business_model
 
 pytestmark = pytest.mark.unit
 

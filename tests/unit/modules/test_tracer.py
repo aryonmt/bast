@@ -2,9 +2,9 @@
 
 import pytest
 
-from bast_agent.kernel.redaction import REDACTED
-from bast_agent.kernel.trace_events import EventName
-from bast_agent.modules.tracer import Tracer
+from src.kernel.redaction import REDACTED
+from src.kernel.trace_events import EventName
+from src.modules.tracer import Tracer
 from tests.fakes.time_and_ids import FakeClock
 from tests.fakes.trace_sink import InMemoryTraceSink
 

@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Business-Aware Security Testing Agent (`bast_agent`, Python 3.12, src layout): an LLM-agent
+Business-Aware Security Testing Agent (`src`, Python 3.12, src layout): an LLM-agent
 pipeline that turns a business document into security test objectives and verdicts. It is a
 10-day proof of concept built by one developer, so keep changes small and finish what you start.
 

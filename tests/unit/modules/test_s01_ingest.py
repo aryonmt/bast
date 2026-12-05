@@ -5,18 +5,18 @@ import json
 
 import pytest
 
-from bast_agent.adapters.markdown.parser import MarkdownDocumentParser
-from bast_agent.domain.blocks import DocumentBlocks
-from bast_agent.domain.request import DocumentInput, RunRequest
-from bast_agent.domain.run import StageResult
-from bast_agent.kernel.errors import (
+from src.adapters.markdown.parser import MarkdownDocumentParser
+from src.domain.blocks import DocumentBlocks
+from src.domain.request import DocumentInput, RunRequest
+from src.domain.run import StageResult
+from src.kernel.errors import (
     DocumentEmptyError,
     DocumentInvalidEncodingError,
     DocumentTooLargeError,
 )
-from bast_agent.kernel.redaction import REDACTED, redact
-from bast_agent.modules.doc_analysis.s01_ingest import BLOCKS_ARTIFACT, IngestLimits, IngestStage
-from bast_agent.modules.stage import StageContext
+from src.kernel.redaction import REDACTED, redact
+from src.modules.doc_analysis.s01_ingest import BLOCKS_ARTIFACT, IngestLimits, IngestStage
+from src.modules.stage import StageContext
 from tests.fakes.run_store import InMemoryRunStore
 
 pytestmark = pytest.mark.unit

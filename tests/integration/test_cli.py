@@ -2,8 +2,8 @@
 
 import pytest
 
-from bast_agent.entrypoints.cli import main
-from bast_agent.entrypoints.demo_document import DEMO_DOCUMENT
+from src.entrypoints.cli import main
+from src.entrypoints.demo_document import DEMO_DOCUMENT
 from tests.fakes.llm import ScriptedLlm
 from tests.fakes.time_and_ids import FakeClock, FakeIdSource
 
@@ -89,7 +89,7 @@ def test_console_serves_the_debug_app_on_loopback_with_the_runs_root(tmp_path, m
         served["app"] = app
         served["kwargs"] = kwargs
 
-    monkeypatch.setattr("bast_agent.entrypoints.cli.uvicorn.run", fake_run)
+    monkeypatch.setattr("src.entrypoints.cli.uvicorn.run", fake_run)
 
     assert run("--runs-root", str(tmp_path), "console", "--port", "8123") == 0
 
@@ -104,7 +104,7 @@ def test_bast_without_arguments_starts_the_debug_console(monkeypatch):
         served["app"] = app
         served["kwargs"] = kwargs
 
-    monkeypatch.setattr("bast_agent.entrypoints.cli.uvicorn.run", fake_run)
+    monkeypatch.setattr("src.entrypoints.cli.uvicorn.run", fake_run)
 
     assert main([], clock=FakeClock(), ids=FakeIdSource(), llm=ScriptedLlm()) == 0
 

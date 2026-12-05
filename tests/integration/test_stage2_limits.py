@@ -6,19 +6,19 @@ from typing import Any
 
 import pytest
 
-from bast_agent.adapters.storage.fs_run_store import FsRunStore
-from bast_agent.domain.business_model import SectionExtractionPayload
-from bast_agent.modules.doc_analysis.call_progress import CallProgress
-from bast_agent.modules.doc_analysis.consolidation import (
+from src.adapters.storage.fs_run_store import FsRunStore
+from src.domain.business_model import SectionExtractionPayload
+from src.modules.doc_analysis.call_progress import CallProgress
+from src.modules.doc_analysis.consolidation import (
     ConsolidationPatch,
     merge_sections,
 )
-from bast_agent.modules.doc_analysis.extract_limits import ExtractLimits
-from bast_agent.modules.doc_analysis.llm_calls import BatchCaller
-from bast_agent.modules.doc_analysis.patch_apply import apply_patch
-from bast_agent.modules.doc_analysis.stage_state import CallPlan
-from bast_agent.modules.stage import RunCancelled
-from bast_agent.ports.llm_provider import (
+from src.modules.doc_analysis.extract_limits import ExtractLimits
+from src.modules.doc_analysis.llm_calls import BatchCaller
+from src.modules.doc_analysis.patch_apply import apply_patch
+from src.modules.doc_analysis.stage_state import CallPlan
+from src.modules.stage import RunCancelled
+from src.ports.llm_provider import (
     LlmFailureLimitError,
     LlmResponse,
     LlmUnavailableError,

@@ -9,7 +9,7 @@
 دستور زیر را از ریشه‌ی ریپو اجرا کنید. مقدار `BAST_SERVICE_TOKEN` باید در `.env` باشد؛ اگر خالی باشد سرویس بالا نمی‌آید.
 
 ```powershell
-uv run uvicorn bast_agent.entrypoints.api.app:create_app --factory --host 127.0.0.1 --port 8000 --workers 1
+uv run uvicorn src.entrypoints.api.app:create_app --factory --host 127.0.0.1 --port 8000 --workers 1
 ```
 
 ## متغیرهای محیطی
@@ -57,7 +57,7 @@ uv run uvicorn bast_agent.entrypoints.api.app:create_app --factory --host 127.0.
 
 - آدرس هدف باید در `BAST_TARGET_ALLOWLIST` باشد؛ در غیر این صورت `403` با کد `TARGET_NOT_ALLOWED`.
 - آدرس OpenAPI باید همان طرح، میزبان و پورت هدف را داشته باشد. سرویس این آدرس را واکشی نمی‌کند.
-- `target.token_env` اختیاری است. اگر داده شود، باید با پیشوند `BAST_TARGET_TOKEN_` شروع شود (پیشوند با `BAST_TARGET_TOKEN_ENV_PREFIX` قابل تغییر است) و متغیر باید در محیط سرویس تنظیم شده باشد؛ در غیر این صورت `422`، با کد `VALIDATION_ERROR` یا `TARGET_TOKEN_MISSING`. توکن سرویس یا هر متغیر دیگری پذیرفته نمی‌شود.
+- فیلد `target.token_env` اختیاری است. اگر داده شود، باید با پیشوند `BAST_TARGET_TOKEN_` شروع شود (پیشوند با `BAST_TARGET_TOKEN_ENV_PREFIX` قابل تغییر است) و متغیر باید در محیط سرویس تنظیم شده باشد؛ در غیر این صورت `422`، با کد `VALIDATION_ERROR` یا `TARGET_TOKEN_MISSING`. توکن سرویس یا هر متغیر دیگری پذیرفته نمی‌شود.
 - حساب‌ها باید حداقل دو نقش متفاوت داشته باشند. نام متغیر رمز باید با پیشوند مجاز شروع شود و در محیط سرویس وجود داشته باشد؛ در غیر این صورت `422` با کد `ACCOUNT_SECRET_MISSING` و فقط نام متغیر.
 - رمز هرگز در بدنه‌ی درخواست، پاسخ، لاگ یا پوشه‌ی اجرا نمی‌آید.
 - سند باید UTF-8 و غیرخالی باشد و از `BAST_MAX_DOCUMENT_BYTES` بیشتر نباشد.
@@ -67,7 +67,7 @@ uv run uvicorn bast_agent.entrypoints.api.app:create_app --factory --host 127.0.
 
 پاسخ وضعیت فیلدهای `target` (با `base_url`)، `document` (با `doc_id` و `version`) و `build` (با `build_id`، `version` و `environment`) را دارد که از ورودی همان اجرا گرفته می‌شوند. اگر فایل‌های متناظر در پوشه‌ی اجرا نباشند، مقدار این فیلدها `null` است.
 
-وضعیت‌ها: `QUEUED`، `RUNNING`، `COMPLETED`، `CANCELLED`، `ABORTED` و `ERROR`. وضعیت `COMPLETED` به معنای PASS نیست؛ تا وقتی مرحله‌ی تعیین وضعیت Gate پیاده‌سازی نشده، گزارش در دسترس نیست. اجرایی که با راه‌اندازی دوباره‌ی سرویس نیمه‌کاره مانده باشد `ABORTED` می‌شود و هرگز PASS نمی‌گیرد.
+وضعیت‌ها: `QUEUED`، `RUNNING`، `COMPLETED`، `CANCELLED`، `ABORTED` و `ERROR`. مسیر گزارش، `summary.json` مرحله‌ی ۱۰ را برمی‌گرداند؛ در کد فعلی این خلاصه شمار probeها را دارد و verdict آن `not_assessed` است، پس `COMPLETED` به معنای PASS نیست. اجرایی که با راه‌اندازی دوباره‌ی سرویس نیمه‌کاره مانده باشد `ABORTED` می‌شود و هرگز PASS نمی‌گیرد.
 
 ## پوشه‌ی اجرا
 

@@ -3,7 +3,7 @@
 # Registry and deployment are deferred.
 #
 # Configuration comes from a git-ignored .env file (copy .env.example). The container reads
-# the BAST_* variables through bast_agent.entrypoints.settings.Settings only.
+# the BAST_* variables through src.entrypoints.settings.Settings only.
 name: bast-agent
 
 services:

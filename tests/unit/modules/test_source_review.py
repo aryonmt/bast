@@ -8,13 +8,13 @@ from typing import Any
 import pytest
 from pydantic import BaseModel
 
-from bast_agent.adapters.llm.throttled import KeyPool, ThrottledProvider
-from bast_agent.domain.blocks import Block
-from bast_agent.domain.document_review import WindowAnswer
-from bast_agent.modules.doc_analysis.call_progress import CallProgress
-from bast_agent.modules.doc_analysis.live_review_progress import ProgressProvider
-from bast_agent.modules.doc_analysis.source_review import SourceReviewer
-from bast_agent.ports.llm_provider import LlmRequest, LlmResponse, LlmUnavailableError
+from src.adapters.llm.throttled import KeyPool, ThrottledProvider
+from src.domain.blocks import Block
+from src.domain.document_review import WindowAnswer
+from src.modules.doc_analysis.call_progress import CallProgress
+from src.modules.doc_analysis.live_review_progress import ProgressProvider
+from src.modules.doc_analysis.source_review import SourceReviewer
+from src.ports.llm_provider import LlmRequest, LlmResponse, LlmUnavailableError
 from tests.fakes.run_store import InMemoryRunStore
 from tests.fakes.time_and_ids import FakeClock
 

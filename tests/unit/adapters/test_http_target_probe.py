@@ -8,7 +8,7 @@ from collections.abc import Callable
 import httpx
 import pytest
 
-from bast_agent.adapters.http.target_probe import HttpxTargetProbe
+from src.adapters.http.target_probe import HttpxTargetProbe
 
 pytestmark = pytest.mark.unit
 

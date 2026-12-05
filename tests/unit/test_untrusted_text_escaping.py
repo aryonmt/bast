@@ -4,11 +4,11 @@ import json
 
 import pytest
 
-from bast_agent.domain.blocks import Block, HeadingRef
-from bast_agent.domain.business_model import SectionExtractionPayload, UnresolvedItem
-from bast_agent.modules.doc_analysis.chunking import ExtractionBatch
-from bast_agent.modules.doc_analysis.model_report import escape_md
-from bast_agent.modules.doc_analysis.prompts import build_pass1_user_prompt, build_pass2_user_prompt
+from src.domain.blocks import Block, HeadingRef
+from src.domain.business_model import SectionExtractionPayload, UnresolvedItem
+from src.modules.doc_analysis.chunking import ExtractionBatch
+from src.modules.doc_analysis.model_report import escape_md
+from src.modules.doc_analysis.prompts import build_pass1_user_prompt, build_pass2_user_prompt
 
 pytestmark = pytest.mark.unit
 

@@ -3,7 +3,7 @@
 from collections.abc import Iterable, Mapping
 from typing import Any
 
-from bast_agent.ports.target_probe import ProbeResponse
+from src.ports.target_probe import ProbeResponse
 
 
 class FakeTargetProbe:

@@ -22,7 +22,7 @@ dependencies = [
 ]
 
 [project.scripts]
-bast = "bast_agent.entrypoints.cli:main"
+bast = "src.entrypoints.cli:main"
 
 # PEP 735 groups: local-only, never published. `dev` is what developers and CI sync.
 [dependency-groups]
@@ -48,7 +48,7 @@ dev = [
 default-groups = ["dev"]
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/bast_agent"]
+packages = ["src"]
 
 # --------------------------------------------------------------------------- ruff
 [tool.ruff]
@@ -87,14 +87,14 @@ max-returns = 6
 convention = "google"
 
 [tool.ruff.lint.isort]
-known-first-party = ["bast_agent"]
+known-first-party = ["src"]
 
 [tool.ruff.lint.flake8-tidy-imports]
 ban-relative-imports = "all"
 
 [tool.ruff.lint.flake8-tidy-imports.banned-api]
-"requests".msg = "Use the safety gateway (bast_agent.adapters.http) for target traffic."
-"urllib.request".msg = "Use the safety gateway (bast_agent.adapters.http) for target traffic."
+"requests".msg = "Use the safety gateway (src.adapters.http) for target traffic."
+"urllib.request".msg = "Use the safety gateway (src.adapters.http) for target traffic."
 
 [tool.ruff.lint.per-file-ignores]
 "__init__.py" = ["F401"]
@@ -102,19 +102,19 @@ ban-relative-imports = "all"
 "tests/**" = ["S101", "D", "ANN", "PLR2004", "ARG", "S105", "S106", "FBT", "PT011", "RUF001"]
 # Ported stage-1 parser (markdown-it token walk). Its state machines are long on purpose: one
 # branch per token kind. Splitting them is recorded as debt in docs/ingest.md.
-"src/bast_agent/adapters/markdown/inline.py" = ["C901", "PLR0912", "PLR0915"]
-"src/bast_agent/adapters/markdown/walker.py" = ["C901", "PLR0912", "PLR0915"]
-"src/bast_agent/adapters/markdown/html_sanitize.py" = ["C901"]
-"src/bast_agent/adapters/markdown/builder.py" = ["PLR0913"]
-"src/bast_agent/adapters/markdown/line_index.py" = ["PLR0917"]
+"src/adapters/markdown/inline.py" = ["C901", "PLR0912", "PLR0915"]
+"src/adapters/markdown/walker.py" = ["C901", "PLR0912", "PLR0915"]
+"src/adapters/markdown/html_sanitize.py" = ["C901"]
+"src/adapters/markdown/builder.py" = ["PLR0913"]
+"src/adapters/markdown/line_index.py" = ["PLR0917"]
 # Stage 2 report and card prefixing: one branch per report section or card type, which reads
 # better than a combined expression. Splitting them is recorded as debt in docs/ingest.md.
-"src/bast_agent/modules/doc_analysis/model_report.py" = ["C901", "PLR0912", "PERF401"]
-"src/bast_agent/modules/doc_analysis/prefixing.py" = ["PLR0911"]
+"src/modules/doc_analysis/model_report.py" = ["C901", "PLR0912", "PERF401"]
+"src/modules/doc_analysis/prefixing.py" = ["PLR0911"]
 # One return per Unicode category: the table reads better than a combined expression.
-"src/bast_agent/domain/unicode_policy.py" = ["PLR0911"]
+"src/domain/unicode_policy.py" = ["PLR0911"]
 "tools/**" = ["T20"]
-"src/bast_agent/entrypoints/cli.py" = ["T20"]
+"src/entrypoints/cli.py" = ["T20"]
 
 # --------------------------------------------------------------------------- mypy
 [tool.mypy]
@@ -122,7 +122,7 @@ python_version = "3.12"
 strict = true
 plugins = ["pydantic.mypy"]
 files = ["src", "tests", "tools"]
-mypy_path = "src"
+mypy_path = "."
 warn_unreachable = true
 enable_error_code = ["ignore-without-code", "redundant-expr", "truthy-bool"]
 
@@ -163,7 +163,7 @@ markers = [
 # --------------------------------------------------------------------------- coverage
 [tool.coverage.run]
 branch = true
-source = ["src/bast_agent"]
+source = ["src"]
 relative_files = true
 parallel = true
 patch = ["subprocess"]
@@ -180,38 +180,38 @@ output = "reports/coverage.xml"
 # Dependency direction (high -> low): entrypoints > adapters > modules > ports > domain > kernel.
 # Verified by `uv run lint-imports` (run in CI and before every commit).
 [tool.importlinter]
-root_package = "bast_agent"
+root_package = "src"
 include_external_packages = true
 
 [[tool.importlinter.contracts]]
 name = "Clean architecture layers"
 type = "layers"
 layers = [
-  "bast_agent.entrypoints",
-  "bast_agent.adapters",
-  "bast_agent.modules",
-  "bast_agent.ports",
-  "bast_agent.domain",
-  "bast_agent.kernel",
+  "src.entrypoints",
+  "src.adapters",
+  "src.modules",
+  "src.ports",
+  "src.domain",
+  "src.kernel",
 ]
 
 [[tool.importlinter.contracts]]
 name = "Domain and kernel are pure (stdlib + pydantic only)"
 type = "forbidden"
-source_modules = ["bast_agent.domain", "bast_agent.kernel"]
+source_modules = ["src.domain", "src.kernel"]
 forbidden_modules = ["httpx", "fastapi", "uvicorn", "requests", "urllib3", "aiohttp"]
 
 [[tool.importlinter.contracts]]
 name = "Core layers never touch HTTP clients or web frameworks"
 type = "forbidden"
-source_modules = ["bast_agent.ports", "bast_agent.modules"]
+source_modules = ["src.ports", "src.modules"]
 forbidden_modules = ["httpx", "fastapi", "uvicorn", "requests", "urllib3", "aiohttp"]
 
 [[tool.importlinter.contracts]]
 name = "Adapters are independent of each other"
 type = "independence"
 modules = [
-  "bast_agent.adapters.storage",
-  "bast_agent.adapters.observability",
-  "bast_agent.adapters.markdown",
+  "src.adapters.storage",
+  "src.adapters.observability",
+  "src.adapters.markdown",
 ]

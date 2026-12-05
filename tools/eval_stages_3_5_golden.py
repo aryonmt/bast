@@ -17,8 +17,8 @@ from typing import Any
 
 from pydantic import TypeAdapter, ValidationError
 
-from bast_agent.domain.evidence import EvidenceSpan
-from bast_agent.kernel.hashing import HASH_PREFIX, sha256_hex
+from src.domain.evidence import EvidenceSpan
+from src.kernel.hashing import HASH_PREFIX, sha256_hex
 
 _EVIDENCE_SPANS = TypeAdapter(list[EvidenceSpan])
 

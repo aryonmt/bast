@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import pytest
 
-from bast_agent.domain.blocks import Block
-from bast_agent.domain.business_model import (
+from src.domain.blocks import Block
+from src.domain.business_model import (
     BlockCoverage,
     BusinessField,
     BusinessRole,
@@ -15,15 +15,15 @@ from bast_agent.domain.business_model import (
     PrincipleStatement,
     SectionExtractionPayload,
 )
-from bast_agent.domain.cards import (
+from src.domain.cards import (
     BusinessAction,
     NumericLimitCard,
     NumericTarget,
     RolePermissionCard,
     SourceLink,
 )
-from bast_agent.modules.doc_analysis.prefixing import prefix_section_payload
-from bast_agent.modules.doc_analysis.validation import normalize_and_validate_payload
+from src.modules.doc_analysis.prefixing import prefix_section_payload
+from src.modules.doc_analysis.validation import normalize_and_validate_payload
 
 
 def _block(block_id: str, *, structural: bool = False) -> Block:

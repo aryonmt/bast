@@ -10,12 +10,12 @@ from pathlib import Path
 
 import pytest
 
-from bast_agent.adapters.markdown.parser import MarkdownDocumentParser
-from bast_agent.domain.request import DocumentInput, RunRequest
-from bast_agent.modules.default_stages import build_default_stages
-from bast_agent.modules.doc_analysis.s01_ingest import IngestLimits
-from bast_agent.modules.pipeline import PipelineRunner, RunnerDeps
-from bast_agent.ports.trace import TraceSink
+from src.adapters.markdown.parser import MarkdownDocumentParser
+from src.domain.request import DocumentInput, RunRequest
+from src.modules.default_stages import build_default_stages
+from src.modules.doc_analysis.s01_ingest import IngestLimits
+from src.modules.pipeline import PipelineRunner, RunnerDeps
+from src.ports.trace import TraceSink
 from tests.fakes.llm import ScriptedLlm
 from tests.fakes.run_store import InMemoryRunStore
 from tests.fakes.time_and_ids import FakeClock, FakeIdSource

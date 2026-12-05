@@ -2,14 +2,14 @@
 
 import pytest
 
-from bast_agent.domain.document_review import EvidenceSpan
-from bast_agent.domain.semantic_model import (
+from src.domain.document_review import EvidenceSpan
+from src.domain.semantic_model import (
     ReviewDecision,
     SemanticClaim,
     SemanticPatch,
     SemanticSnapshot,
 )
-from bast_agent.modules.doc_analysis.semantic_patches import apply_patch_group, mark_reviewed
+from src.modules.doc_analysis.semantic_patches import apply_patch_group, mark_reviewed
 
 pytestmark = pytest.mark.unit
 

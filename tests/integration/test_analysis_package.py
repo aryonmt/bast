@@ -4,10 +4,10 @@ import json
 
 import pytest
 
-from bast_agent.kernel.errors import Stage3DocumentMismatchError
-from bast_agent.kernel.hashing import sha256_hex
-from bast_agent.modules.doc_analysis.analysis_package import load_package, publish_manifest
-from bast_agent.modules.stage import StageContext
+from src.kernel.errors import Stage3DocumentMismatchError
+from src.kernel.hashing import sha256_hex
+from src.modules.doc_analysis.analysis_package import load_package, publish_manifest
+from src.modules.stage import StageContext
 from tests.fakes.run_store import InMemoryRunStore
 
 pytestmark = pytest.mark.integration

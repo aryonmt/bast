@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import pytest
 
-from bast_agent.domain.blocks import Block
-from bast_agent.modules.doc_analysis.chunking import (
+from src.domain.blocks import Block
+from src.modules.doc_analysis.chunking import (
     ChunkingConfig,
     build_extraction_batches,
     split_oversized_block,

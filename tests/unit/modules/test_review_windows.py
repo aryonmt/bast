@@ -2,8 +2,8 @@
 
 import pytest
 
-from bast_agent.domain.blocks import Block, HeadingRef, ListContext
-from bast_agent.modules.doc_analysis.review_windows import review_windows
+from src.domain.blocks import Block, HeadingRef, ListContext
+from src.modules.doc_analysis.review_windows import review_windows
 
 pytestmark = pytest.mark.unit
 

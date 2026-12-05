@@ -12,14 +12,14 @@ from pathlib import Path
 
 import pytest
 
-from bast_agent.entrypoints import cli as cli_module
+from src.entrypoints import cli as cli_module
 
 pytestmark = pytest.mark.integration
 
 PERSIAN_DOCUMENT = "# نیازمندی‌های سامانه\n\nکاربر فقط سفارش‌های خودش را می‌بیند.\n"
 LAUNCH = (
     "import sys; from tests.fakes.llm import ScriptedLlm; "
-    "from bast_agent.entrypoints.cli import main; sys.exit(main(llm=ScriptedLlm()))"
+    "from src.entrypoints.cli import main; sys.exit(main(llm=ScriptedLlm()))"
 )
 REPO_ROOT = Path(__file__).resolve().parents[2]
 

@@ -4,8 +4,8 @@ from datetime import UTC, datetime, timedelta, timezone
 
 import pytest
 
-from bast_agent.kernel.errors import InvalidIdentifierError
-from bast_agent.kernel.ids import (
+from src.kernel.errors import InvalidIdentifierError
+from src.kernel.ids import (
     format_block_id,
     generate_run_id,
     validate_artifact_name,

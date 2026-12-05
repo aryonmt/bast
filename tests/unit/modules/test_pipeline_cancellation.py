@@ -2,10 +2,10 @@
 
 import pytest
 
-from bast_agent.domain.request import RunRequest
-from bast_agent.domain.run import RunConfig, RunState, StageOutcome, StageResult
-from bast_agent.modules.pipeline import PipelineRunner, RunnerDeps
-from bast_agent.modules.stage import Stage, StageContext
+from src.domain.request import RunRequest
+from src.domain.run import RunConfig, RunState, StageOutcome, StageResult
+from src.modules.pipeline import PipelineRunner, RunnerDeps
+from src.modules.stage import Stage, StageContext
 from tests.fakes.run_store import InMemoryRunStore
 from tests.fakes.time_and_ids import FakeClock, FakeIdSource
 from tests.fakes.trace_sink import InMemoryTraceSink
@@ -61,6 +61,8 @@ def _with_later_stages(stages: dict[str, Stage]) -> dict[str, Stage]:
         "s03_structural_check": _NoopStage("s03_structural_check"),
         "s04_semantic_judge": _NoopStage("s04_semantic_judge"),
         "s05_matrix": _NoopStage("s05_matrix"),
+        "s06_system_map": _NoopStage("s06_system_map"),
+        "s07_objectives": _NoopStage("s07_objectives"),
         "s08_agent_loop": _NoopStage("s08_agent_loop"),
         "s10_report": _NoopStage("s10_report"),
     }

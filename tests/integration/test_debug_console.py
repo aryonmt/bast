@@ -13,12 +13,12 @@ from typing import Any
 
 import pytest
 
-from bast_agent.domain.request import RunRequest
-from bast_agent.domain.run import RunState, RunStatus
-from bast_agent.entrypoints.debug.app import create_debug_app
-from bast_agent.entrypoints.debug.runs import _RunStarter
-from bast_agent.entrypoints.debug.test_systems import TargetSystemNotFoundError
-from bast_agent.ports.target_probe import ProbeResponse
+from src.domain.request import RunRequest
+from src.domain.run import RunState, RunStatus
+from src.entrypoints.debug.app import create_debug_app
+from src.entrypoints.debug.runs import _RunStarter
+from src.entrypoints.debug.test_systems import TargetSystemNotFoundError
+from src.ports.target_probe import ProbeResponse
 
 pytestmark = pytest.mark.integration
 

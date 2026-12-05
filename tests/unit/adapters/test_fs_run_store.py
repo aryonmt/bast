@@ -5,8 +5,8 @@ from pathlib import Path
 
 import pytest
 
-from bast_agent.adapters.storage.fs_run_store import FsRunStore
-from bast_agent.kernel.errors import InvalidIdentifierError, RunNotFoundError
+from src.adapters.storage.fs_run_store import FsRunStore
+from src.kernel.errors import InvalidIdentifierError, RunNotFoundError
 
 pytestmark = pytest.mark.unit
 

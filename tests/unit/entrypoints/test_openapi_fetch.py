@@ -2,7 +2,7 @@
 
 import pytest
 
-from bast_agent.entrypoints.api.openapi_fetch import fetch_openapi
+from src.entrypoints.api.openapi_fetch import fetch_openapi
 
 pytestmark = pytest.mark.unit
 
