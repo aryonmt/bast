@@ -34,7 +34,7 @@ def test_intake_preserves_duplicate_and_malformed_candidate_occurrences() -> Non
     assert len(result.candidates) == 3
     assert len({row.candidate_id for row in result.candidates}) == 3
     assert result.candidates[2].quarantined
-    assert result.candidates[1].unknown_blocks == ("missing",)
+    assert "unknown_source_block" in result.candidates[1].diagnostics
     assert "duplicate_local_id" in result.candidates[1].diagnostics
     assert "invalid_candidate" in result.candidates[0].diagnostics
 
@@ -72,13 +72,8 @@ def test_coverage_hints_remain_pending_and_duplicate_hints_are_audited() -> None
         ],
     }
     result = build_intake("r", json.dumps(blocks), json.dumps(model))
-    assert result.blocks[0].coverage_hint_ids == tuple(
-        c.candidate_id for c in result.candidates[:2]
-    )
-    assert result.blocks[0].review_status == "pending"
-    assert result.blocks[1].coverage_hint_ids == ()
     assert "duplicate_coverage" in result.candidates[1].diagnostics
-    assert result.candidates[2].unknown_blocks == ("orphan",)
+    assert "unknown_source_block" in result.candidates[2].diagnostics
 
 
 def test_override_lineage_tracks_replacement_and_later_disable() -> None:

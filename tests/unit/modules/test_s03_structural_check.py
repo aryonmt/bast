@@ -287,7 +287,7 @@ def test_1_all_seven_card_types_valid_and_get_stable_ids() -> None:
     assert res.structural_validation.valid_cards == 7
     assert res.structural_validation.rejected_cards == 0
     assert res.structural_validation.valid_principles == 1
-    assert res.coverage_summary.status == "complete_structurally"
+    assert res.coverage_summary.unresolved == 0
     for card in res.cards:
         assert card["validation_status"] == "valid"
         assert card["rule_key"].startswith("R-")
@@ -387,7 +387,7 @@ def test_7_missing_structural_auto_filled_and_non_structural_unresolved() -> Non
     assert cov_by_id["sec01_b04"].reason_code == "MISSING_FROM_EXTRACTION"
     assert res.coverage_summary.auto_filled_structural == 1
     assert res.coverage_summary.missing_non_structural == 1
-    assert res.coverage_summary.status == "incomplete"
+    assert res.coverage_summary.unresolved == 1
 
 
 def test_8_has_rules_with_all_cards_rejected_demoted_to_all_cards_rejected() -> None:
@@ -422,7 +422,7 @@ def test_context_only_block_with_an_unresolved_extraction_remains_unresolved(rea
     assert coverage["sec01_b04"].reason == (
         reason or "پوشش این بند در مرحله‌ی ۲ حل‌نشده گزارش شده است."
     )
-    assert result.coverage_summary.status == "incomplete"
+    assert result.coverage_summary.unresolved >= 1
     assert len(result.unresolved_items) == 1
 
 

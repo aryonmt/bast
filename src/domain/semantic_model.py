@@ -24,7 +24,6 @@ class SemanticClaim(BaseModel):
     candidate_ids: tuple[str, ...] = ()
     references: tuple[str, ...] = ()
     alternatives: tuple[str, ...] = ()
-    dissent: tuple[str, ...] = ()
     relevance: Literal["permission", "other", "unknown"] = "unknown"
     policy: PolicyClaim | None = None
     affected_scope: PolicyScope | None = None
@@ -105,8 +104,6 @@ class SourceReviewAudit(BaseModel):
     intake_digest: str
     prompt_hash: str
     coverage_complete: bool
-    semantic_complete: bool = False
-    interrupted: bool = False
     windows: tuple[WindowAudit, ...]
     candidate_dispositions: tuple[CandidateDisposition, ...]
     source_snapshot: SemanticSnapshot

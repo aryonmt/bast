@@ -104,7 +104,7 @@ def review_candidate_groups(  # noqa: C901, PLR0912, PLR0913, PLR0915 - coordina
                     downgraded = bool(
                         omitted and assessment is not None and assessment.status == "supported"
                     )
-                    if omitted and assessment is not None:
+                    if downgraded and assessment is not None:
                         assessment = assessment.model_copy(update={"status": "uncertain"})
                     responses[candidate.candidate_id] = audit.model_copy(
                         update={

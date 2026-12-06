@@ -175,3 +175,20 @@ def test_group_cannot_reuse_retired_identity_or_create_cyclic_references() -> No
         action="add", snapshot_id="s1", outputs=(cyclic,), reason="add", evidence=(EVIDENCE,)
     )
     assert apply_patch_group(initial, (add,), {"b": ("hash", 10)}).reason == "cyclic_reference"
+
+
+def test_patch_without_expected_revisions_uses_the_snapshot_revisions() -> None:
+    initial = SemanticSnapshot(snapshot_id="s1", claims=(claim("a", "x"), claim("b", "y")))
+    patch = SemanticPatch(
+        action="merge",
+        snapshot_id="s1",
+        target_ids=("a", "b"),
+        outputs=(claim("a", "x and y", 2),),
+        reason="duplicate",
+        evidence=(EVIDENCE,),
+    )
+
+    result = apply_patch_group(initial, (patch,), {"b": ("hash", 10)})
+
+    assert result.applied
+    assert [c.claim_id for c in result.snapshot.claims] == ["a"]

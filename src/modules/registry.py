@@ -86,7 +86,14 @@ ALL_STAGES: tuple[StageSpec, ...] = (
         ("T11", "T12", "T13", "T14"),
         implemented=True,
     ),
-    StageSpec(9, "s09_adjudicator", "result_analysis", "Adjudication by evidence", ("T15",)),
+    StageSpec(
+        9,
+        "s09_adjudicator",
+        "result_analysis",
+        "Adjudication by evidence",
+        ("T15",),
+        implemented=True,
+    ),
     StageSpec(
         10,
         "s10_report",

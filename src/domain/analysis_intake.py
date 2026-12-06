@@ -14,8 +14,6 @@ class IntakeBlock(BaseModel):
     block_id: str
     kind: str
     candidate_ids: tuple[str, ...] = ()
-    coverage_hint_ids: tuple[str, ...] = ()
-    review_status: str = "pending"
 
 
 class IntakeCandidate(BaseModel):
@@ -27,7 +25,6 @@ class IntakeCandidate(BaseModel):
     position: int
     local_id: str | None = None
     source_blocks: tuple[str, ...] = ()
-    unknown_blocks: tuple[str, ...] = ()
     quarantined: bool = False
     diagnostics: tuple[str, ...] = ()
 

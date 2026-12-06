@@ -26,7 +26,7 @@ from tests.fakes.trace_sink import FailingSink
 pytestmark = pytest.mark.unit
 
 RUN_ID = "20261125T101500Z-000001"
-PENDING_STAGES = ("s09_adjudicator",)
+PENDING_STAGES: tuple[str, ...] = ()
 SECRET = "sk-FAKEFAKEFAKEFAKE0123456789"
 
 
@@ -63,7 +63,6 @@ def test_successful_run_writes_its_files_and_one_event_per_stage(
     assert all(status.stage_outcomes[n] is StageOutcome.SKIPPED for n in PENDING_STAGES)
     package = load_package(StageContext(run_id=RUN_ID, store=store))
     assert package.manifest.complete is False
-    assert package.artifacts["matrix.json"]["global_incomplete"] is True
     written = {name for (run, name) in store.files if run == RUN_ID}
     assert written == {
         "manifest.json",
@@ -88,6 +87,7 @@ def test_successful_run_writes_its_files_and_one_event_per_stage(
         "objectives.json",
         "objectives_report.md",
         "probes.json",
+        "findings.json",
         "summary.json",
         "status.json",
     }
@@ -95,17 +95,17 @@ def test_successful_run_writes_its_files_and_one_event_per_stage(
     names = [e.event for e in sink.events]
     assert names[0] is EventName.RUN_STARTED
     assert names[-1] is EventName.RUN_COMPLETED
-    assert names.count(EventName.STAGE_SKIPPED) == len(STAGE_NAMES) - 9
+    assert names.count(EventName.STAGE_SKIPPED) == len(STAGE_NAMES) - 10
     completed = next(e for e in sink.events if e.event is EventName.STAGE_COMPLETED)
     assert completed.stage == "s01_ingest"
     assert completed.data["artifacts"] == ["blocks.json"]
 
 
 def test_skipped_stages_say_why_they_were_not_run(make_runner, sink, run_request):
-    make_runner().run(run_request, run_id=RUN_ID)
+    make_runner().run(run_request, run_id=RUN_ID, only_stage="s01_ingest")
     skipped = [e for e in sink.events if e.event is EventName.STAGE_SKIPPED]
-    assert skipped[0].stage == "s09_adjudicator"
-    assert str(skipped[0].data["reason"]).startswith("not_implemented:")
+    assert skipped[0].stage == "s02_extract"
+    assert str(skipped[0].data["reason"])
 
 
 def test_pipeline_can_run_a_selected_group_without_repeating_other_stages(

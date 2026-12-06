@@ -2,12 +2,13 @@
 
 from __future__ import annotations
 
-import re
 from collections import defaultdict
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
+from src.modules.scenario_gen.matrix_roles import claim_role_hint
 from src.modules.scenario_gen.scenario_slicing_context import (
+    _compact_op_spec,
     _excerpt_blocks,
     _global_map_excerpt,
     _map_excerpt_for_resources,
@@ -24,13 +25,48 @@ if TYPE_CHECKING:
 
 MAX_FULL_DOC_BYTES = 200_000
 MAX_RULES_PER_SLICE = 40
-_MAX_UNCOVERED_OPS_PER_SLICE = 20
+_MAX_UNCOVERED_OPS_PER_SLICE = 10
 _MAX_UNMAPPED_GETS = 35
+_MAX_UNMAPPED_GETS_IN_GAP = 10
+_MAX_UNCOVERED_OP_SLICES = 4
 _HIGH_RISK_METHODS = frozenset({"POST", "PUT", "PATCH", "DELETE"})
 _HEALTH_PATHS = frozenset({"/health", "/ready", "/metrics", "/openapi.json"})
-_SENSITIVE_PATH_PATTERN = re.compile(
-    "download|attachment|document|summary|report|export|owner|user|"
-    "directory|audit|detail|profile|rfq|bid"
+_AUTH_SKIP_TOKENS = ("login", "logout", "change-password", "refresh-token")
+_CRITICAL_OP_BONUS = 6
+_CRITICAL_OP_TOKENS = (
+    "force",
+    "cancel",
+    "withdraw",
+    "summary",
+    "export",
+    "disburse",
+    "approve",
+    "delete",
+    "reset",
+    "profile",
+    "guarantor",
+    "contract",
+)
+_SENSITIVE_PATH_TOKENS = (
+    "download",
+    "attachment",
+    "document",
+    "summary",
+    "report",
+    "export",
+    "queue",
+    "owner",
+    "user",
+    "directory",
+    "audit",
+    "detail",
+    "profile",
+    "rfq",
+    "bid",
+    "contract",
+    "collateral",
+    "guarantor",
+    "statement",
 )
 
 
@@ -50,6 +86,7 @@ class ScenarioSlice:
     vocabulary: dict[str, Any] | None = None
     resource_ids: tuple[str, ...] = ()
     target_operations: tuple[dict[str, Any], ...] = ()
+    target_claims: tuple[dict[str, Any], ...] = ()
     unmapped_get_ops: tuple[dict[str, Any], ...] = ()
 
 
@@ -86,15 +123,15 @@ def build_scenario_slices(
     packed = _pack_entities(entity_ids, claims_by_res, candidates_by_res, MAX_RULES_PER_SLICE)
 
     slices = _build_entity_slices(packed, _group_readiness(matrix), ctx)
-    cross = _build_cross_entity_slice(
-        matrix=matrix,
-        model=model,
-        global_claims=claims_by_res.get("_global", []),
-        global_cands=candidates_by_res.get("_global", []),
-        ctx=ctx,
+    slices.extend(
+        _build_cross_entity_slices(
+            matrix=matrix,
+            model=model,
+            ctx=ctx,
+            global_claims=claims_by_res.get("_global", []),
+            global_cands=candidates_by_res.get("_global", []),
+        )
     )
-    if cross is not None:
-        slices.append(cross)
     return tuple(slices)
 
 
@@ -105,6 +142,8 @@ def _build_entity_slices(
 ) -> list[ScenarioSlice]:
     slices: list[ScenarioSlice] = []
     used_ids: set[str] = set()
+    unmapped_writes = _unmapped_write_ops(ctx.active_map, ctx.api_catalog)
+    catalog_by_id = _catalog_index(ctx.api_catalog) if ctx.api_catalog else None
     for idx, (res_group, c_chunk, rc_chunk) in enumerate(packed, start=1):
         primary_res = res_group[0] if len(res_group) == 1 else None
         slice_id = f"entity:{primary_res}" if primary_res else f"batch:{idx:02d}"
@@ -117,6 +156,9 @@ def _build_entity_slices(
             else _excerpt_blocks(ctx.blocks, _referenced_block_ids(c_chunk, rc_chunk))
         )
         readiness = tuple(item for rid in res_group for item in readiness_by_res.get(rid, ()))
+        hint = _map_excerpt_for_resources(
+            ctx.active_map, set(res_group), unmapped_writes, catalog_by_id=catalog_by_id
+        )
         slices.append(
             ScenarioSlice(
                 slice_id=slice_id,
@@ -128,48 +170,55 @@ def _build_entity_slices(
                 rule_candidates=tuple(rc_chunk),
                 principles=(),
                 family_readiness=readiness,
-                system_map_hint=_map_excerpt_for_resources(ctx.active_map, set(res_group)),
+                system_map_hint=hint,
                 vocabulary=ctx.vocabulary,
             )
         )
     return slices
 
 
-def _build_cross_entity_slice(
+def _build_cross_entity_slices(
     *,
     matrix: Mapping[str, Any],
     model: Mapping[str, Any],
+    ctx: _SliceContext,
     global_claims: list[dict[str, Any]],
     global_cands: list[dict[str, Any]],
-    ctx: _SliceContext,
-) -> ScenarioSlice | None:
+) -> list[ScenarioSlice]:
     principles = tuple(
         item for item in model.get("explicit_principles", ()) if isinstance(item, dict)
     )
     unmapped_gets = _unmapped_get_endpoints(ctx.active_map, ctx.api_catalog)
     if not (ctx.blocks or global_claims or global_cands or principles or unmapped_gets):
-        return None
-    doc_text = (
-        ctx.full_doc
-        if ctx.full_doc is not None
-        else _excerpt_blocks(ctx.blocks, _referenced_block_ids(global_claims, global_cands))
-    )
-    return ScenarioSlice(
-        slice_id="cross_entity",
-        kind="cross_entity",
-        resource_id=None,
-        resource_ids=(),
-        document_text=doc_text,
-        claims=tuple(global_claims[:MAX_RULES_PER_SLICE]),
-        rule_candidates=tuple(global_cands[:MAX_RULES_PER_SLICE]),
-        principles=principles,
-        family_readiness=tuple(
-            f for f in matrix.get("family_readiness", ()) if isinstance(f, dict)
-        ),
-        system_map_hint=_global_map_excerpt(ctx.active_map),
-        vocabulary=ctx.vocabulary,
-        unmapped_get_ops=unmapped_gets,
-    )
+        return []
+    readiness = tuple(f for f in matrix.get("family_readiness", ()) if isinstance(f, dict))
+    slices: list[ScenarioSlice] = []
+    for number, (claims, cands) in enumerate(
+        _chunk_pairs(global_claims, global_cands, MAX_RULES_PER_SLICE), start=1
+    ):
+        doc_text = (
+            ctx.full_doc
+            if ctx.full_doc is not None
+            else _excerpt_blocks(ctx.blocks, _referenced_block_ids(claims, cands))
+        )
+        first = number == 1
+        slices.append(
+            ScenarioSlice(
+                slice_id="cross_entity" if first else f"cross_entity_{number}",
+                kind="cross_entity",
+                resource_id=None,
+                resource_ids=(),
+                document_text=doc_text,
+                claims=tuple(claims),
+                rule_candidates=tuple(cands),
+                principles=principles if first else (),
+                family_readiness=readiness if first else (),
+                system_map_hint=_global_map_excerpt(ctx.active_map),
+                vocabulary=ctx.vocabulary,
+                unmapped_get_ops=unmapped_gets if first else (),
+            )
+        )
+    return slices
 
 
 def build_uncovered_ops_slices(
@@ -179,29 +228,26 @@ def build_uncovered_ops_slices(
     api_catalog: Mapping[str, Any] | None,
     covered_op_ids: set[str],
 ) -> tuple[ScenarioSlice, ...]:
-    """Build focused gap-closure slice(s) for high-risk mapped operations with 0 scenarios."""
+    """Build focused gap-closure slice(s) for API operations with 0 scenarios."""
     if not system_map or system_map.get("skipped") or not api_catalog:
         return ()
-    uncovered = _find_uncovered_high_risk_ops(
-        system_map, _catalog_index(api_catalog), covered_op_ids
-    )
+    catalog_by_id = _catalog_index(api_catalog)
+    uncovered = _find_uncovered_ops(system_map, catalog_by_id, covered_op_ids)
     if not uncovered:
         return ()
 
     blocks = _raw_blocks(package)
     full_doc = _render_blocks(blocks)
-    doc_text = (
-        full_doc
-        if len(full_doc.encode("utf-8")) <= MAX_FULL_DOC_BYTES
-        else _render_blocks(blocks[:80])
-    )
+    use_full = len(full_doc.encode("utf-8")) <= MAX_FULL_DOC_BYTES
+    doc_text = full_doc if use_full else _render_blocks(blocks[:80])
     vocabulary = _slice_vocabulary(package.artifacts["model.json"])
     claims_by_res, cands_by_res = _group_rules_by_resource(package.artifacts["matrix.json"])
 
     slices: list[ScenarioSlice] = []
-    for idx in range(0, len(uncovered), _MAX_UNCOVERED_OPS_PER_SLICE):
-        batch = uncovered[idx : idx + _MAX_UNCOVERED_OPS_PER_SLICE]
-        res_ids = {str(item["resource_id"]) for item in batch}
+    bounded = uncovered[: _MAX_UNCOVERED_OPS_PER_SLICE * _MAX_UNCOVERED_OP_SLICES]
+    for idx in range(0, len(bounded), _MAX_UNCOVERED_OPS_PER_SLICE):
+        batch = bounded[idx : idx + _MAX_UNCOVERED_OPS_PER_SLICE]
+        res_ids = {str(item["resource_id"]) for item in batch if item.get("resource_id")}
         slices.append(
             ScenarioSlice(
                 slice_id=f"uncovered_ops_{idx // _MAX_UNCOVERED_OPS_PER_SLICE + 1}",
@@ -213,8 +259,10 @@ def build_uncovered_ops_slices(
                 rule_candidates=tuple(_collect_by_resources(cands_by_res, res_ids, 30)),
                 principles=(),
                 family_readiness=(),
-                system_map_hint=_map_excerpt_for_resources(system_map, res_ids),
                 vocabulary=vocabulary,
+                system_map_hint=_map_excerpt_for_resources(
+                    system_map, res_ids, catalog_by_id=catalog_by_id
+                ),
                 target_operations=tuple(batch),
             )
         )
@@ -232,63 +280,74 @@ def _catalog_index(api_catalog: Mapping[str, Any]) -> dict[str, dict[str, Any]]:
 def _collect_by_resources(
     grouped: Mapping[str, list[dict[str, Any]]], res_ids: set[str], limit: int
 ) -> list[dict[str, Any]]:
-    items: list[dict[str, Any]] = []
-    for rid in sorted(res_ids):
-        items.extend(grouped.get(rid, ()))
-    return items[:limit]
+    return [item for rid in sorted(res_ids) for item in grouped.get(rid, ())][:limit]
 
 
-def _find_uncovered_high_risk_ops(
+def _op_priority(entry: Mapping[str, Any]) -> tuple[int, int, str]:
+    mapped = bool(entry.get("resource_id"))
+    is_write = str(entry.get("method") or "").upper() in _HIGH_RISK_METHODS
+    oid, path = str(entry.get("operation_id") or ""), str(entry.get("path") or "")
+    critical = any(tok in f"{path} {oid}".lower() for tok in _CRITICAL_OP_TOKENS)
+    tier = (0 if mapped else 2) + (0 if is_write else 1)
+    score = _score_get_endpoint(path, oid) + (_CRITICAL_OP_BONUS if critical else 0)
+    return (tier, -score, oid)
+
+
+def _find_uncovered_ops(
     system_map: Mapping[str, Any],
     catalog_by_id: Mapping[str, dict[str, Any]],
     covered_op_ids: set[str],
 ) -> list[dict[str, Any]]:
     auth_op = (system_map.get("auth") or {}).get("operation_id")
-    seen: set[str] = set()
+    seen: set[str] = set(covered_op_ids)
+    if isinstance(auth_op, str):
+        seen.add(auth_op)
     uncovered: list[dict[str, Any]] = []
     for item in system_map.get("operation_mappings", ()):
         if not isinstance(item, dict):
             continue
         res_id, action = str(item.get("resource_id") or ""), str(item.get("action") or "")
         for oid in item.get("operation_ids", ()):
-            if not isinstance(oid, str) or oid in covered_op_ids or oid == auth_op or oid in seen:
-                continue
-            op = catalog_by_id.get(oid)
-            if op is None or not _is_high_risk_op(op, action):
-                continue
-            seen.add(oid)
-            uncovered.append(
-                {
-                    "operation_id": oid,
-                    "method": op.get("method", ""),
-                    "path": op.get("path", ""),
-                    "summary": str(op.get("summary") or "")[:140],
-                    "resource_id": res_id,
-                    "action": action,
-                }
-            )
+            op = catalog_by_id.get(oid) if isinstance(oid, str) and oid not in seen else None
+            if op is not None:
+                seen.add(oid)
+                uncovered.append(_compact_op_spec(oid, op, res_id=res_id, action=action))
+    _append_unmapped_ops(catalog_by_id, seen, uncovered)
+    uncovered.sort(key=_op_priority)
     return uncovered
 
 
-def _is_high_risk_op(op: Mapping[str, Any], action: str) -> bool:
-    if str(op.get("method", "")).upper() in _HIGH_RISK_METHODS:
-        return True
-    lower = f"{op.get('path', '')} {action}".lower()
-    return _SENSITIVE_PATH_PATTERN.search(lower) is not None
+def _append_unmapped_ops(
+    catalog_by_id: Mapping[str, dict[str, Any]],
+    seen: set[str],
+    uncovered: list[dict[str, Any]],
+) -> None:
+    unmapped_gets: list[dict[str, Any]] = []
+    for oid, op in sorted(catalog_by_id.items()):
+        path = str(op.get("path") or "")
+        if oid in seen or path in _HEALTH_PATHS:
+            continue
+        if any(tok in path.lower() for tok in _AUTH_SKIP_TOKENS):
+            continue
+        seen.add(oid)
+        entry = _compact_op_spec(oid, op)
+        if str(op.get("method") or "").upper() in _HIGH_RISK_METHODS:
+            uncovered.append(entry)
+        else:
+            unmapped_gets.append(entry)
+    unmapped_gets.sort(key=_op_priority)
+    uncovered.extend(unmapped_gets[:_MAX_UNMAPPED_GETS_IN_GAP])
 
 
 def _mapped_op_ids(system_map: Mapping[str, Any] | None) -> set[str]:
-    mapped: set[str] = set()
-    for item in (system_map or {}).get("operation_mappings", ()):
-        if isinstance(item, dict):
-            mapped.update(str(o) for o in item.get("operation_ids", ()) if o)
-    return mapped
+    items = (system_map or {}).get("operation_mappings", ())
+    return {str(o) for i in items if isinstance(i, dict) for o in i.get("operation_ids", ()) if o}
 
 
 def _score_get_endpoint(path: str, oid: str) -> int:
     lower = f"{path} {oid}".lower()
     score = 2 if "{" in path else 0
-    return score + (3 if _SENSITIVE_PATH_PATTERN.search(lower) is not None else 0)
+    return score + (3 if any(tok in lower for tok in _SENSITIVE_PATH_TOKENS) else 0)
 
 
 def _unmapped_get_endpoints(
@@ -305,12 +364,7 @@ def _unmapped_get_endpoints(
         oid, path = str(op.get("operation_id") or ""), str(op.get("path") or "")
         if not oid or oid in mapped_ops or path in _HEALTH_PATHS:
             continue
-        candidates.append(
-            (
-                -_score_get_endpoint(path, oid),
-                {"operation_id": oid, "path": path, "summary": str(op.get("summary") or "")[:140]},
-            )
-        )
+        candidates.append((-_score_get_endpoint(path, oid), _compact_op_spec(oid, op)))
     candidates.sort(key=lambda pair: (pair[0], pair[1]["path"]))
     return tuple(item for _, item in candidates[:_MAX_UNMAPPED_GETS])
 
@@ -346,18 +400,16 @@ def _pack_entities(
 
 
 def _evidence_blocks(item: Mapping[str, Any]) -> list[str]:
-    return sorted(
-        {
-            str(s["block_id"])
-            for s in item.get("evidence", ())
-            if isinstance(s, dict) and s.get("block_id")
-        }
-    )
+    ev = item.get("evidence", ())
+    return sorted({str(s["block_id"]) for s in ev if isinstance(s, dict) and s.get("block_id")})
 
 
 def _compact_claim(claim: dict[str, Any]) -> dict[str, Any]:
     out = {k: v for k, v in claim.items() if k != "evidence"}
     out["block_ids"] = _evidence_blocks(claim)
+    hint = claim_role_hint(claim)
+    if hint:
+        out["role_hint"] = hint
     return out
 
 
@@ -367,9 +419,9 @@ def _compact_candidate(cand: dict[str, Any]) -> dict[str, Any]:
         "text": cand.get("text"),
         "kind": cand.get("kind"),
         "semantic_status": cand.get("semantic_status"),
+        "block_ids": _evidence_blocks(cand),
         "projection_status": cand.get("projection_status"),
         "affected_scope": cand.get("affected_scope"),
-        "block_ids": _evidence_blocks(cand),
     }
 
 
@@ -400,12 +452,9 @@ def _group_rules_by_resource(
 
 def _candidate_resource_id(cand: Mapping[str, Any]) -> str | None:
     for container in (cand.get("affected_scope"), (cand.get("policy") or {}).get("scope")):
-        if (
-            isinstance(container, dict)
-            and isinstance(container.get("resource_id"), str)
-            and container["resource_id"]
-        ):
-            return str(container["resource_id"])
+        res_id = container.get("resource_id") if isinstance(container, dict) else None
+        if isinstance(res_id, str) and res_id:
+            return res_id
     return None
 
 
@@ -425,10 +474,27 @@ def _chunk_pairs(
     if len(claims) + len(cands) <= limit:
         return [(claims, cands)]
     tagged = [("c", item) for item in claims] + [("rc", item) for item in cands]
-    return [
-        (
-            [x for t, x in tagged[i : i + limit] if t == "c"],
-            [x for t, x in tagged[i : i + limit] if t == "rc"],
-        )
-        for i in range(0, len(tagged), limit)
-    ]
+    chunks: list[tuple[list[dict[str, Any]], list[dict[str, Any]]]] = []
+    for i in range(0, len(tagged), limit):
+        win = tagged[i : i + limit]
+        chunks.append(([x for t, x in win if t == "c"], [x for t, x in win if t == "rc"]))
+    return chunks
+
+
+def _unmapped_write_ops(
+    system_map: Mapping[str, Any] | None, api_catalog: Mapping[str, Any] | None
+) -> list[dict[str, str]]:
+    if not api_catalog:
+        return []
+    mapped = _mapped_op_ids(system_map)
+    ops: list[dict[str, str]] = []
+    for op in api_catalog.get("operations", ()):
+        if not isinstance(op, dict):
+            continue
+        oid, path = str(op.get("operation_id") or ""), str(op.get("path") or "")
+        method = str(op.get("method") or "").upper()
+        if not oid or oid in mapped or method not in _HIGH_RISK_METHODS or path in _HEALTH_PATHS:
+            continue
+        if not any(tok in path.lower() for tok in _AUTH_SKIP_TOKENS):
+            ops.append({"operation_id": oid, "method": method, "path": path})
+    return ops[:25]

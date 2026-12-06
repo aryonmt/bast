@@ -64,6 +64,7 @@ def _with_later_stages(stages: dict[str, Stage]) -> dict[str, Stage]:
         "s06_system_map": _NoopStage("s06_system_map"),
         "s07_objectives": _NoopStage("s07_objectives"),
         "s08_agent_loop": _NoopStage("s08_agent_loop"),
+        "s09_adjudicator": _NoopStage("s09_adjudicator"),
         "s10_report": _NoopStage("s10_report"),
     }
 

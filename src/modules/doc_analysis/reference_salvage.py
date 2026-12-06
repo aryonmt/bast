@@ -17,7 +17,9 @@ if TYPE_CHECKING:
 
 _ITEM_ERROR = re.compile(r"^(Card|Principle|Field) (\S+)")
 _MAX_ROUNDS = 4
-_DROPPED_RULE_REASON = "Rule dropped: its references did not resolve; retry it as text_only."
+_DROPPED_RULE_REASON = (
+    "قاعده حذف شد چون ارجاع‌هایش حل نشد؛ باید به‌صورت text_only دوباره استخراج شود."
+)
 
 
 def drop_invalid_references(

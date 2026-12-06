@@ -53,8 +53,6 @@ class ReconciliationAudit(BaseModel):
     run_id: str
     document_hash: str
     source_review_digest: str
-    semantic_complete: Literal[False] = False
-    interrupted: bool = False
     symbols: tuple[SymbolOccurrence, ...]
     operations: tuple[OperationOccurrence, ...] = ()
     assessments: tuple[CandidateReviewAudit, ...]

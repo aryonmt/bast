@@ -5,16 +5,10 @@ from __future__ import annotations
 from collections import Counter
 from typing import TYPE_CHECKING, Any
 
-from src.modules.doc_analysis.model_report import escape_md
+from src.modules.doc_analysis.model_report import escape_code, escape_md
 
 if TYPE_CHECKING:
     from src.domain.structural_model import ValidatedBusinessModel
-
-_STATUS_LABELS: dict[str, str] = {
-    "incomplete": "ناقص (دارای بند حل‌نشده)",
-    "ready_for_semantic_review": "آماده‌ی داوری معنایی مرحله‌ی ۴",
-    "complete_structurally": "کامل از نظر ساختاری",
-}
 
 
 def _render_rejected_section(model: ValidatedBusinessModel) -> list[str]:
@@ -30,9 +24,11 @@ def _render_rejected_section(model: ValidatedBusinessModel) -> list[str]:
         for item in items:
             if item.get("validation_status") != "rejected":
                 continue
-            lid = escape_md(str(item.get("local_id", "نامشخص")))
-            blocks = escape_md(", ".join(str(b) for b in item.get("source_blocks", []))) or "ندارد"
-            err_codes = escape_md(
+            lid = escape_code(str(item.get("local_id", "نامشخص")))
+            blocks = (
+                escape_code(", ".join(str(b) for b in item.get("source_blocks", []))) or "ندارد"
+            )
+            err_codes = escape_code(
                 ", ".join(str(e.get("code", "")) for e in item.get("validation_errors", []))
             )
             rejected_items.append(f"- {label} `{lid}` (بندها: `{blocks}`): خطاها `{err_codes}`")
@@ -50,9 +46,9 @@ def _render_overrides_section(model: ValidatedBusinessModel) -> list[str]:
         return lines
     for outcome in model.override_results:
         state = "اعمال شد" if outcome.applied else "رد شد"
-        target = f" روی `{escape_md(outcome.target)}`" if outcome.target else ""
-        key = f" -> `{escape_md(outcome.result_rule_key)}`" if outcome.result_rule_key else ""
-        codes = escape_md(", ".join(e.code for e in outcome.errors))
+        target = f" روی `{escape_code(outcome.target)}`" if outcome.target else ""
+        key = f" -> `{escape_code(outcome.result_rule_key)}`" if outcome.result_rule_key else ""
+        codes = escape_code(", ".join(e.code for e in outcome.errors))
         errs = f" (خطا: `{codes}`)" if outcome.errors else ""
         lines.append(f"- ردیف {outcome.index + 1} (`{outcome.action}`{target}): {state}{key}{errs}")
     return lines
@@ -80,7 +76,7 @@ def _count_card_types(cards: list[dict[str, Any]]) -> list[str]:
     counts = Counter(str(c.get("type", "unknown")) for c in cards)
     if not counts:
         return ["- هیچ کارت قاعده‌ای ثبت نشده است."]
-    return [f"- نوع `{escape_md(ctype)}`: {cnt} کارت" for ctype, cnt in sorted(counts.items())]
+    return [f"- نوع `{escape_code(ctype)}`: {cnt} کارت" for ctype, cnt in sorted(counts.items())]
 
 
 def render_structural_report_fa(model: ValidatedBusinessModel) -> str:
@@ -94,14 +90,12 @@ def render_structural_report_fa(model: ValidatedBusinessModel) -> str:
     """
     sv = model.structural_validation
     cs = model.coverage_summary
-    status_fa = _STATUS_LABELS.get(cs.status, cs.status)
 
     lines: list[str] = [
         "# گزارش چک ساختاری و پوشش مدل کسب‌وکار (مرحله‌ی ۳)",
         "",
         f"- شناسه‌ی اجرا: `{model.run_id}`",
         f"- هش سند: `{model.document_hash}`",
-        f"- وضعیت کلی پوشش: **{status_fa}** (`{cs.status}`)",
         "",
         "## خلاصه‌ی اعتبارسنجی ساختاری",
         "",

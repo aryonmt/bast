@@ -16,7 +16,7 @@ if TYPE_CHECKING:
         SystemMapHints,
     )
 
-PROMPT_VERSION = "1.1"
+PROMPT_VERSION = "2.0"
 _MAX_DESC_CHARS = 180
 
 SYSTEM_PROMPT = """\
@@ -40,6 +40,16 @@ Strict rules:
 - If an endpoint has response_schema_untyped=true, do NOT reject the operation mapping
   solely because response_fields is empty; still map the operation when path, method,
   summary, and request_body_fields match.
+- For field_mappings: when business_fields is provided, map fields using request body fields
+  (body), response fields (resp), query_params, path_params, and descriptions; omit unmapped
+  fields to save output space (the validator records omitted fields as unmapped automatically).
+- When an operation exposes a business field only through its path (for example a sub-resource
+  segment such as /parcels/{id}/owner), set api_field to that literal path segment ("owner") and
+  field_role to the field's security role ("private" for personal or identity data).
+- Map each business action only to operations whose HTTP method fits it: read, list and view to
+  GET; create to POST; update to PUT or PATCH. Never map "update" to a POST that creates a
+  new record in a collection. When two actions share one operation (such as review and
+  reject on a single moderation endpoint), map both and name the deciding body field in notes.
 - Output strictly one JSON object matching the SystemMapDraft schema.
 """
 

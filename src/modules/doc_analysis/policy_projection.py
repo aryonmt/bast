@@ -29,6 +29,8 @@ from src.modules.doc_analysis.policy_deduplication import (
 from src.modules.doc_analysis.source_snapshot import rule_body
 
 _NECESSARY_ONLY = re.compile(r"فقط\s+[^.!؟؛]+\s+قابل\s+[^.!؟؛]+(?:\s+(?:است|هستند)|اند|ند)\.?")
+_NECESSARY_ONLY_RISK = "necessary_condition_as_grant"
+_ONLY_WORD = re.compile(r"(?<!\w)فقط(?!\w)")
 _OWNER_ALTERNATIVE = re.compile(
     r"(?:فقط\s+برای\s+(?:خود\s+مالک|مالک\s+همان\s+\S+)|به\s+مالکیت\s+همان\s+\S+)"
     r"\s+(?:و|یا)\s+"
@@ -89,7 +91,7 @@ def field_inventory(raw: object) -> dict[str, BusinessField]:
 def _can_compile(claim: SemanticClaim) -> bool:
     policy = claim.policy
     return bool(
-        claim.semantic_status == "supported"
+        claim.semantic_status in {"supported", "provisional"}
         and claim.encoding_status == "structured"
         and claim.relevance == "permission"
         and policy is not None
@@ -289,6 +291,8 @@ def _check_grant(
         owner_branch_missing = separate_owner and not _has_exact_owner_branches(policy)
         if separate_owner and not owner_branch_missing:
             policy = policy.model_copy(update={"effect": "allow_only"})
+        if _is_exclusive_field_grant(policy, text):
+            policy = policy.model_copy(update={"effect": "allow_only"})
         if policy.effect == "allow":
             risk = _allow_risk(policy, text, claim_text)
             if risk == "necessary_condition_as_grant" and _legacy_approval_prerequisite(
@@ -304,6 +308,18 @@ def _check_grant(
         ):
             return policy, "ownership_alternative_unrepresented"
     return policy, None
+
+
+def _is_exclusive_field_grant(policy: PolicyClaim, text: str) -> bool:
+    """Tell whether a field grant says "only" (exclusive) rather than naming a precondition."""
+    return (
+        policy.effect == "allow"
+        and bool(policy.field_ids)
+        and policy.closed_roles is None
+        and any(isinstance(pred, AnyOf) for pred in policy.predicates)
+        and _ONLY_WORD.search(text) is not None
+        and _NECESSARY_ONLY.fullmatch(text) is None
+    )
 
 
 def _missing_allow_only_owner(policy: PolicyClaim, text: str) -> bool:
@@ -344,6 +360,8 @@ def _has_exact_owner_branches(policy: PolicyClaim) -> bool:
 def _allow_risk(policy: PolicyClaim, text: str, claim_text: str) -> str | None:
     if not (policy.predicates or policy.closed_roles or _PUBLIC_ACCESS.search(text)):
         return "unconditional_allow_unverified"
+    if canonical_action(policy.scope.action) == "create":
+        return _NECESSARY_ONLY_RISK if _NECESSARY_ONLY.fullmatch(text) else None
     if (
         _BRANCH_SCOPE.search(text)
         and not _ALL_BRANCHES.search(claim_text)
@@ -353,9 +371,7 @@ def _allow_risk(policy: PolicyClaim, text: str, claim_text: str) -> str | None:
         and not _has_fact_keyword(policy.predicates, _ACTOR_RELATIONS)
     ):
         return "ownership_or_branch_scope_unrepresented"
-    if _NECESSARY_ONLY.fullmatch(text):
-        return "necessary_condition_as_grant"
-    return None
+    return _NECESSARY_ONLY_RISK if _NECESSARY_ONLY.fullmatch(text) else None
 
 
 def _unrepresented_owner_alternative(

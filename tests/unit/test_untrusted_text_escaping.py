@@ -7,7 +7,7 @@ import pytest
 from src.domain.blocks import Block, HeadingRef
 from src.domain.business_model import SectionExtractionPayload, UnresolvedItem
 from src.modules.doc_analysis.chunking import ExtractionBatch
-from src.modules.doc_analysis.model_report import escape_md
+from src.modules.doc_analysis.model_report import escape_code, escape_md
 from src.modules.doc_analysis.prompts import build_pass1_user_prompt, build_pass2_user_prompt
 
 pytestmark = pytest.mark.unit
@@ -76,3 +76,12 @@ def test_document_role_names_stay_inside_the_data_fence() -> None:
         "مدیر واحد",
         hostile,
     ]
+
+
+def test_sentence_periods_are_not_escaped() -> None:
+    assert escape_md("پایان جمله.") == "پایان جمله."
+
+
+def test_code_span_text_is_not_backslash_escaped() -> None:
+    assert escape_code("data_scope_permission") == "data_scope_permission"
+    assert escape_code("a`b\nc") == "ab c"

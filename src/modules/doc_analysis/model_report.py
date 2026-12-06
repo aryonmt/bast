@@ -12,7 +12,7 @@ if TYPE_CHECKING:
     from src.domain.business_model import BusinessModel
 
 
-_MD_CHARS = '\\`*_{}[]()#+-.!|<>~&"'
+_MD_CHARS = '\\`*_{}[]()#+-!|<>~&"'
 _MD_SPECIAL = re.compile("([" + re.escape(_MD_CHARS) + "])")
 
 
@@ -27,6 +27,18 @@ def escape_md(text: str) -> str:
     """
     flat = " ".join(text.split())
     return _MD_SPECIAL.sub(r"\\\1", flat)
+
+
+def escape_code(text: str) -> str:
+    """Make model text safe inside a Markdown code span, where backslashes are literal.
+
+    Args:
+        text: Free text that will sit between backticks.
+
+    Returns:
+        The text without backticks and with line breaks flattened.
+    """
+    return " ".join(text.replace("`", "").split())
 
 
 def render_model_report_fa(model: BusinessModel, extraction_errors: list[str]) -> str:

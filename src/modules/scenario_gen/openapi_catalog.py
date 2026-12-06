@@ -112,8 +112,26 @@ def build_api_catalog(openapi: Mapping[str, Any]) -> ApiCatalog:
         openapi_version=str(openapi.get("openapi") or openapi.get("swagger") or ""),
         openapi_hash=openapi_hash,
         title=str(info.get("title") or ""),
-        operations=tuple(operations),
+        operations=_unique_operation_ids(operations),
     )
+
+
+def _unique_operation_ids(operations: list[ApiOperation]) -> tuple[ApiOperation, ...]:
+    """Suffix repeated operation IDs in document order so every ID names one operation."""
+    used = {op.operation_id for op in operations}
+    seen: set[str] = set()
+    result: list[ApiOperation] = []
+    for original in operations:
+        op = original
+        if op.operation_id in seen:
+            counter = 2
+            while f"{original.operation_id}_{counter}" in used:
+                counter += 1
+            op = original.model_copy(update={"operation_id": f"{original.operation_id}_{counter}"})
+            used.add(op.operation_id)
+        seen.add(op.operation_id)
+        result.append(op)
+    return tuple(result)
 
 
 def _parse_operation(

@@ -35,7 +35,6 @@ def run_source_review_pass(
         intake_digest=inputs.intake_digest,
         prompt_hash=reviewer.prompt_hash,
         coverage_complete=not interrupted and all(item.outcome == "reviewed" for item in windows),
-        interrupted=interrupted,
         windows=windows,
         candidate_dispositions=snapshot.candidate_dispositions,
         source_snapshot=snapshot.snapshot,

@@ -181,9 +181,6 @@ def test_source_coverage_incomplete_blocks_a_complete_marker() -> None:
     review = json.loads(store.read_bytes(RUN_ID, "semantic_review.json"))
     review["semantic_complete"] = True
     store.write_json(RUN_ID, "semantic_review.json", review)
-    matrix = json.loads(store.read_bytes(RUN_ID, "matrix.json"))
-    matrix["global_incomplete"] = False
-    store.write_json(RUN_ID, "matrix.json", matrix)
     ctx = StageContext(run_id=RUN_ID, store=store)
 
     with pytest.raises(Stage3DocumentMismatchError, match="coverage"):

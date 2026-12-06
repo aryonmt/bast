@@ -117,7 +117,7 @@ def test_stage3_reads_stage1_stage2_and_override_and_writes_validated_artifacts(
         "analysis_intake.json",
     ]
     assert result.summary["valid_cards"] == 1
-    assert result.summary["coverage_status"] == "complete_structurally"
+    assert result.summary["unresolved_blocks"] == 0
 
     out_model = json.loads(store.read_text(RUN_ID, "structural_model.json"))
     assert out_model["schema_version"] == "1.1"
@@ -131,7 +131,6 @@ def test_stage3_reads_stage1_stage2_and_override_and_writes_validated_artifacts(
     intake = json.loads(store.read_text(RUN_ID, "analysis_intake.json"))
     assert [row["block_id"] for row in intake["blocks"]] == ["sec01_b01", "sec01_b02"]
     assert len(intake["candidates"]) == 4
-    assert all(row["review_status"] == "pending" for row in intake["blocks"])
     assert intake["override_digest"].startswith("sha256:")
     assert intake["override_outcomes"][0]["action"] == "parse"
     assert not intake["override_outcomes"][0]["applied"]
@@ -174,4 +173,3 @@ def test_stage3_quarantines_malformed_individual_without_losing_source() -> None
     intake = json.loads(store.read_text(RUN_ID, "analysis_intake.json"))
     assert len(intake["candidates"]) == 3
     assert all(row["quarantined"] for row in intake["candidates"])
-    assert intake["blocks"][0]["review_status"] == "pending"

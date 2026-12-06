@@ -62,10 +62,7 @@ def _read_artifacts(ctx: StageContext, manifest: AnalysisManifest) -> dict[str, 
     }:
         msg = "Frozen input digest mismatch in intake"
         raise Stage3DocumentMismatchError(msg)
-    if manifest.complete and (
-        result["semantic_review.json"].get("semantic_complete") is not True
-        or result["matrix.json"].get("global_incomplete") is not False
-    ):
+    if manifest.complete and result["semantic_review.json"].get("semantic_complete") is not True:
         msg = "Complete manifest contradicts analysis readiness"
         raise Stage3DocumentMismatchError(msg)
     if "source_review.json" in result:

@@ -53,6 +53,8 @@ facts: [{"fact":"response_is_public","expected":true},{"fact":"reveals_owner_ide
 "expected":true}]). Never emit a bare deny with facts=[] for a public-visibility restriction.
 Use consistent canonical fact names: state (never status/source_state), actor_is_owner,
 actor_is_in_same_branch, actor_is_creator; never use a field_id as a fact name.
+Every other fact name must come from a state or field the source text itself names; never invent
+a fact for a review or approval process the text does not describe (e.g. "was reviewed").
 Put numeric limits in limits using this EXACT nested JSON object structure:
 {"fact":"amount","operator":"lte","threshold":{"value":1000000000,"unit":"تومان"}} or
 {"fact":"guarantor_count","operator":"lte","threshold":{"value":3,"unit":"count"}}
@@ -75,4 +77,7 @@ Empty cells provide no evidence of an explicit denial. For numeric tables, use t
 selector (e.g. product or rating) as an applicability fact, and keep the exact units and
 boundaries. Use deny with the selector AND the violated bound for each conditional limit.
 Do not treat table values as role names. Preserve incomplete rows as unrepresented.
+If a claim is only an error-code message, duplicate restatement, or non-security formula with
+no access or state rule, return effect="unresolved" with unrepresented=["non_permission"]—
+never omit its claim_id from the response.
 """

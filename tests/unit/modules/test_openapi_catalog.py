@@ -173,3 +173,21 @@ def test_handles_circular_local_ref_safely() -> None:
     catalog = build_api_catalog(doc)
     assert len(catalog.operations) == 1
     assert [f.name for f in catalog.operations[0].request_body_fields] == ["parent"]
+
+
+def test_colliding_operation_ids_are_made_unique_deterministically() -> None:
+    spec = {
+        "openapi": "3.0.0",
+        "paths": {
+            "/a-b": {"get": {"responses": {}}},
+            "/a_b": {"get": {"responses": {}}},
+            "/x": {"get": {"operationId": "dup"}, "post": {"operationId": "dup"}},
+        },
+    }
+
+    first = build_api_catalog(spec)
+    ids = [op.operation_id for op in first.operations]
+
+    assert len(set(ids)) == len(ids) == 4
+    assert ids == [op.operation_id for op in build_api_catalog(spec).operations]
+    assert {"get_a_b", "dup"} <= set(ids)

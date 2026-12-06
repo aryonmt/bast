@@ -17,11 +17,6 @@ ValidationStatus = Literal["valid", "valid_text_only", "rejected", "disabled_by_
 BaseItemStatus = Literal["valid", "rejected"]
 CardOrigin = Literal["extracted", "human_override"]
 OverrideAction = Literal["replace", "add", "disable"]
-CoverageOverallStatus = Literal[
-    "incomplete",
-    "ready_for_semantic_review",
-    "complete_structurally",
-]
 
 
 class _StrictModel(BaseModel):
@@ -85,7 +80,6 @@ class CoverageSummary(_StrictModel):
     auto_filled_structural: int = 0
     missing_non_structural: int = 0
     demoted_all_cards_rejected: int = 0
-    status: CoverageOverallStatus
 
 
 class ValidatedBusinessModel(_StrictModel):

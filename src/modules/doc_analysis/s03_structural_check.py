@@ -28,11 +28,9 @@ from src.modules.doc_analysis.analysis_intake import build_intake
 from src.modules.doc_analysis.coverage_check import reconcile_coverage
 from src.modules.doc_analysis.intake_overrides import build_override_directives
 from src.modules.doc_analysis.overrides import apply_rules_overrides
-from src.modules.doc_analysis.structural_card_common import (
-    detect_split_capability_allowlists,
-)
 from src.modules.doc_analysis.structural_checks import run_structural_checks
 from src.modules.doc_analysis.structural_report import render_structural_report_fa
+from src.modules.doc_analysis.structural_warnings import cross_card_warnings
 from src.modules.doc_analysis.validation_summary import build_validation_summary
 
 if TYPE_CHECKING:
@@ -144,7 +142,7 @@ def validate_business_model(
             applied_slots=applied_slots,
         )
 
-    split_warnings = detect_split_capability_allowlists(checked.cards)
+    split_warnings = cross_card_warnings(checked.cards)
     coverage = reconcile_coverage(
         blocks=list(doc_blocks.blocks),
         raw_coverage=list(raw_model.get("block_coverage", [])),
@@ -278,7 +276,6 @@ class StructuralCheckStage:
                 "rejected_principles": sv.rejected_principles,
                 "unresolved_blocks": cs.unresolved,
                 "non_security_pending": cs.non_security_pending,
-                "coverage_status": cs.status,
                 "overrides_applied": sum(1 for o in validated.override_results if o.applied),
                 "overrides_rejected": sum(1 for o in validated.override_results if not o.applied),
                 "warnings": len(sv.warnings),

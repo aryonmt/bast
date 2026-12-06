@@ -60,6 +60,7 @@ class MatrixStage:
             field_inventory=field_inventory(inputs.model.get("business_fields")),
         )
         families = _family_readiness(projection, source_complete=source_complete)
+        global_incomplete = projection.global_incomplete
         matrix = {
             "schema_version": "1.0",
             "run_id": ctx.run_id,
@@ -69,15 +70,10 @@ class MatrixStage:
             "rule_candidates": _rule_candidates(snapshot, projection, inputs.blocks.blocks),
             "uncertainties": [item.model_dump(mode="json") for item in projection.uncertainties],
             "dispositions": [item.model_dump(mode="json") for item in projection.dispositions],
-            "global_incomplete": projection.global_incomplete,
             "family_readiness": families,
         }
         matrix_ref = ctx.write_json("matrix.json", self.redact(matrix))
-        complete = (
-            review.get("semantic_complete") is True
-            and not projection.global_incomplete
-            and not projection.uncertainties
-        )
+        complete = review.get("semantic_complete") is True and not global_incomplete
         manifest_ref = publish_manifest(
             ctx,
             document_hash=inputs.intake.document_hash,
@@ -90,7 +86,6 @@ class MatrixStage:
             summary={
                 "claims": len(projection.claims),
                 "complete": complete,
-                "global_incomplete": projection.global_incomplete,
             },
         )
 
@@ -115,7 +110,7 @@ def _rule_candidates(
             for ref in claim.evidence
         ):
             continue
-        status = dispositions[claim.claim_id]
+        status = dispositions.get(claim.claim_id, "unresolved")
         gap = gaps.get(claim.claim_id)
         candidate = claim.model_dump(mode="json")
         if status == "compiled":
@@ -198,10 +193,6 @@ def _family_readiness(
         {
             "resource_id": family[0],
             "action": family[1],
-            "mapping_ready": family in mapped,
-            "definitive_ready": not projection.global_incomplete
-            and not global_reasons
-            and family not in scoped_reasons,
             "reasons": sorted(global_reasons | scoped_reasons.get(family, set())),
         }
         for family in sorted(mapped.union(scoped_reasons))

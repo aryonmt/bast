@@ -58,7 +58,7 @@ class PolicyDraftBatch(BaseModel):
 
     model_config = ConfigDict(frozen=True, extra="forbid")
     claim_ids: tuple[str, ...]
-    outcome: Literal["answered", "partial", "invalid_answer", "provider_error"]
+    outcome: Literal["answered", "partial", "invalid_answer", "provider_error", "not_sent"]
     proposals: tuple[PolicyClaim, ...] = ()
     model: str | None = None
     method: Literal["model", "explicit_ownership", "explicit_public_fields"] = "model"

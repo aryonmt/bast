@@ -2,7 +2,7 @@
 
 from collections.abc import Callable
 
-from src.domain.candidate_review import ReconciliationAudit
+from src.domain.candidate_review import CandidateReviewAudit, ReconciliationAudit
 from src.domain.claim_review import PolicyDraftBatch
 from src.kernel.errors import Stage3DocumentMismatchError
 from src.kernel.hashing import sha256_hex
@@ -40,7 +40,11 @@ def run_preliminary_review(
     redact: Callable[[object], object],
     policy_provider: LlmProvider | None = None,
 ) -> ReconciliationAudit:
-    """Persist independent source coverage and provisional evidence-based assessments."""
+    """Persist independent source coverage and provisional evidence-based assessments.
+
+    Candidate reconciliation is a deliberate fallback (decisions.md section 15): it runs only
+    when ``policy_provider`` is absent or no source window was reviewed.
+    """
     source = run_source_review_pass(ctx, source_reviewer, redact=redact)
     source_bytes = ctx.store.read_bytes(ctx.run_id, "source_review.json")
     inputs = load_analysis_inputs(ctx)
@@ -49,16 +53,19 @@ def run_preliminary_review(
         raise Stage3DocumentMismatchError(msg)
     symbols = build_symbol_inventory(inputs.intake, inputs.model, inputs.blocks.blocks)
     operations = build_operation_inventory(inputs.intake, inputs.model)
-    links = related_sources(inputs.intake, inputs.model, symbols, inputs.blocks.blocks)
-    assessments = candidate_reviewer.review(
-        inputs.intake,
-        inputs.model,
-        inputs.blocks.blocks,
-        snapshot=source.source_snapshot,
-        cancelled=ctx.is_cancelled,
-        override_bytes=inputs.override_bytes,
-        related_sources=links,
-    )
+    assessments: tuple[CandidateReviewAudit, ...] = ()
+    has_reviewed = any(w.outcome == "reviewed" for w in source.windows)
+    if not (policy_provider is not None and has_reviewed):
+        links = related_sources(inputs.intake, inputs.model, symbols, inputs.blocks.blocks)
+        assessments = candidate_reviewer.review(
+            inputs.intake,
+            inputs.model,
+            inputs.blocks.blocks,
+            snapshot=source.source_snapshot,
+            cancelled=ctx.is_cancelled,
+            override_bytes=inputs.override_bytes,
+            related_sources=links,
+        )
     raw_reviewable = (
         set(source.reviewable_policy_ids) if not inputs.intake.override_directives else set()
     )
@@ -142,7 +149,6 @@ def run_preliminary_review(
         run_id=ctx.run_id,
         document_hash=inputs.intake.document_hash,
         source_review_digest=f"sha256:{sha256_hex(source_bytes)}",
-        interrupted=interrupted,
         symbols=symbols,
         operations=operations,
         assessments=assessments,

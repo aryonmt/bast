@@ -10,7 +10,6 @@ from src.domain.system_map import (
     ApiCatalog,
     ApiOperation,
     AuthMapping,
-    EntityLifecycle,
     FieldMapping,
     MappingStatus,
     OperationMapping,
@@ -22,9 +21,18 @@ from src.domain.system_map import (
     SystemMapHints,
     SystemMapSummary,
 )
+from src.modules.scenario_gen.system_map_lifecycles import validate_lifecycles
+from src.modules.scenario_gen.system_map_rules import (
+    action_fits_operation,
+    catalog_operations_unmapped,
+    discriminator_field,
+    path_segments,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
+
+    from src.domain.system_map import EntityLifecycle
 
 
 @dataclass(frozen=True, slots=True)
@@ -73,7 +81,6 @@ def validate_system_map(
         A validated, deterministic ``SystemMap``.
     """
     ops_by_id = {op.operation_id: op for op in catalog.operations}
-    valid_ops = set(ops_by_id)
     destructive_ops = {op.operation_id for op in catalog.operations if op.is_destructive}
     valid_users = {acc.username for acc in accounts}
     valid_observer_roles = (
@@ -87,15 +94,19 @@ def validate_system_map(
     ops = _validate_operations(
         draft_ops=draft.operation_mappings,
         expected_ops=inventory.operations,
-        valid_ops=valid_ops,
+        ops_by_id=ops_by_id,
         destructive_ops=destructive_ops,
         hints=hints,
         rejected=rejected,
     )
-    lifecycles = _validate_lifecycles(
-        draft_items=draft.entity_lifecycles,
+    normalized_lifecycles = _normalize_observer_roles(
+        draft.entity_lifecycles, valid_observer_roles, accounts
+    )
+    lifecycles = validate_lifecycles(
+        draft_items=normalized_lifecycles,
         entities=inventory.entities,
-        valid_ops=valid_ops,
+        ops_by_id=ops_by_id,
+        mappings=ops,
         valid_observer_roles=valid_observer_roles,
         hints=hints,
         rejected=rejected,
@@ -115,7 +126,13 @@ def validate_system_map(
         hints=hints,
         rejected=rejected,
     )
-    summary = _build_summary(ops, fields, roles, rejected)
+    summary = _build_summary(ops, fields, roles, rejected).model_copy(
+        update={
+            "catalog_operations_unmapped": catalog_operations_unmapped(
+                catalog.operations, ops, auth.operation_id
+            )
+        }
+    )
 
     return SystemMap(
         run_id=identity.run_id,
@@ -194,11 +211,12 @@ def _validate_operations(
     *,
     draft_ops: list[OperationMapping],
     expected_ops: tuple[tuple[str, str], ...],
-    valid_ops: set[str],
+    ops_by_id: dict[str, ApiOperation],
     destructive_ops: set[str],
     hints: SystemMapHints | None,
     rejected: list[RejectedMapping],
 ) -> tuple[OperationMapping, ...]:
+    valid_ops = set(ops_by_id)
     by_key = {(item.resource_id, item.action): item for item in draft_ops}
     overrides = hints.operation_overrides if hints else {}
     all_keys = sorted(set(expected_ops) | set(by_key))
@@ -209,7 +227,10 @@ def _validate_operations(
         raw_ids: Sequence[str] = overrides.get(key_str, item.operation_ids if item else ())
         kept: list[str] = []
         for op_id in raw_ids:
-            if op_id in valid_ops:
+            reason = _operation_rejection(
+                op_id, action, ops_by_id, valid_ops, forced=key_str in overrides
+            )
+            if reason is None:
                 if op_id not in kept:
                     kept.append(op_id)
             else:
@@ -218,7 +239,7 @@ def _validate_operations(
                         section="operation_mappings",
                         target=key_str,
                         invalid_ref=op_id,
-                        reason="operation_id_not_in_openapi",
+                        reason=reason,
                     )
                 )
         notes = item.notes if item else ""
@@ -239,6 +260,43 @@ def _validate_operations(
                 notes=notes,
             )
         )
+    return _with_discriminators(tuple(result), ops_by_id)
+
+
+def _operation_rejection(
+    op_id: str,
+    action: str,
+    ops_by_id: dict[str, ApiOperation],
+    valid_ops: set[str],
+    *,
+    forced: bool,
+) -> str | None:
+    if op_id not in valid_ops:
+        return "operation_id_not_in_openapi"
+    if not forced and not action_fits_operation(action, ops_by_id[op_id]):
+        return "action_method_mismatch"
+    return None
+
+
+def _with_discriminators(
+    mappings: tuple[OperationMapping, ...], ops_by_id: dict[str, ApiOperation]
+) -> tuple[OperationMapping, ...]:
+    """Record which body field separates actions that share one operation of an entity."""
+    users: dict[tuple[str, str], int] = {}
+    for item in mappings:
+        for op_id in item.operation_ids:
+            users[(item.resource_id, op_id)] = users.get((item.resource_id, op_id), 0) + 1
+    result: list[OperationMapping] = []
+    for item in mappings:
+        field_name = next(
+            (
+                discriminator_field(ops_by_id[op_id])
+                for op_id in item.operation_ids
+                if users[(item.resource_id, op_id)] > 1
+            ),
+            None,
+        )
+        result.append(item.model_copy(update={"discriminator_field": field_name}))
     return tuple(result)
 
 
@@ -256,97 +314,6 @@ def _resolve_op_status(
     if len(kept) < original_count:
         return "partial"
     return "mapped" if draft_status == "unmapped" else draft_status
-
-
-def _validate_lifecycles(
-    *,
-    draft_items: list[EntityLifecycle],
-    entities: tuple[tuple[str, str], ...],
-    valid_ops: set[str],
-    valid_observer_roles: set[str],
-    hints: SystemMapHints | None,
-    rejected: list[RejectedMapping],
-) -> tuple[EntityLifecycle, ...]:
-    by_id = {item.resource_id: item for item in draft_items}
-    observer_hints = hints.observer_roles if hints else {}
-    all_ids = sorted({eid for eid, _ in entities} | set(by_id))
-    result: list[EntityLifecycle] = []
-    for resource_id in all_ids:
-        item = by_id.get(resource_id)
-        create_op = _check_optional_op(
-            item.create_op if item else None,
-            valid_ops,
-            f"{resource_id}.create_op",
-            rejected,
-        )
-        read_op = _check_optional_op(
-            item.read_op if item else None,
-            valid_ops,
-            f"{resource_id}.read_op",
-            rejected,
-        )
-        list_ops: list[str] = []
-        for op_id in item.list_search_ops if item else ():
-            checked = _check_optional_op(
-                op_id, valid_ops, f"{resource_id}.list_search_ops", rejected
-            )
-            if checked and checked not in list_ops:
-                list_ops.append(checked)
-        raw_observer = observer_hints.get(resource_id, item.observer_role if item else None)
-        observer = _check_observer_role(
-            raw_observer, valid_observer_roles, f"{resource_id}.observer_role", rejected
-        )
-        result.append(
-            EntityLifecycle(
-                resource_id=resource_id,
-                create_op=create_op,
-                read_op=read_op,
-                list_search_ops=list_ops,
-                observer_role=observer,
-                notes=item.notes if item else "",
-            )
-        )
-    return tuple(result)
-
-
-def _check_observer_role(
-    role: str | None,
-    valid_roles: set[str],
-    target: str,
-    rejected: list[RejectedMapping],
-) -> str | None:
-    if role is None or not valid_roles or role in valid_roles:
-        return role
-    rejected.append(
-        RejectedMapping(
-            section="entity_lifecycles",
-            target=target,
-            invalid_ref=role,
-            reason="observer_role_unknown",
-        )
-    )
-    return None
-
-
-def _check_optional_op(
-    op_id: str | None,
-    valid_ops: set[str],
-    target: str,
-    rejected: list[RejectedMapping],
-) -> str | None:
-    if op_id is None:
-        return None
-    if op_id not in valid_ops:
-        rejected.append(
-            RejectedMapping(
-                section="entity_lifecycles",
-                target=target,
-                invalid_ref=op_id,
-                reason="operation_id_not_in_openapi",
-            )
-        )
-        return None
-    return op_id
 
 
 def _known_api_fields_for_resource(
@@ -368,6 +335,7 @@ def _known_api_fields_for_resource(
             fields.update(f.name for f in op.response_fields)
             fields.update(p.name for p in op.path_params)
             fields.update(p.name for p in op.query_params)
+            fields.update(path_segments(op.path))
     return fields, any_untyped
 
 
@@ -494,3 +462,26 @@ def _build_summary(
 
 def _append_note(existing: str, extra: str) -> str:
     return f"{existing}; {extra}" if existing else extra
+
+
+def _normalize_observer_roles(
+    items: list[EntityLifecycle],
+    valid_roles: set[str],
+    accounts: Sequence[AccountRef],
+) -> list[EntityLifecycle]:
+    by_lower = {role.lower(): role for role in valid_roles}
+    user_to_role = {acc.username.lower(): acc.role for acc in accounts if acc.username and acc.role}
+    out: list[EntityLifecycle] = []
+    for item in items:
+        role = item.observer_role
+        if role is None or role in valid_roles:
+            out.append(item)
+            continue
+        low = role.strip().lower()
+        resolved = by_lower.get(low) or user_to_role.get(low)
+        if resolved is None and low:
+            matches = [r for r in valid_roles if r.lower().endswith(f"_{low}")]
+            if len(matches) == 1:
+                resolved = matches[0]
+        out.append(item.model_copy(update={"observer_role": resolved}) if resolved else item)
+    return out

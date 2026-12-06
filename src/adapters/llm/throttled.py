@@ -9,6 +9,7 @@ A success resets that backoff.
 from __future__ import annotations
 
 import logging
+import re
 import threading
 import time
 from collections import deque
@@ -39,18 +40,25 @@ def failure_wait_seconds(consecutive_failures: int) -> float:
     return min(wait, MAX_FAILURE_WAIT_SECONDS)
 
 
-MIN_KEY_INTERVAL_SECONDS = 8.0  # 7.5 requests per minute per key
-KEY_COOLDOWN_SECONDS = 62.0  # full minute cooldown for a key after 429/unavailable
-MAX_KEY_FAILOVERS = 12  # cover full key pool plus post-cooldown recovery
+MIN_KEY_INTERVAL_SECONDS = 12.5  # <= 4.8 RPM/key (safe even for 5 RPM or 3 keys/project)
+KEY_COOLDOWN_SECONDS = 65.0  # full minute + skew margin cooldown after 429/unavailable
+MAX_KEY_FAILOVERS = 14  # cover full key pool plus post-cooldown recovery
 _SINGLE_KEY_COUNT = 1
-_COOLDOWN_RECOVERY_ATTEMPTS = 2
+_COOLDOWN_RECOVERY_ATTEMPTS = 3
 _MAX_TIMEOUT_ATTEMPTS = 2
+SERVER_ERROR_BACKOFF_SECONDS = 15.0  # a 5xx is Gemini overload, not this key's quota
+MAX_SERVER_ERROR_BACKOFF_SECONDS = 60.0
+_SERVER_ERROR = re.compile(r"HTTP 5\d\d")
+_POOL_STORM_THRESHOLD = 3
+_POOL_SEVERE_STORM_THRESHOLD = 6
+_POOL_COOLDOWN_SECONDS = 25.0
+_POOL_SEVERE_COOLDOWN_SECONDS = 65.0
 DAILY_REQUEST_LIMIT = 500  # requests per key per UTC day
 TOKENS_PER_MINUTE_LIMIT = 250_000  # per key
-TOKEN_BUDGET_FRACTION = 0.9  # keep a margin under the per-minute token limit
-OUTPUT_TOKEN_ALLOWANCE = 2_048
+TOKEN_BUDGET_FRACTION = 0.70  # 30% safety margin under per-minute TPM limit
+OUTPUT_TOKEN_ALLOWANCE = 6_144  # accounts for thinking + structured JSON tokens
 CHARS_PER_TOKEN = 2.0  # conservative for Persian text
-_MINUTE = 60.0
+_MINUTE = 62.0  # 60s window + 2s clock-skew margin
 
 
 def estimate_tokens(request: LlmRequest[Any]) -> int:
@@ -95,6 +103,9 @@ class KeyPool:
         self._utc_day = utc_day
         self._last = len(self._keys) - 1
         self._lock = threading.Lock()
+        self._pool_cooldown_until = 0.0
+        self._consecutive_429 = 0
+        self._consecutive_5xx = 0
 
     def generate_structured[T: BaseModel](self, request: LlmRequest[T]) -> LlmResponse[T]:
         """Reserve a start on the best key, wait for it, and fail over on unavailability."""
@@ -117,7 +128,7 @@ class KeyPool:
             if wait > 0:
                 self._sleep(wait)
             try:
-                return key.provider.generate_structured(request)
+                response = key.provider.generate_structured(request)
             except LlmUnavailableError as exc:
                 last_error = exc
                 self._record_unavailable(key, exc)
@@ -134,6 +145,11 @@ class KeyPool:
                         attempt + 1,
                         request.call_ref,
                     )
+            else:
+                with self._lock:
+                    self._consecutive_429 = 0
+                    self._consecutive_5xx = 0
+                return response
         if last_error is not None:
             raise last_error
         msg = "KeyPool must allow at least one request attempt"
@@ -147,10 +163,29 @@ class KeyPool:
 
     def _record_unavailable(self, key: _KeyState, exc: LlmUnavailableError) -> None:
         with self._lock:
+            now = self._clock()
             if _is_daily_quota_error(exc):
                 key.day_count = DAILY_REQUEST_LIMIT
-            else:
-                key.next_start = max(key.next_start, self._clock() + KEY_COOLDOWN_SECONDS)
+                return
+            if _SERVER_ERROR.search(str(exc)):
+                self._consecutive_5xx += 1
+                backoff = SERVER_ERROR_BACKOFF_SECONDS * 2 ** (self._consecutive_5xx - 1)
+                key.next_start = max(
+                    key.next_start, now + min(backoff, MAX_SERVER_ERROR_BACKOFF_SECONDS)
+                )
+                return
+            key.next_start = max(key.next_start, now + KEY_COOLDOWN_SECONDS)
+            if _is_timeout_error(exc):
+                return
+            self._consecutive_429 += 1
+            if self._consecutive_429 >= _POOL_SEVERE_STORM_THRESHOLD:
+                self._pool_cooldown_until = max(
+                    self._pool_cooldown_until, now + _POOL_SEVERE_COOLDOWN_SECONDS
+                )
+            elif self._consecutive_429 >= _POOL_STORM_THRESHOLD:
+                self._pool_cooldown_until = max(
+                    self._pool_cooldown_until, now + _POOL_COOLDOWN_SECONDS
+                )
 
     def _reserve(self, tokens: int) -> tuple[_KeyState, float]:
         today = self._utc_day()
@@ -177,7 +212,7 @@ class KeyPool:
         return key, start
 
     def _earliest_start(self, key: _KeyState, now: float, tokens: int) -> float:
-        start = max(now, key.next_start)
+        start = max(now, key.next_start, self._pool_cooldown_until)
         budget = TOKENS_PER_MINUTE_LIMIT * TOKEN_BUDGET_FRACTION
         while key.token_log and key.token_log[0][0] <= start - _MINUTE:
             key.token_log.popleft()

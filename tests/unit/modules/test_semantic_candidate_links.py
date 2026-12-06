@@ -50,7 +50,7 @@ def test_uncertain_candidate_link_remains_pending() -> None:
             ),
         ),
     )
-    _, dispositions, _ = _candidate_links(source, reconciliation)
+    _, dispositions = _candidate_links(source, reconciliation)
     assert dispositions[0].status == "pending"
     assert dispositions[0].claim_ids == ("c",)
 
@@ -213,6 +213,6 @@ def test_supported_candidate_without_claim_ids_is_retained() -> None:
             ),
         ),
     )
-    _, dispositions, _ = _candidate_links(source, reconciliation)
+    _, dispositions = _candidate_links(source, reconciliation)
     assert dispositions[0].status == "retained"
     assert dispositions[0].claim_ids == ()

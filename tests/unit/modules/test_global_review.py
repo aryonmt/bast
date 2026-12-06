@@ -334,3 +334,70 @@ def test_exact_literal_draft_only_survives_silence_with_complete_review(
     assert confirmed_policy_revisions((review,), literal_drafts=(draft,)) == (
         {("c", 2)} if supported else set()
     )
+
+
+def test_invalid_issue_citation_does_not_leave_confirmations_in_reviewed_audit() -> None:
+    block = Block(
+        id="b1",
+        type="paragraph",
+        text="فقط مالک می‌تواند آگهی ثبت کند.",
+        section_no="1",
+        block_no="1",
+        line_start=1,
+        line_end=1,
+        source_start_byte=0,
+        source_end_byte=10,
+    )
+    span = EvidenceSpan(
+        block_id="b1",
+        start=0,
+        end=len(block.text),
+        evidence_hash=f"sha256:{sha256_hex(block.text)}",
+    )
+    forged = span.model_copy(update={"evidence_hash": "sha256:forged"})
+    claim = SemanticClaim(
+        claim_id="c1", revision=1, text=block.text, evidence=(span,), semantic_status="provisional"
+    )
+    symbol = SymbolOccurrence(
+        candidate_id="role1",
+        kind="business_roles",
+        local_id="r1",
+        name="مالک",
+        aliases=(),
+        source_blocks=("b1",),
+        occurrences=("b1",),
+    )
+
+    class FlaggingReviewer:
+        def generate_structured[T: BaseModel](self, request: LlmRequest[T]) -> LlmResponse[T]:
+            parsed = request.response_schema.model_validate(
+                {
+                    "issues": [
+                        {
+                            "kind": "conflict",
+                            "candidate_ids": ["role1"],
+                            "reason": "تعارض",
+                            "evidence": [forged.model_dump(mode="json")],
+                            "alternatives": ["الف", "ب"],
+                        }
+                    ],
+                    "policy_confirmations": [
+                        {
+                            "claim_id": "c1",
+                            "revision": 1,
+                            "evidence": [span.model_dump(mode="json")],
+                        }
+                    ],
+                }
+            )
+            return LlmResponse(
+                parsed=parsed, raw_text="", model="gemini-fake", model_version="v1", duration_ms=0
+            )
+
+    audits = GlobalReviewer(FlaggingReviewer(), FakeClock()).review(
+        (symbol,), (block,), policy_claims=(claim,)
+    )
+
+    assert [audit.outcome for audit in audits] == ["invalid_answer"]
+    assert not audits[0].policy_confirmations
+    assert confirmed_policy_revisions(audits) == set()

@@ -5,9 +5,10 @@ from collections.abc import Sequence
 from src.domain.blocks import Block
 from src.domain.candidate_review import ReconciliationAudit
 from src.domain.document_review import EvidenceSpan
+from src.domain.global_review import GlobalIssue, GlobalReviewAudit
 from src.domain.repair import RepairIssue
 from src.domain.semantic_model import SemanticSnapshot
-from src.kernel.hashing import sha256_hex
+from src.kernel.hashing import dump_artifact_json, sha256_hex
 
 
 def repair_issues_from_reviews(reconciliation: ReconciliationAudit) -> list[RepairIssue]:
@@ -30,13 +31,20 @@ def repair_issues_from_reviews(reconciliation: ReconciliationAudit) -> list[Repa
             if targets or issue.kind == "missing":
                 issues.append(
                     RepairIssue(
-                        issue_id=f"G-{sha256_hex(f'{index}:{issue.reason}')[:20]}",
+                        issue_id=_issue_id(review, index, issue),
                         target_ids=targets,
                         reason=issue.reason,
                         evidence=issue.evidence,
                     )
                 )
     return issues
+
+
+def _issue_id(review: GlobalReviewAudit, index: int, issue: GlobalIssue) -> str:
+    seed = dump_artifact_json(
+        [review.batch_id, index, issue.kind, issue.reason, issue.candidate_ids]
+    )
+    return f"G-{sha256_hex(seed)[:20]}"
 
 
 def review_is_independent(proposer: str | None, reviewer: str | None) -> bool:

@@ -18,7 +18,7 @@ from src.ports.llm_provider import (
 )
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
+    from collections.abc import Callable, Sequence
 
     from pydantic import BaseModel
 
@@ -26,6 +26,9 @@ if TYPE_CHECKING:
     from src.modules.doc_analysis.extract_limits import ExtractLimits
     from src.modules.doc_analysis.stage_state import CallPlan
     from src.ports.llm_provider import LlmProvider, LlmResponse
+
+
+_MAX_DROP_NOTES = 8
 
 
 def _clean_references(
@@ -187,15 +190,25 @@ class BatchCaller:
         )
 
 
-def targeted_plan(plan: CallPlan, unresolved: list[tuple[str, str]]) -> CallPlan:
-    """Plan for the one targeted re-extraction of blocks left unresolved in a batch."""
+def targeted_plan(
+    plan: CallPlan, unresolved: list[tuple[str, str]], dropped: Sequence[str] = ()
+) -> CallPlan:
+    """Plan for the one targeted re-extraction of blocks left unresolved in a batch.
+
+    Args:
+        plan: The plan of the call whose answer left blocks unresolved.
+        unresolved: ``(block_id, reason)`` pairs of those blocks.
+        dropped: Notes of the previous call; the ``dropped:`` ones say which reference failed.
+    """
     lines = "\n".join(f"- {block_id}: {reason}" for block_id, reason in unresolved)
+    why = [note.removeprefix("dropped: ") for note in dropped if note.startswith("dropped: ")]
+    reasons = "".join(f"\n- {note}" for note in why[:_MAX_DROP_NOTES])
     user_prompt = (
         f"{plan.user_prompt}\n\n"
         "[Targeted retry: your previous answer left these blocks unresolved. Extract the rules "
         "they state (or use text_only for complex rules), or mark each one unresolved again "
         "with a precise reason.]\n"
-        f"{lines}"
+        f"{lines}" + (f"\n[Dropped rules and why:]{reasons}" if reasons else "")
     )
     return replace(
         plan,

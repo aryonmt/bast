@@ -18,9 +18,9 @@ from src.modules.doc_analysis.stable_ids import (
 from src.modules.doc_analysis.structural_card_checks import validate_single_card
 from src.modules.doc_analysis.structural_card_common import (
     ValidRefIndex,
-    detect_split_capability_allowlists,
     make_error,
 )
+from src.modules.doc_analysis.structural_warnings import cross_card_warnings
 
 if TYPE_CHECKING:
     from src.domain.structural_model import (
@@ -260,7 +260,7 @@ def run_structural_checks(
             }
         )
     assign_card_stable_ids(validated_cards, lookup)
-    warnings = detect_split_capability_allowlists(validated_cards)
+    warnings = cross_card_warnings(validated_cards)
     principles = _validate_principles(
         list(raw_model.get("explicit_principles", [])), idx, seen_cards, lookup
     )

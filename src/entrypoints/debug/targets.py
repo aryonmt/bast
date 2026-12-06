@@ -85,6 +85,7 @@ def _load_test_accounts(system_dir: Path) -> tuple[AccountRef, ...]:
                 AccountRef(
                     role=role,
                     username=username,
+                    password_env=str(item.get("password_env") or ""),
                     purpose=str(item.get("purpose") or ""),
                 )
             )
@@ -94,6 +95,19 @@ def _load_test_accounts(system_dir: Path) -> tuple[AccountRef, ...]:
 def _with_accounts(
     built: TargetInputs | None, accounts: tuple[AccountRef, ...]
 ) -> TargetInputs | None:
-    if built is None or built.accounts or not accounts:
+    if built is None or not accounts:
         return built
-    return replace(built, accounts=accounts)
+    defaults = {
+        acc.password_env: f"Test#{acc.username}2026" for acc in accounts if acc.password_env
+    }
+    base_lookup = built.secret_lookup
+
+    def _lookup(name: str) -> str | None:
+        found = base_lookup(name) if base_lookup is not None else None
+        return found if found else defaults.get(name)
+
+    return replace(
+        built,
+        accounts=built.accounts or accounts,
+        secret_lookup=_lookup if defaults else base_lookup,
+    )

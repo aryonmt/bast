@@ -33,8 +33,8 @@ from src.modules.doc_analysis.symbol_inventory import symbol_legend
 from src.ports.llm_provider import LlmError, LlmOutputInvalidError, LlmProvider, LlmRequest
 
 _MAX_CALLS = 60
-_BATCH_SIZE = 12
-_MAX_INPUT_BYTES = 48_000
+_BATCH_SIZE = 10
+_MAX_INPUT_BYTES = 28_000
 
 
 _PUBLIC_DENY = re.compile(r"(?:(?:نقشه|فهرست|گزارش|پاسخ)[\u200cٔ ]*ی?\s+عمومی|عمومی\s+نیست)")
@@ -243,7 +243,7 @@ def _draft_batches(
     dump: Callable[[list[dict[str, object]]], str],
     *,
     extra_ids: frozenset[str],
-) -> deque[tuple[dict[str, SemanticClaim], list[dict[str, object]]]]:
+) -> tuple[deque[tuple[dict[str, SemanticClaim], list[dict[str, object]]]], tuple[str, ...]]:
     identifiers = (set(source.encodable_policy_ids) | set(extra_ids)) - exclude
     block_by_id = {block.id: block for block in blocks}
     index = {block.id: block.text for block in blocks}
@@ -253,6 +253,7 @@ def _draft_batches(
         return len(dump(rows).encode("utf-8")) + prompt_bytes <= _MAX_INPUT_BYTES
 
     queued: deque[tuple[dict[str, SemanticClaim], list[dict[str, object]]]] = deque()
+    oversize: list[str] = []
     claims: dict[str, SemanticClaim] = {}
     rows: list[dict[str, object]] = []
     for claim in source.source_snapshot.claims:
@@ -272,6 +273,7 @@ def _draft_batches(
         elif table_contexts:
             row["table_contexts"] = table_contexts
         if not _fits([row]):
+            oversize.append(claim.claim_id)
             continue
         if len(rows) == _BATCH_SIZE or not _fits([*rows, row]):
             queued.append((claims, rows))
@@ -280,7 +282,7 @@ def _draft_batches(
         rows.append(row)
     if claims:
         queued.append((claims, rows))
-    return queued
+    return queued, tuple(oversize)
 
 
 def encode_policy_drafts(  # noqa: PLR0913 - explicit stage inputs, controls and frozen vocabulary
@@ -301,7 +303,7 @@ def encode_policy_drafts(  # noqa: PLR0913 - explicit stage inputs, controls and
     def _dump(rows: list[dict[str, object]]) -> str:
         return json.dumps({**context, "claims": rows}, ensure_ascii=False)
 
-    queued = _draft_batches(source, blocks, exclude, _dump, extra_ids=extra_ids)
+    queued, oversize = _draft_batches(source, blocks, exclude, _dump, extra_ids=extra_ids)
     batches: list[PolicyDraftBatch] = []
     retried: set[str] = set()
     calls = 0
@@ -323,7 +325,11 @@ def encode_policy_drafts(  # noqa: PLR0913 - explicit stage inputs, controls and
             continue
         batches.append(result)
         if result.outcome == "partial" and calls < _MAX_CALLS:
-            done_ids = {p.claim_id for p in result.proposals} | result.unrepresented.keys()
+            done_ids = (
+                {p.claim_id for p in result.proposals}
+                | result.unrepresented.keys()
+                | result.unresolved_scopes.keys()
+            )
             skipped = [
                 row
                 for row in batch_rows
@@ -333,6 +339,9 @@ def encode_policy_drafts(  # noqa: PLR0913 - explicit stage inputs, controls and
                 s_ids = [str(row["claim_id"]) for row in skipped]
                 retried.update(s_ids)
                 queued.append(({cid: batch_claims[cid] for cid in s_ids}, skipped))
+    unsent = (*oversize, *(cid for claims, _ in queued for cid in claims))
+    if unsent:
+        batches.append(PolicyDraftBatch(claim_ids=unsent, outcome="not_sent"))
     return tuple(batches)
 
 

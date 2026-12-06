@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from src.domain.system_map import AccountRef, SystemMapHints
-from src.modules.agent_loop import AgentLoopStage, ProbeLimits
+from src.modules.agent_loop import AgentLoopStage, ExecutionConfig, ProbeLimits
 from src.modules.doc_analysis.extract_limits import ExtractLimits
 from src.modules.doc_analysis.s01_ingest import IngestLimits, IngestStage
 from src.modules.doc_analysis.s02_extract import ExtractStage
@@ -13,12 +13,14 @@ from src.modules.doc_analysis.s03_structural_check import StructuralCheckStage
 from src.modules.doc_analysis.s04_semantic_judge import SemanticJudgeStage
 from src.modules.doc_analysis.s05_matrix import MatrixStage
 from src.modules.report import ReportStage
+from src.modules.result_analysis.s09_adjudicator import AdjudicatorStage
 from src.modules.scenario_gen.s06_system_map import SystemMapStage
 from src.modules.scenario_gen.s07_objectives import ObjectivesStage
 from src.modules.stage import Stage
 from src.ports.clock import Clock
 from src.ports.document_parser import DocumentParser
 from src.ports.llm_provider import LlmProvider
+from src.ports.s08_http_client import TargetHttpClient
 from src.ports.target_probe import TargetProbe
 
 
@@ -39,6 +41,8 @@ class TargetInputs:
     limits: ProbeLimits | None = None
     accounts: tuple[AccountRef, ...] = ()
     hints: SystemMapHints | None = None
+    http_client: TargetHttpClient | None = None
+    secret_lookup: Callable[[str], str | None] | None = None
 
 
 def build_default_stages(  # noqa: PLR0913 - keyword-only options of the stages
@@ -83,12 +87,25 @@ def build_default_stages(  # noqa: PLR0913 - keyword-only options of the stages
         require_openapi=False,
     )
     objectives = ObjectivesStage(llm=llm, redact=redact)
+    exec_cfg = (
+        ExecutionConfig(
+            http_client=target.http_client,
+            accounts=target.accounts,
+            secret_lookup=target.secret_lookup,
+            redact=redact,
+            llm=llm,
+        )
+        if target is not None and target.http_client is not None
+        else None
+    )
     agent_loop = AgentLoopStage(
         probe=target.probe if target else None,
         openapi=target.openapi if target else {},
         limits=(target.limits if target and target.limits else ProbeLimits()),
+        execution=exec_cfg,
     )
-    report = ReportStage()
+    adjudicator = AdjudicatorStage(redact=redact)
+    report = ReportStage(redact=redact)
     return {
         ingest.name: ingest,
         extract.name: extract,
@@ -98,5 +115,6 @@ def build_default_stages(  # noqa: PLR0913 - keyword-only options of the stages
         system_map.name: system_map,
         objectives.name: objectives,
         agent_loop.name: agent_loop,
+        adjudicator.name: adjudicator,
         report.name: report,
     }

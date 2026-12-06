@@ -332,13 +332,13 @@ def test_concurrent_review_preserves_unsent_windows_at_call_limit() -> None:
             source_start_byte=0,
             source_end_byte=1,
         )
-        for i in range(20)
+        for i in range(28)
     ]
     result = SourceReviewer(Provider(), FakeClock(), batch_size=1).review(blocks)
-    assert len(result) == 20
-    assert sum(item.outcome == "reviewed" for item in result) == 16
+    assert len(result) == 28
+    assert sum(item.outcome == "reviewed" for item in result) == 24
     assert sum(item.outcome == "not_sent" for item in result) == 4
-    assert [item.target.block_id for item in result] == [f"b{i}" for i in range(20)]
+    assert [item.target.block_id for item in result] == [f"b{i}" for i in range(28)]
 
 
 def test_source_review_three_workers_through_progress_and_key_pool() -> None:

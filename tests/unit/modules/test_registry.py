@@ -23,6 +23,7 @@ def test_probing_and_report_are_implemented_with_the_agent_loop_task():
         "s06_system_map",
         "s07_objectives",
         "s08_agent_loop",
+        "s09_adjudicator",
         "s10_report",
     ]
 

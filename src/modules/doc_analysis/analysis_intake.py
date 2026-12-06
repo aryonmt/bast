@@ -74,11 +74,6 @@ def build_intake(run_id: str, blocks_text: str, model_text: str) -> AnalysisInta
             block_id=b["id"],
             kind=b["type"],
             candidate_ids=tuple(c.candidate_id for c in candidates if b["id"] in c.source_blocks),
-            coverage_hint_ids=tuple(
-                c.candidate_id
-                for c in candidates
-                if c.kind == "block_coverage" and b["id"] in c.source_blocks
-            ),
         )
         for b in source
     )
@@ -136,7 +131,6 @@ def _candidates(run_id: str, model: dict[str, Any], known: set[str]) -> list[Int
                     position=index,
                     local_id=local if isinstance(local, str) else None,
                     source_blocks=refs_tuple,
-                    unknown_blocks=tuple(ref for ref in refs_tuple if ref not in known),
                     quarantined=bool(diagnostics) or not valid_refs,
                     diagnostics=tuple(diagnostics),
                 )

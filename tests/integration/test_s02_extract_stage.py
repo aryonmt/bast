@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import threading
 from typing import TypeVar
 
 import pytest
@@ -87,10 +88,21 @@ class _FakeLlmProvider:
 
     def __init__(self, responses: list[SectionExtractionPayload | Exception]) -> None:
         self._responses = list(responses)
+        self._lock = threading.Lock()
         self.calls: list[LlmRequest[BaseModel]] = []
 
+    def _next_response(self, request: LlmRequest[T]) -> SectionExtractionPayload | Exception:
+        """Pick the scripted answer for the section named in the prompt (pass 1 runs threaded)."""
+        for index, candidate in enumerate(self._responses):
+            if isinstance(candidate, Exception) or not candidate.block_coverage:
+                continue
+            if candidate.block_coverage[0].block_id in request.user_prompt:
+                return self._responses.pop(index)
+        return self._responses.pop(0)
+
     def generate_structured(self, request: LlmRequest[T]) -> LlmResponse[T]:
-        self.calls.append(request)
+        with self._lock:
+            self.calls.append(request)
         if request.response_schema.__name__ == "ConsolidationPatch":
             # Pass 2 asks for a patch; the scripted answers are section outputs only.
             parsed = request.response_schema()
@@ -101,7 +113,8 @@ class _FakeLlmProvider:
                 model_version="2026-11",
                 duration_ms=0,
             )
-        nxt = self._responses.pop(0)
+        with self._lock:
+            nxt = self._next_response(request)
         if isinstance(nxt, Exception):
             raise nxt
         parsed = request.response_schema.model_validate(nxt.model_dump())
@@ -540,7 +553,8 @@ def test_invalid_answers_keep_the_raw_text_and_are_retried_three_times() -> None
 
     progress = json.loads(store.read_text("r17", "llm_progress.json"))["calls"]
     assert 3 <= llm.calls <= 3 + PASS1_WORKERS
-    assert [c["state"] for c in progress] == ["invalid", "invalid", "invalid"]
+    assert 3 <= len(progress) <= 3 + PASS1_WORKERS
+    assert {c["state"] for c in progress} == {"invalid"}
     assert progress[0]["raw_output"] == "NOT JSON AT ALL"
 
 

@@ -13,7 +13,7 @@ if TYPE_CHECKING:
     from src.modules.doc_analysis.source_review import _ReviewJob as ReviewJob
     from src.ports.clock import Clock
 
-_MAX_CALLS = 16
+_MAX_CALLS = 24
 _MAX_WORKERS = 3
 _RETRY_BATCH_SIZE = 20
 

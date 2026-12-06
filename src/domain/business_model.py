@@ -175,7 +175,10 @@ class SectionExtractionPayload(_StrictModel):
                             block_ids=[cov.block_id],
                             section_id=None,
                             reason_code="INSUFFICIENT_CONTEXT",
-                            reason="Marked supporting but cited by no rule; kept as context.",
+                            reason=(
+                                "بند پشتیبان است ولی هیچ قاعده‌ای به آن ارجاع نداده؛ "
+                                "به‌عنوان زمینه نگه داشته شد."
+                            ),
                         )
                     )
 

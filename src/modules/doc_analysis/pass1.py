@@ -193,7 +193,7 @@ def extract_batch(
     if unresolved:
         # One targeted re-extraction of those blocks, with the previous reasons.
         resp2, record2 = caller.call(
-            targeted_plan(plan, unresolved),
+            targeted_plan(plan, unresolved, record.validation_errors),
             SectionExtractionPayload,
             post_validate=drop_invalid_references,
         )

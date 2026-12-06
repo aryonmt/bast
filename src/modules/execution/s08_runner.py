@@ -1,0 +1,111 @@
+"""Stage-8 runner: orchestrate sessions, world-state discovery and scenario execution."""
+
+from __future__ import annotations
+
+import json
+from typing import TYPE_CHECKING
+
+from src.domain.s08_execution import ExecutionResults
+from src.domain.scenarios import ObjectivesArtifact
+from src.domain.system_map import AccountRef, ApiCatalog, SystemMap
+from src.kernel.errors import RunNotFoundError
+from src.modules.execution.s08_scenario_executor import (
+    DEFAULT_MAX_SCENARIOS,
+    ExecutionDeps,
+    execute_scenarios,
+)
+from src.modules.execution.s08_session_manager import SessionManager
+from src.modules.execution.s08_world_state import discover_world_state
+
+if TYPE_CHECKING:
+    from collections.abc import Callable, Sequence
+
+    from src.modules.stage import StageContext
+    from src.ports.llm_provider import LlmProvider
+    from src.ports.s08_http_client import TargetHttpClient
+
+EXECUTION_RESULTS_ARTIFACT = "execution_results.json"
+_CATALOG_ARTIFACT = "api_catalog.json"
+_SYSTEM_MAP_ARTIFACT = "system_map.json"
+_OBJECTIVES_ARTIFACT = "objectives.json"
+
+
+def run_stage8(
+    *,
+    ctx: StageContext,
+    http_client: TargetHttpClient,
+    accounts: Sequence[AccountRef],
+    secret_lookup: Callable[[str], str | None] | None = None,
+    llm: LlmProvider | None = None,
+    max_scenarios: int = DEFAULT_MAX_SCENARIOS,
+) -> ExecutionResults:
+    """Authenticate test accounts, discover world state and execute bound stage-7 scenarios."""
+    catalog, system_map = _load_stage6_artifacts(ctx)
+    if catalog is None or system_map is None:
+        return ExecutionResults(
+            run_id=ctx.run_id,
+            safety_stats=http_client.stats(),
+            skipped="missing_stage6_artifacts",
+        )
+    sessions = SessionManager(
+        http_client=http_client,
+        catalog=catalog,
+        system_map=system_map,
+        accounts=accounts,
+        secret_lookup=secret_lookup,
+    )
+    session_records = sessions.authenticate_all()
+    world_state = discover_world_state(
+        http_client=http_client,
+        catalog=catalog,
+        system_map=system_map,
+        sessions=sessions,
+    )
+    objectives = _load_objectives(ctx)
+    scenarios = (
+        execute_scenarios(
+            objectives.scenarios,
+            ExecutionDeps(
+                catalog=catalog,
+                system_map=system_map,
+                sessions=sessions,
+                world=world_state,
+                http_client=http_client,
+                llm=llm,
+            ),
+            max_scenarios=max_scenarios,
+        )
+        if objectives is not None
+        else []
+    )
+    return ExecutionResults(
+        run_id=ctx.run_id,
+        document_hash=system_map.document_hash,
+        snapshot_id=system_map.snapshot_id,
+        step="step2_execution" if objectives is not None else "step1_discovery",
+        sessions=session_records,
+        world_state=world_state,
+        scenarios=scenarios,
+        safety_stats=http_client.stats(),
+    )
+
+
+def _load_stage6_artifacts(ctx: StageContext) -> tuple[ApiCatalog | None, SystemMap | None]:
+    try:
+        raw_cat = json.loads(ctx.store.read_bytes(ctx.run_id, _CATALOG_ARTIFACT))
+        raw_map = json.loads(ctx.store.read_bytes(ctx.run_id, _SYSTEM_MAP_ARTIFACT))
+        if isinstance(raw_map, dict) and "skipped" in raw_map:
+            return None, None
+        return ApiCatalog.model_validate(raw_cat), SystemMap.model_validate(raw_map)
+    except (FileNotFoundError, KeyError, RunNotFoundError, TypeError, ValueError):
+        return None, None
+
+
+def _load_objectives(ctx: StageContext) -> ObjectivesArtifact | None:
+    try:
+        raw = json.loads(ctx.store.read_bytes(ctx.run_id, _OBJECTIVES_ARTIFACT))
+        if isinstance(raw, dict) and "skipped" in raw:
+            return None
+        return ObjectivesArtifact.model_validate(raw)
+    except (FileNotFoundError, KeyError, RunNotFoundError, TypeError, ValueError):
+        return None

@@ -43,6 +43,7 @@ class HttpxTargetProbe:
             headers=headers,
             timeout=timeout,
             follow_redirects=False,
+            trust_env=False,
             transport=transport,
         )
         self._token = bearer_token

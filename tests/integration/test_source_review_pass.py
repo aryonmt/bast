@@ -230,7 +230,6 @@ def test_source_first_pass_persists_unreviewed_candidate_inventory() -> None:
     assert artifact["windows"][0]["model"] == "gemini-fake"
     assert artifact["prompt_hash"].startswith("sha256:")
     assert artifact["candidate_dispositions"][0]["status"] == "pending"
-    assert not artifact["semantic_complete"]
 
 
 @pytest.mark.parametrize("disposition", ["context_only", "uncertain"])
@@ -244,10 +243,10 @@ def test_empty_answer_does_not_hide_semantic_uncertainty(
     MatrixStage(lambda value: value).run(None, ctx)
 
     review = json.loads(ctx.store.read_text(RUN_ID, "semantic_review.json"))
-    matrix = json.loads(ctx.store.read_text(RUN_ID, "matrix.json"))
     assert review["coverage_complete"] is True
     assert review["semantic_complete"] is (disposition == "context_only")
-    assert matrix["global_incomplete"] is (disposition == "uncertain")
+    manifest = json.loads(ctx.store.read_text(RUN_ID, "analysis_manifest.json"))
+    assert manifest["complete"] is (disposition == "context_only")
     if disposition == "uncertain":
         assert review["unresolved"] == ["source_window:b:0:uncertain"]
 
@@ -263,16 +262,13 @@ def test_localized_semantic_gap_preserves_unrelated_matrix_family() -> None:
         **confirmed,
         "claim_id": "unresolved-update",
         "semantic_status": "provisional",
-        "policy": {
-            **confirmed["policy"],
-            "claim_id": "unresolved-update",
-            "scope": {**confirmed["policy"]["scope"], "action": "update"},
-        },
+        "encoding_status": "unresolved",
+        "policy": None,
+        "affected_scope": {**confirmed["policy"]["scope"], "action": "update"},
     }
     model["snapshot"]["claims"].append(missing)
-    model["semantic_complete"] = False
     review["semantic_complete"] = False
-    review["unresolved"] = ["claim:unresolved-update:provisional:structured"]
+    review["unresolved"] = ["claim:unresolved-update:provisional:unresolved"]
     ctx.store.write_json(RUN_ID, "semantic_model.json", model)
     ctx.store.write_json(RUN_ID, "semantic_review.json", review)
 
@@ -281,9 +277,40 @@ def test_localized_semantic_gap_preserves_unrelated_matrix_family() -> None:
     matrix = json.loads(ctx.store.read_text(RUN_ID, "matrix.json"))
     manifest = json.loads(ctx.store.read_text(RUN_ID, "analysis_manifest.json"))
     by_action = {family["action"]: family for family in matrix["family_readiness"]}
-    assert by_action[confirmed["policy"]["scope"]["action"]]["definitive_ready"]
-    assert not by_action["update"]["definitive_ready"]
-    assert not matrix["global_incomplete"]
+    assert not by_action[confirmed["policy"]["scope"]["action"]]["reasons"]
+    assert by_action["update"]["reasons"]
+    assert not manifest["complete"]
+
+
+def test_unscoped_semantic_gap_keeps_matrix_global_incomplete() -> None:
+    ctx = _frozen_inputs(with_candidate=False)
+    provider = DraftReviewer("explicit")
+    SemanticJudgeStage(provider, provider, FakeClock(), lambda value: value).run(None, ctx)
+    model = json.loads(ctx.store.read_text(RUN_ID, "semantic_model.json"))
+    review = json.loads(ctx.store.read_text(RUN_ID, "semantic_review.json"))
+    [confirmed] = model["snapshot"]["claims"]
+    model["snapshot"]["claims"].append(
+        {
+            **confirmed,
+            "claim_id": "unscoped-gap",
+            "semantic_status": "provisional",
+            "encoding_status": "unresolved",
+            "relevance": "unknown",
+            "policy": None,
+            "affected_scope": None,
+        }
+    )
+    review["semantic_complete"] = False
+    review["unresolved"] = ["claim:unscoped-gap:provisional:unresolved"]
+    ctx.store.write_json(RUN_ID, "semantic_model.json", model)
+    ctx.store.write_json(RUN_ID, "semantic_review.json", review)
+
+    MatrixStage(lambda value: value).run(None, ctx)
+
+    matrix = json.loads(ctx.store.read_text(RUN_ID, "matrix.json"))
+    manifest = json.loads(ctx.store.read_text(RUN_ID, "analysis_manifest.json"))
+    assert matrix["claims"]
+    assert all(family["reasons"] for family in matrix["family_readiness"])
     assert not manifest["complete"]
 
 
@@ -310,12 +337,11 @@ def test_partial_package_delivers_rules_with_resolvable_evidence() -> None:
     package = load_package(ctx)
     matrix = package.artifacts["matrix.json"]
     assert not package.manifest.complete
-    assert matrix["global_incomplete"]
-    assert not matrix["claims"]
+    assert [claim["claim_id"] for claim in matrix["claims"]] == [original["claim_id"]]
     [candidate] = matrix["rule_candidates"]
     assert candidate["claim_id"] == original["claim_id"]
     assert candidate["semantic_status"] == "provisional"
-    assert candidate["projection_status"] == "unresolved"
+    assert candidate["projection_status"] == "compiled"
     assert candidate["evidence"] == original["evidence"]
     assert candidate["policy"]["scope"]["action"] == "approve"
 
@@ -409,7 +435,6 @@ def test_unencoded_condition_retains_its_canonical_family(reason: str) -> None:
 
     matrix = json.loads(ctx.store.read_text(RUN_ID, "matrix.json"))
     assert not matrix["claims"]
-    assert not matrix["global_incomplete"]
     [gap] = matrix["uncertainties"]
     assert gap["scope"] == {"resource_id": "document", "action": "approve", "field_id": None}
 
@@ -424,7 +449,6 @@ def test_missing_replacement_does_not_erase_a_known_operation() -> None:
 
     matrix = json.loads(ctx.store.read_text(RUN_ID, "matrix.json"))
     assert not matrix["claims"]
-    assert not matrix["global_incomplete"]
     [gap] = matrix["uncertainties"]
     assert gap["scope"] == {"resource_id": "document", "action": "approve", "field_id": None}
 
@@ -457,13 +481,13 @@ def test_source_only_policy_needs_an_explicit_matching_global_confirmation(
         expected_calls.append("review_global_inventory")
     assert provider.purposes == expected_calls
     matrix = json.loads(ctx.store.read_text(RUN_ID, "matrix.json"))
-    confirmed = confirmation in {"explicit", "fallback"}
-    assert len(matrix["claims"]) == int(confirmed)
-    if not confirmed:
-        assert not any(row["definitive_ready"] for row in matrix["family_readiness"])
-    assert matrix["global_incomplete"] is (confirmation == "unrepresented")
-    if confirmed:
+    compiled = confirmation != "unrepresented"
+    assert len(matrix["claims"]) == int(compiled)
+    if not compiled:
+        assert all(row["reasons"] for row in matrix["family_readiness"])
+    if compiled:
         assert matrix["claims"][0]["predicates"][0]["roles"] == ["reviewer"]
+    if confirmation in {"explicit", "fallback"}:
         report = json.loads(ctx.store.read_text(RUN_ID, "semantic_review.json"))
         [audit] = report["global_reviews"]
         [verified] = audit["policy_confirmations"]

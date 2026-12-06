@@ -37,8 +37,8 @@
 | فایل `matrix.json` | مرحله‌ی 5 `s05_matrix` | تصویر تنک و قطعیِ قابل‌ارزیابی از قواعد تأییدشده، همراه با وضعیت آمادگی و عدم‌قطعیت |
 | فایل `analysis_manifest.json` | مرحله‌ی 5 `s05_matrix` | نشانگر نهایی انتشار با هویت snapshot و هش artifactهای موردنیاز مصرف‌کننده‌ی مرحله‌ی 6؛ بسته‌ی ناقص هم صریح علامت می‌خورد |
 | فایل `api_catalog.json` | مرحله‌ی 6 `s06_system_map` | عملیات و فیلدهای استخراج‌شده از OpenAPI، همراه با هش سند API |
-| فایل `system_map.json` | مرحله‌ی 6 `s06_system_map` | نگاشت عملیات، موجودیت‌ها، فیلدها و نقش‌های کسب‌وکار؛ موارد ناموفق به‌صورت `partial`، `unmapped` یا ردشده حفظ می‌شوند |
-| فایل `objectives.json` و `objectives_report.md` | مرحله‌ی 7 `s07_objectives` | هدف‌های آزمون و گزارش پوشش آن‌ها |
+| فایل `system_map.json` | مرحله‌ی 6 `s06_system_map` | نگاشت عملیات، موجودیت‌ها، فیلدها و نقش‌های کسب‌وکار؛ موارد ناموفق به‌صورت `partial`، `unmapped` یا ردشده حفظ می‌شوند؛ خلاصه شمار `catalog_operations_unmapped` و هر نگاشت مشترک `discriminator_field` دارد |
+| فایل `objectives.json` و `objectives_report.md` | مرحله‌ی 7 `s07_objectives` | سناریوها، نقش و حساب مهاجم/قربانی، اتصال عملیات API و شاهد ماشینی شامل مسیر فیلد، مقدار مورد انتظار و عملیات GET برای خط مبنا؛ فهرست `uncovered_claims` و شمارهای `claims_total` و `claims_uncovered` ادعاهای بی‌سناریو را نشان می‌دهند؛ برای هر ادعای ماتریس بدون سناریو، سناریوی قطعی با مهاجم برگرفته از ماتریس ساخته می‌شود |
 | فایل `probes.json` | مرحله‌ی 8 `s08_agent_loop` | درخواست‌های probe و پاسخ/خطا؛ در نبود هدف، artifact با `skipped: no_target` هم نوشته می‌شود |
 | فایل `summary.json` | مرحله‌ی 10 `s10_report` | شمارش probeها و verdict؛ تا اجرای داوری مرحله‌ی 9، verdict برابر `not_assessed` است |
 

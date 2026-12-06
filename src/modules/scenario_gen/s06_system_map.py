@@ -9,6 +9,8 @@ from src.domain.run import StageResult
 from src.domain.system_map import (
     AccountRef,
     ApiCatalog,
+    OperationMapping,
+    SystemMap,
     SystemMapDraft,
     SystemMapHints,
 )
@@ -36,15 +38,29 @@ from src.ports.llm_provider import (
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping, Sequence
 
+    from src.domain.system_map import FieldMapping, RoleMapping
     from src.modules.stage import StageContext
 
 STAGE_NAME = "s06_system_map"
+_HIGH_RISK_METHODS = frozenset({"POST", "PUT", "PATCH", "DELETE"})
+_SENSITIVE_TOKENS = (
+    "download",
+    "attachment",
+    "summary",
+    "report",
+    "export",
+    "user",
+    "audit",
+    "profile",
+)
+_SKIP_OP_TOKENS = ("login", "logout", "health", "ready", "metrics", "openapi")
 CATALOG_ARTIFACT = "api_catalog.json"
 SYSTEM_MAP_ARTIFACT = "system_map.json"
 NO_TARGET = "no_target"
 NO_OPENAPI = "no_openapi"
 _MAX_INVALID_RETRIES = 1
-_MAX_OPS_PER_MAP_BATCH = 35
+_MAX_OPS_PER_MAP_BATCH = 25
+_MAX_FIELDS_PER_MAP_BATCH = 15
 
 
 class SystemMapStage:
@@ -124,16 +140,21 @@ class SystemMapStage:
                 rejected_mappings=[m.model_dump(mode="json") for m in system_map.rejected_mappings],
                 valid_operation_ids=[op.operation_id for op in catalog.operations],
             )
-            repaired = validate_system_map(
-                identity=identity,
-                inventory=inventory,
-                catalog=catalog,
-                draft=self._request_draft(repair_prompt, progress, tag="repair"),
-                accounts=self._accounts,
-                hints=self._hints,
-            )
-            if len(repaired.rejected_mappings) <= len(system_map.rejected_mappings):
-                system_map = repaired
+            try:
+                repaired_draft = self._request_draft(repair_prompt, progress, tag="repair")
+            except LlmError:
+                repaired_draft = None
+            if repaired_draft is not None:
+                repaired = validate_system_map(
+                    identity=identity,
+                    inventory=inventory,
+                    catalog=catalog,
+                    draft=repaired_draft,
+                    accounts=self._accounts,
+                    hints=self._hints,
+                )
+                if _is_better_map(repaired, system_map):
+                    system_map = repaired
         map_ref = ctx.write_json(
             SYSTEM_MAP_ARTIFACT, self._redact(system_map.model_dump(mode="json"))
         )
@@ -173,9 +194,7 @@ class SystemMapStage:
                 "business_roles": prompt_inventory.get("business_roles", [])
                 if batch_num == 1
                 else [],
-                "business_fields": prompt_inventory.get("business_fields", [])
-                if batch_num == 1
-                else [],
+                "business_fields": [],
                 "matrix_operations": ops[idx : idx + _MAX_OPS_PER_MAP_BATCH],
             }
             prompt = build_system_map_user_prompt(
@@ -185,7 +204,64 @@ class SystemMapStage:
                 hints=self._hints,
             )
             drafts.append(self._request_draft(prompt, progress, tag=f"map_{batch_num}"))
-        return _merge_drafts(drafts)
+        if prompt_inventory.get("business_fields"):
+            drafts.append(self._map_fields_pass(prompt_inventory, catalog, progress))
+        merged = _merge_drafts(drafts)
+        rem_draft = self._map_remaining_ops_pass(prompt_inventory, catalog, merged, progress)
+        return _merge_drafts([merged, rem_draft]) if rem_draft is not None else merged
+
+    def _map_fields_pass(
+        self, prompt_inventory: dict[str, Any], catalog: ApiCatalog, progress: CallProgress
+    ) -> SystemMapDraft:
+        all_fields = list(prompt_inventory.get("business_fields") or ())
+        mapped: list[FieldMapping] = []
+        base = {**prompt_inventory, "business_roles": [], "matrix_operations": []}
+        for idx in range(0, len(all_fields), _MAX_FIELDS_PER_MAP_BATCH):
+            inv = {**base, "business_fields": all_fields[idx : idx + _MAX_FIELDS_PER_MAP_BATCH]}
+            prompt = build_system_map_user_prompt(
+                business_inventory=inv, catalog=catalog, accounts=(), hints=self._hints
+            )
+            tag = "map_fields" if idx == 0 else f"map_fields_{idx // _MAX_FIELDS_PER_MAP_BATCH + 1}"
+            mapped.extend(self._request_draft(prompt, progress, tag=tag).field_mappings)
+        return SystemMapDraft(field_mappings=mapped)
+
+    def _map_remaining_ops_pass(
+        self,
+        prompt_inventory: dict[str, Any],
+        catalog: ApiCatalog,
+        merged: SystemMapDraft,
+        progress: CallProgress,
+    ) -> SystemMapDraft | None:
+        covered = {oid for item in merged.operation_mappings for oid in item.operation_ids}
+        if merged.auth.operation_id:
+            covered.add(merged.auth.operation_id)
+        remaining = [
+            op
+            for op in catalog.operations
+            if op.operation_id not in covered and _is_high_risk_unmapped(op.method, op.path)
+        ]
+        if not remaining:
+            return None
+        rem_catalog = catalog.model_copy(update={"operations": tuple(remaining)})
+        rem_inv = {
+            "entities": prompt_inventory.get("entities", []),
+            "business_roles": [],
+            "business_fields": [],
+            "matrix_operations": [],
+            "unmapped_high_risk_operations": [
+                {"operation_id": op.operation_id, "method": op.method, "path": op.path}
+                for op in remaining
+            ],
+        }
+        prompt = (
+            "Map ONLY those operations in api_catalog that clearly correspond to an entity in "
+            "business_inventory (omit operations with no clear entity match; never guess).\n\n"
+            + build_system_map_user_prompt(
+                business_inventory=rem_inv, catalog=rem_catalog, accounts=(), hints=self._hints
+            )
+        )
+        raw = self._request_draft(prompt, progress, tag="map_remaining")
+        return SystemMapDraft(operation_mappings=raw.operation_mappings)
 
     def _request_draft(
         self, user_prompt: str, progress: CallProgress, *, tag: str = "map"
@@ -219,6 +295,23 @@ class SystemMapStage:
         if last_error is not None:
             raise last_error
         return SystemMapDraft()
+
+
+def _mapped_count(system_map: SystemMap) -> int:
+    summary = system_map.summary
+    return (
+        summary.operations_mapped
+        + summary.operations_partial
+        + summary.fields_mapped
+        + summary.roles_mapped
+    )
+
+
+def _is_better_map(candidate: SystemMap, current: SystemMap) -> bool:
+    """Accept a repair only when it rejects no more and loses no valid mapping."""
+    return len(candidate.rejected_mappings) <= len(current.rejected_mappings) and _mapped_count(
+        candidate
+    ) >= _mapped_count(current)
 
 
 def _extract_business_inventory(
@@ -341,10 +434,7 @@ def _merge_by_key[K, V](items: list[tuple[K, V]], is_populated: Callable[[V], bo
 
 def _merge_drafts(drafts: list[SystemMapDraft]) -> SystemMapDraft:
     auth = next((d.auth for d in drafts if d.auth.operation_id), drafts[0].auth)
-    ops = _merge_by_key(
-        [((m.resource_id, m.action), m) for d in drafts for m in d.operation_mappings],
-        lambda m: bool(m.operation_ids),
-    )
+    ops = _merge_operations(drafts)
     lcs = _merge_by_key(
         [(m.resource_id, m) for d in drafts for m in d.entity_lifecycles],
         lambda m: bool(m.create_op or m.read_op or m.list_search_ops or m.observer_role),
@@ -353,10 +443,7 @@ def _merge_drafts(drafts: list[SystemMapDraft]) -> SystemMapDraft:
         [((m.resource_id, m.field_id), m) for d in drafts for m in d.field_mappings],
         lambda m: bool(m.api_field),
     )
-    roles = _merge_by_key(
-        [(m.role_id, m) for d in drafts for m in d.role_mappings],
-        lambda m: bool(m.account_usernames),
-    )
+    roles = _merge_roles(drafts)
     return SystemMapDraft(
         auth=auth,
         operation_mappings=ops,
@@ -364,3 +451,38 @@ def _merge_drafts(drafts: list[SystemMapDraft]) -> SystemMapDraft:
         field_mappings=flds,
         role_mappings=roles,
     )
+
+
+def _is_high_risk_unmapped(method: str, path: str) -> bool:
+    lower = path.lower()
+    if any(tok in lower for tok in _SKIP_OP_TOKENS):
+        return False
+    if method.upper() in _HIGH_RISK_METHODS:
+        return True
+    return any(tok in lower for tok in _SENSITIVE_TOKENS)
+
+
+def _merge_operations(drafts: list[SystemMapDraft]) -> list[OperationMapping]:
+    merged: dict[tuple[str, str], OperationMapping] = {}
+    for draft in drafts:
+        for item in draft.operation_mappings:
+            key = (item.resource_id, item.action)
+            existing = merged.get(key)
+            if existing is None or not existing.operation_ids:
+                merged[key] = item
+            elif item.operation_ids:
+                combined = list(dict.fromkeys([*existing.operation_ids, *item.operation_ids]))
+                merged[key] = existing.model_copy(update={"operation_ids": combined})
+    return list(merged.values())
+
+
+def _merge_roles(drafts: list[SystemMapDraft]) -> list[RoleMapping]:
+    merged: dict[str, RoleMapping] = {}
+    for item in (m for d in drafts for m in d.role_mappings):
+        prev = merged.get(item.role_id)
+        if prev is None:
+            merged[item.role_id] = item
+        else:
+            users = list(dict.fromkeys((*prev.account_usernames, *item.account_usernames)))
+            merged[item.role_id] = prev.model_copy(update={"account_usernames": users})
+    return list(merged.values())

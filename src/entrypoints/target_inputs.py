@@ -8,6 +8,7 @@ from __future__ import annotations
 import threading
 from collections.abc import Callable, Mapping
 
+from src.adapters.http.s08_safety_http import HttpxSafetyClient
 from src.adapters.http.target_probe import HttpxTargetProbe
 from src.entrypoints.api.openapi_fetch import fetch_openapi
 from src.entrypoints.api.validation import ValidatedTarget
@@ -47,6 +48,17 @@ def target_inputs_factory(
             timeout_seconds=timeout_seconds,
             cancel_event=cancel_event,
         )
-        return TargetInputs(probe=probe, openapi=openapi)
+        http_client = (
+            HttpxSafetyClient(target.base_url, cancel_event=cancel_event)
+            if probe_factory is None
+            else None
+        )
+        env_map = env or {}
+        return TargetInputs(
+            probe=probe,
+            openapi=openapi,
+            http_client=http_client,
+            secret_lookup=env_map.get,
+        )
 
     return build

@@ -103,6 +103,7 @@ class OperationMapping(_Frozen):
     operation_ids: list[str] = Field(default_factory=list)
     status: MappingStatus = "unmapped"
     notes: str = ""
+    discriminator_field: str | None = None
 
 
 class EntityLifecycle(_Frozen):
@@ -162,6 +163,7 @@ class SystemMapSummary(_Frozen):
     operations_mapped: int = 0
     operations_partial: int = 0
     operations_unmapped: int = 0
+    catalog_operations_unmapped: int = 0
     fields_mapped: int = 0
     fields_unmapped: int = 0
     roles_mapped: int = 0

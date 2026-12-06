@@ -26,6 +26,7 @@ from src.modules.doc_analysis.policy_drafting import apply_policy_drafts
 from src.modules.doc_analysis.repair_coordinator import RepairCoordinator
 from src.modules.doc_analysis.repair_evidence import repair_issues_from_reviews
 from src.modules.doc_analysis.semantic_preliminary import run_preliminary_review
+from src.modules.doc_analysis.semantic_report import render_unresolved_section
 from src.modules.doc_analysis.semantic_unresolved import unresolved_review_items
 from src.modules.doc_analysis.source_review import SourceReviewer
 from src.modules.stage import StageContext
@@ -91,7 +92,7 @@ def _reconcile_omitted_context(reconciliation: ReconciliationAudit) -> Reconcili
 
 def _candidate_links(
     source: SourceReviewAudit, reconciliation: ReconciliationAudit
-) -> tuple[SemanticSnapshot, tuple[CandidateDisposition, ...], dict[str, tuple[str, ...]]]:
+) -> tuple[SemanticSnapshot, tuple[CandidateDisposition, ...]]:
     audits = reconciliation.assessments
     claim_ids = {claim.claim_id for claim in source.source_snapshot.claims}
     dispositions = []
@@ -136,7 +137,12 @@ def _candidate_links(
         ),
     )
     source_reviewable = set(source.reviewable_policy_ids)
-    attempted = {key for batch in reconciliation.policy_encoding for key in batch.claim_ids}
+    attempted = {
+        key
+        for batch in reconciliation.policy_encoding
+        if batch.outcome != "not_sent"
+        for key in batch.claim_ids
+    }
     reencode_ids = noncanonical_reviewable_ids(source, reconciliation.symbols) | (
         source_reviewable & attempted
     )
@@ -164,15 +170,7 @@ def _candidate_links(
         )
         for claim in applied
     )
-    symbols = {
-        item.candidate_id: tuple(
-            claim_id
-            for claim_id, candidate_ids in claim_candidates.items()
-            if item.candidate_id in candidate_ids
-        )
-        for item in reconciliation.symbols
-    }
-    return _snapshot(claims), tuple(dispositions), symbols
+    return _snapshot(claims), tuple(dispositions)
 
 
 class SemanticJudgeStage:
@@ -215,7 +213,7 @@ class SemanticJudgeStage:
             ctx.store.read_bytes(ctx.run_id, "source_review.json")
         )
         reconciliation = _reconcile_omitted_context(reconciliation)
-        snapshot, dispositions, _ = _candidate_links(source, reconciliation)
+        snapshot, dispositions = _candidate_links(source, reconciliation)
         repair_issues = repair_issues_from_reviews(reconciliation)
         repairs = (
             RepairCoordinator(proposer, reviewer, self.clock).run(
@@ -259,7 +257,6 @@ class SemanticJudgeStage:
                 issue.model_dump(mode="json")
                 for issue in global_issues(reconciliation.global_reviews)
             ],
-            "semantic_complete": semantic_complete,
         }
         review_artifact = {
             "schema_version": "1.1",
@@ -294,10 +291,10 @@ class SemanticJudgeStage:
             f"وضعیت تکمیل معنایی: {'کامل' if semantic_complete else 'ناقص'}\n\n"
             f"پوشش منبع: {sum(item.outcome == 'reviewed' for item in source.windows)}"
             f" از {len(source.windows)} پنجره بررسی شد.\n\n"
-            f"نامزدهای مرحله‌ی ۲: {len(dispositions)}؛ موارد حل‌نشده: {len(unresolved)}.\n\n"
             f"تعداد فراخوانی مدل: {call_counts['total']} (منبع {source_calls}، "
             f"تطبیق {candidate_calls}، ساخت پیش‌نویس {draft_calls}، "
             f"نگاه کلان {global_calls}، ترمیم {repair_calls}).\n"
+            f"{render_unresolved_section(unresolved, snapshot.claims)}"
         )
         report_ref = ctx.write_text("semantic_report.md", str(self.redact(report)))
         return StageResult(

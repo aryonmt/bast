@@ -115,6 +115,4 @@ def test_source_first_review_precedes_reconciliation_and_preserves_partial_statu
     assessment = result.assessments[0].assessment
     assert assessment is not None
     assert assessment.status == "uncertain"
-    assert not result.semantic_complete
     assert result.global_reviews[0].outcome == "reviewed"
-    assert json.loads(store.read_text(RUN_ID, "reconciliation.json"))["semantic_complete"] is False

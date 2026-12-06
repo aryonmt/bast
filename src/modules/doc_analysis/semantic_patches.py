@@ -115,13 +115,13 @@ def _target_error(
         return "stale_snapshot"
     if not _shape(patch) or len(set(patch.target_ids)) != len(patch.target_ids):
         return "invalid_shape"
-    if set(patch.expected_revisions) != set(patch.target_ids):
-        return "invalid_revisions"
     if any(target not in original or target in touched for target in patch.target_ids):
         return "missing_target"
-    if any(
-        original[target].revision != patch.expected_revisions[target] for target in patch.target_ids
-    ):
+    # An omitted revision means "the one in this snapshot": the snapshot id was already checked.
+    if not set(patch.expected_revisions) <= set(patch.target_ids):
+        return "invalid_revisions"
+    expected = {t: patch.expected_revisions.get(t, original[t].revision) for t in patch.target_ids}
+    if any(original[target].revision != expected[target] for target in patch.target_ids):
         return "stale_revision"
     return None
 

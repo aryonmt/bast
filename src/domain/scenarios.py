@@ -48,7 +48,6 @@ SourceKind = Literal[
     "explicit_principle",
     "implicit_principle",
 ]
-VerdictCap = Literal["confirmed", "potential"]
 Severity = Literal["critical", "high", "medium", "low"]
 Priority = Literal["P1", "P2", "P3"]
 RunLevel = Literal["pr", "qa", "pre_release"]
@@ -98,10 +97,14 @@ class _Frozen(BaseModel):
 
 
 class RequiredEvidence(_Frozen):
-    """Hard evidence required by stages 8 and 9 to prove a scenario succeeded."""
+    """Hard machine-checkable evidence required by stages 8 and 9 to prove a breach."""
 
     evidence_type: EvidenceType
     description: str = Field(min_length=1)
+    field_path: str | None = None
+    expected_value: str | None = None
+    marker_pattern: str | None = None
+    baseline_read_op: str | None = None
 
 
 class ControlCheck(_Frozen):
@@ -118,6 +121,9 @@ class ApiBinding(_Frozen):
 
     operation_ids: list[str] = Field(default_factory=list)
     account_usernames: list[str] = Field(default_factory=list)
+    attacker_account: str | None = None
+    victim_account: str | None = None
+    victim_account_usernames: list[str] = Field(default_factory=list)
     binding_status: BindingStatus = "unmapped"
     control_check: ControlCheck | None = None
     notes: str = ""
@@ -134,6 +140,7 @@ class ScenarioDraft(_Frozen):
     block_ids: list[str] = Field(default_factory=list)
     principle_ref: str | None = None
     actor_role: str = Field(min_length=1)
+    victim_role: str | None = None
     target_resource: str = Field(min_length=1)
     target_action: str = Field(min_length=1)
     target_condition: str = ""
@@ -172,6 +179,7 @@ class SecurityScenario(_Frozen):
     block_ids: tuple[str, ...] = ()
     principle_ref: str | None = None
     actor_role: str = Field(min_length=1)
+    victim_role: str | None = None
     target_resource: str = Field(min_length=1)
     target_action: str = Field(min_length=1)
     target_condition: str = ""
@@ -179,8 +187,6 @@ class SecurityScenario(_Frozen):
     attack_steps: tuple[str, ...] = ()
     expected_behavior: str = Field(min_length=1)
     required_evidence: RequiredEvidence
-    verdict_cap: VerdictCap = "potential"
-    readiness_notes: tuple[str, ...] = ()
     severity: Severity = "medium"
     priority: Priority = "P2"
     run_levels: tuple[RunLevel, ...] = ("qa",)
@@ -206,20 +212,29 @@ class SubCheckCoverage(_Frozen):
     reason: str = ""
 
 
+class UncoveredClaim(_Frozen):
+    """Matrix claim that no validated scenario references."""
+
+    claim_id: str = Field(min_length=1)
+    resource_id: str = Field(min_length=1)
+    action: str = Field(min_length=1)
+    effect: str = ""
+
+
 class ObjectivesSummary(_Frozen):
     """High-level counts summarizing stage-7 scenario generation and coverage."""
 
     scenarios_total: int = 0
     t08_access_ownership_exposure: int = 0
     t09_workflow_business_logic: int = 0
-    confirmed_eligible: int = 0
-    potential_only: int = 0
     dropped_total: int = 0
     bound_to_api: int = 0
     policy_blocked: int = 0
     sub_checks_covered: int = 0
     sub_checks_not_applicable: int = 0
     sub_checks_missing: int = 0
+    claims_total: int = 0
+    claims_uncovered: int = 0
 
 
 class ObjectivesArtifact(_Frozen):
@@ -234,4 +249,5 @@ class ObjectivesArtifact(_Frozen):
     not_applicable: tuple[NotApplicableItem, ...] = ()
     dropped_scenarios: tuple[DroppedScenario, ...] = ()
     coverage: tuple[SubCheckCoverage, ...] = ()
+    uncovered_claims: tuple[UncoveredClaim, ...] = ()
     summary: ObjectivesSummary = Field(default_factory=ObjectivesSummary)

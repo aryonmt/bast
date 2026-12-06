@@ -47,6 +47,7 @@ class Settings(BaseSettings):
         gemini_api_key_2: Optional second Gemini key for the shared request pool.
         gemini_api_key_3: Optional third Gemini key, used the same way as the second.
         gemini_model: Gemini model name used for extraction and review.
+        gemini_review_model: Optional Gemini model override for Stage 4 semantic review.
         service_token: Bearer token required by the REST API. Empty refuses to start the API.
         target_allowlist: Comma-separated ``host:port`` entries (or ``http://host:port``) of
             test systems the API may run against. Empty refuses every target.
@@ -77,6 +78,7 @@ class Settings(BaseSettings):
     gemini_api_key_8: SecretStr | None = None
     gemini_api_key_9: SecretStr | None = None
     gemini_model: str = "gemini-3.1-flash-lite"
+    gemini_review_model: str | None = None
     service_token: SecretStr = SecretStr("")
     target_allowlist: Annotated[list[str], NoDecode] = Field(default_factory=list)
     password_env_prefix: str = "BAST_PW_"  # noqa: S105 - env var name prefix, not a credential
@@ -88,6 +90,13 @@ class Settings(BaseSettings):
         if not isinstance(data, dict):
             return data
         return {key: value for key, value in data.items() if key not in _RETIRED_PROVIDER_VARIABLES}
+
+    @field_validator("gemini_review_model", mode="before")
+    @classmethod
+    def _empty_review_model_is_none(cls, value: object) -> object:
+        if isinstance(value, str) and not value.strip():
+            return None
+        return value
 
     @field_validator("target_allowlist", mode="before")
     @classmethod

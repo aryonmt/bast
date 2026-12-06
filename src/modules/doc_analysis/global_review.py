@@ -54,7 +54,7 @@ approve a workflow from roles held by a single actor.
 For allow_only, verify the exclusivity, every alternative and its actor-specific conditions,
 and the full field scope before confirming.
 """
-_CLAIMS_PER_REVIEW = 12
+_CLAIMS_PER_REVIEW = 30
 _MAX_PROVIDER_RETRIES = 2
 
 
@@ -398,8 +398,11 @@ class GlobalReviewer:
             and all(any(_contains(sent, cited) for sent in spans) for cited in issue.evidence)
             for issue in response.parsed.issues
         )
-        confirmations = _filter_confirmations(
-            response.parsed.policy_confirmations, sent_policies, spans
+        # An answer whose issues cannot be trusted may have flagged the very rules it confirms.
+        confirmations = (
+            _filter_confirmations(response.parsed.policy_confirmations, sent_policies, spans)
+            if issues_valid
+            else ()
         )
         issues = response.parsed.issues if issues_valid else ()
         diagnostics = tuple(
@@ -413,7 +416,7 @@ class GlobalReviewer:
             candidate_ids=ids,
             batch_id=batch_id,
             source_spans=spans,
-            outcome="reviewed" if (issues_valid or bool(confirmations)) else "invalid_answer",
+            outcome="reviewed" if issues_valid else "invalid_answer",
             issues=tuple(issue for issue in issues if issue not in diagnostics),
             diagnostics=diagnostics,
             cross_group_pending=partitioned,

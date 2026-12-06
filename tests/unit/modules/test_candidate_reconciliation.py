@@ -636,3 +636,55 @@ def test_concurrent_candidate_limit_preserves_unsent_items() -> None:
     reviewer = CandidateReviewer(ValidReviewer(), FakeClock(), batch_size=1, max_calls=3)
     result = reviewer.review(intake, {"cards": [{"id": str(i)} for i in range(7)]}, [block])
     assert [row.outcome for row in result] == ["assessed"] * 3 + ["not_sent"] * 4
+
+
+class UnsupportedReviewer:
+    def generate_structured[T: BaseModel](self, request: LlmRequest[T]) -> LlmResponse[T]:
+        payload = json.loads(request.user_prompt)
+        parsed = request.response_schema.model_validate(
+            {
+                "assessments": [
+                    {
+                        "candidate_id": item["candidate_id"],
+                        "status": "unsupported",
+                        "reason": "source contradicts",
+                        "evidence": [payload["sources"][0]["span"]],
+                        "claim_ids": [],
+                    }
+                    for item in payload["candidates"]
+                ]
+            }
+        )
+        return LlmResponse(
+            parsed=parsed, raw_text="", model="test", model_version="v1", duration_ms=1
+        )
+
+
+def test_truncated_related_context_keeps_unsupported_verdict() -> None:
+    blocks = [
+        Block(
+            id=f"b{i}",
+            type="paragraph",
+            text="rule",
+            section_no="1",
+            block_no=str(i),
+            line_start=1,
+            line_end=1,
+            source_start_byte=0,
+            source_end_byte=4,
+        )
+        for i in range(12)
+    ]
+    candidate = IntakeCandidate(candidate_id="c", kind="cards", position=0, source_blocks=("b0",))
+    intake = AnalysisIntake(
+        run_id="r", document_hash="h", inputs={}, blocks=(), candidates=(candidate,)
+    )
+    result = CandidateReviewer(UnsupportedReviewer(), FakeClock()).review(
+        intake,
+        {"cards": [{}]},
+        blocks,
+        related_sources={"c": tuple(f"b{i}" for i in range(1, 12))},
+    )
+    assert result[0].assessment is not None
+    assert result[0].assessment.status == "unsupported"
+    assert result[0].downgraded_by_omitted_context is False

@@ -116,6 +116,14 @@ def build_runner(
         ),
     )
     provider = llm or _gemini_pool(runtime.settings)
+    review_model = runtime.settings.gemini_review_model
+    if reviewer is not None:
+        review_provider = reviewer
+    elif llm is None and review_model and review_model != runtime.settings.gemini_model:
+        review_settings = runtime.settings.model_copy(update={"gemini_model": review_model})
+        review_provider = _gemini_pool(review_settings)
+    else:
+        review_provider = provider
     stages = build_default_stages(
         parser=MarkdownDocumentParser(),
         limits=IngestLimits(
@@ -124,7 +132,7 @@ def build_runner(
         ),
         redact=_redactor(runtime.settings),
         llm=provider,
-        reviewer=reviewer or provider,
+        reviewer=review_provider,
         clock=runtime.clock,
         target=target,
         extract_limits=ExtractLimits(unavailable_retries=5, max_failed_attempts=12),

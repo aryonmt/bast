@@ -253,3 +253,16 @@ def test_three_workers_reach_three_distinct_keys_together() -> None:
     with ThreadPoolExecutor(max_workers=3) as executor:
         futures = [executor.submit(provider.generate_structured, _request()) for _ in range(3)]
         assert all(future.result().parsed.value == 1 for future in futures)
+
+
+def test_server_overload_backs_a_key_off_briefly_without_a_pool_wide_freeze() -> None:
+    clock = _Clock()
+    keys: list[LlmProvider] = [
+        _Scripted(f"key-{i}", [i > 3, True, True], clock) for i in range(1, 7)
+    ]
+    pool = KeyPool(keys, clock=clock.monotonic, sleep=clock.sleep, utc_day=_day)
+
+    pool.generate_structured(_request())
+    pool.generate_structured(_request())
+
+    assert max(clock.sleeps, default=0.0) < 65.0

@@ -20,7 +20,7 @@ from src.kernel.hashing import sha256_hex
 from src.modules.doc_analysis.analysis_package import publish_manifest
 from src.modules.scenario_gen.s06_system_map import SystemMapStage
 from src.modules.stage import StageContext
-from src.ports.llm_provider import LlmRequest, LlmResponse
+from src.ports.llm_provider import LlmOutputInvalidError, LlmRequest, LlmResponse
 from tests.fakes.run_store import InMemoryRunStore
 
 pytestmark = pytest.mark.integration
@@ -138,13 +138,10 @@ def _seed_stage5_package(ctx: StageContext) -> None:
             ],
             "uncertainties": [],
             "dispositions": [],
-            "global_incomplete": False,
             "family_readiness": [
                 {
                     "resource_id": "entity_01",
                     "action": "create",
-                    "mapping_ready": True,
-                    "definitive_ready": True,
                     "reasons": [],
                 }
             ],
@@ -232,3 +229,58 @@ def test_stage6_skips_cleanly_without_target_and_fails_when_required() -> None:
     strict_stage = SystemMapStage(llm=llm, redact=lambda x: x, openapi=None, require_openapi=True)
     with pytest.raises(OpenApiMissingError):
         strict_stage.run(object(), ctx)
+
+
+class _ScriptedLlm:
+    def __init__(self, steps: list[SystemMapDraft | Exception]) -> None:
+        self._steps = steps
+        self.calls: list[LlmRequest[BaseModel]] = []
+
+    def generate_structured[T: BaseModel](self, request: LlmRequest[T]) -> LlmResponse[T]:
+        step = self._steps[min(len(self.calls), len(self._steps) - 1)]
+        self.calls.append(request)
+        if isinstance(step, Exception):
+            raise step
+        return LlmResponse(
+            parsed=request.response_schema.model_validate(step.model_dump(mode="json")),
+            raw_text="",
+            model="fake",
+            model_version="fake-1",
+            duration_ms=1,
+        )
+
+
+def _partly_invalid_draft() -> SystemMapDraft:
+    return SystemMapDraft(
+        operation_mappings=[
+            OperationMapping(
+                resource_id="entity_01",
+                action="create",
+                operation_ids=["create_property_api_v1_properties_post", "no_such_operation"],
+                status="mapped",
+            )
+        ]
+    )
+
+
+@pytest.mark.parametrize(
+    "repair", [SystemMapDraft(), LlmOutputInvalidError("bad json", raw_text="x")]
+)
+def test_stage6_repair_never_replaces_map_with_a_worse_one(
+    repair: SystemMapDraft | Exception,
+) -> None:
+    store = InMemoryRunStore()
+    run_id = "20261205T100000Z-000003"
+    ctx = StageContext(run_id=run_id, store=store)
+    _seed_stage5_package(ctx)
+    llm = _ScriptedLlm([_partly_invalid_draft(), repair])
+    stage = SystemMapStage(
+        llm=llm, redact=lambda x: x, openapi=_real_estate_openapi(), require_openapi=True
+    )
+
+    stage.run(object(), ctx)
+
+    saved = json.loads(store.read_bytes(run_id, "system_map.json"))
+    [create] = [m for m in saved["operation_mappings"] if m["action"] == "create"]
+    assert create["operation_ids"] == ["create_property_api_v1_properties_post"]
+    assert saved["summary"]["rejected_mappings"] == 1

@@ -13,12 +13,18 @@ from src.domain.scenarios import (
     ObjectivesArtifact,
     ScenarioBatchDraft,
     ScenarioDraft,
+    SecurityScenario,
 )
 from src.kernel.errors import RunNotFoundError
 from src.modules.doc_analysis.analysis_package import load_package
 from src.modules.doc_analysis.call_progress import CallProgress
 from src.modules.scenario_gen.s06_system_map import CATALOG_ARTIFACT, SYSTEM_MAP_ARTIFACT
-from src.modules.scenario_gen.scenario_binding import symbol_alias_map
+from src.modules.scenario_gen.scenario_claim_slices import build_uncovered_claims_slices
+from src.modules.scenario_gen.scenario_contested import (
+    build_contested_slices,
+    contested_claims,
+    missing_check_targets,
+)
 from src.modules.scenario_gen.scenario_prompts import (
     SYSTEM_PROMPT,
     build_scenario_user_prompt,
@@ -38,7 +44,7 @@ from src.ports.llm_provider import (
 )
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Mapping, Sequence
+    from collections.abc import Callable, Iterable, Sequence
 
     from pydantic import JsonValue
 
@@ -76,30 +82,27 @@ class ObjectivesStage:
         progress = CallProgress(
             ctx.store, ctx.run_id, lambda text: str(self._redact(text)), preserve_existing=True
         )
-        all_drafts, all_na, failed_slices, last_unavailable = self._run_slices(slices, progress)
-        if slices and len(failed_slices) == len(slices) and last_unavailable is not None:
-            raise last_unavailable
+        all_drafts, all_na, failed_slices, last_error = self._run_slices(slices, progress)
+        if slices and len(failed_slices) == len(slices) and last_error is not None:
+            raise last_error
 
-        covered_ops = _collect_covered_ops(all_drafts, system_map, package)
-        gap_slices = build_uncovered_ops_slices(
-            package=package,
-            system_map=system_map,
-            api_catalog=api_catalog,
-            covered_op_ids=covered_ops,
+        first_pass = self._validate(
+            package, all_drafts, all_na, system_map=system_map, api_catalog=api_catalog
         )
+        gap_slices = _build_gap_slices(
+            package, first_pass, system_map=system_map, api_catalog=api_catalog
+        )
+        artifact = first_pass
         if gap_slices:
+            missing_now = _missing_names(first_pass)
             gap_drafts, gap_na, gap_failed, _ = self._run_slices(gap_slices, progress)
             all_drafts.extend(gap_drafts)
-            all_na.extend(gap_na)
+            all_na.extend(item for item in gap_na if item.sub_check in missing_now)
             failed_slices.extend(gap_failed)
+            artifact = self._validate(
+                package, all_drafts, all_na, system_map=system_map, api_catalog=api_catalog
+            )
 
-        artifact = validate_and_prioritize_scenarios(
-            package=package,
-            drafts=all_drafts,
-            not_applicable=all_na,
-            system_map=system_map,
-            api_catalog=api_catalog,
-        )
         json_ref = ctx.write_json(
             OBJECTIVES_ARTIFACT, self._redact(artifact.model_dump(mode="json"))
         )
@@ -111,13 +114,29 @@ class ObjectivesStage:
             "scenarios": artifact.summary.scenarios_total,
             "t08": artifact.summary.t08_access_ownership_exposure,
             "t09": artifact.summary.t09_workflow_business_logic,
-            "confirmed_eligible": artifact.summary.confirmed_eligible,
             "dropped": artifact.summary.dropped_total,
             "sub_checks_covered": artifact.summary.sub_checks_covered,
         }
         if failed_slices:
             summary["failed_slices"] = len(failed_slices)
         return StageResult(stage=STAGE_NAME, artifacts=(json_ref, report_ref), summary=summary)
+
+    @staticmethod
+    def _validate(
+        package: AnalysisPackage,
+        drafts: list[ScenarioDraft],
+        not_applicable: list[NotApplicableItem],
+        *,
+        system_map: dict[str, Any] | None,
+        api_catalog: dict[str, Any] | None,
+    ) -> ObjectivesArtifact:
+        return validate_and_prioritize_scenarios(
+            package=package,
+            drafts=drafts,
+            not_applicable=not_applicable,
+            system_map=system_map,
+            api_catalog=api_catalog,
+        )
 
     def _run_slices(
         self,
@@ -127,22 +146,22 @@ class ObjectivesStage:
         list[ScenarioDraft],
         list[NotApplicableItem],
         list[str],
-        LlmUnavailableError | None,
+        LlmError | None,
     ]:
         drafts: list[ScenarioDraft] = []
         not_applicable: list[NotApplicableItem] = []
         failed: list[str] = []
-        last_unavailable: LlmUnavailableError | None = None
+        last_error: LlmError | None = None
         for slice_item in slices:
             try:
                 batch = self._generate_slice(slice_item, progress)
-            except LlmUnavailableError as exc:
+            except (LlmUnavailableError, LlmOutputInvalidError) as exc:
                 failed.append(slice_item.slice_id)
-                last_unavailable = exc
+                last_error = exc
                 continue
             drafts.extend(batch.scenarios)
             not_applicable.extend(batch.not_applicable)
-        return drafts, not_applicable, failed, last_unavailable
+        return drafts, not_applicable, failed, last_error
 
     def _generate_slice(
         self, slice_item: ScenarioSlice, progress: CallProgress
@@ -182,32 +201,37 @@ class ObjectivesStage:
         return ScenarioBatchDraft()
 
 
-def _collect_covered_ops(
-    drafts: Sequence[ScenarioDraft],
-    system_map: Mapping[str, Any] | None,
+def _build_gap_slices(
     package: AnalysisPackage,
-) -> set[str]:
-    if not system_map or system_map.get("skipped"):
-        return set()
-    ops_by_key: dict[tuple[str, str], list[str]] = {}
-    for item in system_map.get("operation_mappings", ()):
-        if isinstance(item, dict):
-            res_id, action, op_ids = (
-                item.get("resource_id"),
-                item.get("action"),
-                item.get("operation_ids"),
-            )
-            if isinstance(res_id, str) and isinstance(action, str) and isinstance(op_ids, list):
-                ops_by_key[(res_id, action)] = [str(o) for o in op_ids if o]
-    entity_aliases = symbol_alias_map(package.artifacts["model.json"].get("entities"))
-    covered: set[str] = set()
-    for draft in drafts:
-        covered.update(o for o in draft.suggested_operation_ids if o)
-        canon_res = entity_aliases.get(
-            draft.target_resource.strip().lower(), draft.target_resource.strip()
-        )
-        covered.update(ops_by_key.get((canon_res, draft.target_action.strip()), ()))
-    return covered
+    first_pass: ObjectivesArtifact,
+    *,
+    system_map: dict[str, Any] | None,
+    api_catalog: dict[str, Any] | None,
+) -> tuple[ScenarioSlice, ...]:
+    """Collect uncovered operations, uncovered claims and missing/contested checks in one pass."""
+    ops_slices = build_uncovered_ops_slices(
+        package=package,
+        system_map=system_map,
+        api_catalog=api_catalog,
+        covered_op_ids=_covered_operation_ids(first_pass.scenarios),
+    )
+    claim_slices = build_uncovered_claims_slices(
+        package=package,
+        uncovered_ids={item.claim_id for item in first_pass.uncovered_claims},
+        system_map=system_map,
+    )
+    recheck_slices = _recheck_slices(package, first_pass, system_map)
+    return (*ops_slices, *claim_slices, *recheck_slices)
+
+
+def _covered_operation_ids(scenarios: Iterable[SecurityScenario]) -> set[str]:
+    """Return operations bound by scenarios that survived validation."""
+    return {
+        op_id
+        for scenario in scenarios
+        if scenario.api_binding is not None
+        for op_id in scenario.api_binding.operation_ids
+    }
 
 
 def _read_optional_json(ctx: StageContext, name: str) -> dict[str, Any] | None:
@@ -219,6 +243,33 @@ def _read_optional_json(ctx: StageContext, name: str) -> dict[str, Any] | None:
     return decoded if isinstance(decoded, dict) else None
 
 
+def _recheck_slices(
+    package: AnalysisPackage, artifact: ObjectivesArtifact, system_map: dict[str, Any] | None
+) -> tuple[ScenarioSlice, ...]:
+    matrix = package.artifacts["matrix.json"]
+    not_applicable = {c.sub_check for c in artifact.coverage if c.status == "not_applicable"}
+    return (
+        *build_contested_slices(
+            package=package,
+            contested=contested_claims(matrix, not_applicable),
+            system_map=system_map,
+        ),
+        *build_contested_slices(
+            package=package,
+            contested=missing_check_targets(matrix, _missing_names(artifact)),
+            system_map=system_map,
+            kind="missing_check",
+        ),
+    )
+
+
+def _missing_names(artifact: ObjectivesArtifact) -> set[str]:
+    return {c.sub_check for c in artifact.coverage if c.status == "missing"}
+
+
+_STATUS_LABELS = {"covered": "پوشش‌داده‌شده", "not_applicable": "نامرتبط", "missing": "خالی"}
+
+
 def _render_report_md(artifact: ObjectivesArtifact) -> str:
     s = artifact.summary
     lines = [
@@ -227,7 +278,6 @@ def _render_report_md(artifact: ObjectivesArtifact) -> str:
         f"- **شناسه‌ی اجرا:** `{artifact.run_id}`",
         f"- **کل سناریوهای معتبر:** {s.scenarios_total} "
         f"(T08: {s.t08_access_ownership_exposure} · T09: {s.t09_workflow_business_logic})",
-        f"- **سقف حکم:** Confirmed={s.confirmed_eligible} · Potential={s.potential_only}",
         f"- **پوشش 17 زیرمحور:** پوشش‌داده‌شده={s.sub_checks_covered} · "
         f"نامرتبط={s.sub_checks_not_applicable} · خالی={s.sub_checks_missing}",
         f"- **سناریوهای ردشده در اعتبارسنجی:** {s.dropped_total}",
@@ -239,18 +289,32 @@ def _render_report_md(artifact: ObjectivesArtifact) -> str:
     ]
     for row in artifact.coverage:
         label = CATEGORY_LABELS[row.category]
-        lines.append(f"| {label} | `{row.sub_check}` | {row.status} | {row.scenario_count} |")
+        status = _STATUS_LABELS[row.status]
+        lines.append(f"| {label} | `{row.sub_check}` | {status} | {row.scenario_count} |")
 
     if artifact.scenarios:
         lines.extend(["", "## فهرست سناریوهای اولویت‌بندی‌شده", ""])
         for sc in artifact.scenarios:
             binding = sc.api_binding.binding_status if sc.api_binding else "abstract"
             lines.append(
-                f"- **{sc.id}** [{sc.priority} / {sc.severity} / {sc.verdict_cap} / {binding}] "
+                f"- **{sc.id}** [{sc.priority} / {sc.severity} / {binding}] "
                 f"`{sc.sub_check}` — {sc.title} "
                 f"(نقش: `{sc.actor_role}` · منبع: `{sc.target_resource}` · "
                 f"بندها: {', '.join(sc.block_ids)})"
             )
+    if artifact.uncovered_claims:
+        lines.extend(
+            [
+                "",
+                f"## ادعاهای ماتریس بدون سناریو ({s.claims_uncovered} از {s.claims_total})",
+                "",
+            ]
+        )
+        lines.extend(
+            f"- `{item.claim_id}` — منبع `{item.resource_id}` · عمل `{item.action}` · "
+            f"اثر `{item.effect}`"
+            for item in artifact.uncovered_claims
+        )
     if artifact.dropped_scenarios:
         lines.extend(["", "## سناریوهای ردشده در اعتبارسنجی (T10)", ""])
         lines.extend(

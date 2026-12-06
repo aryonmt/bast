@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, Any
 
 from src.domain.scenarios import (
@@ -14,23 +14,44 @@ from src.domain.scenarios import (
     NotApplicableItem,
     ObjectivesArtifact,
     ObjectivesSummary,
-    Priority,
-    RunLevel,
     ScenarioCategory,
     ScenarioDraft,
     SecurityScenario,
-    Severity,
     SubCheck,
     SubCheckCoverage,
-    VerdictCap,
 )
+from src.modules.scenario_gen.matrix_roles import index_matrix_roles
+from src.modules.scenario_gen.scenario_actor import unauthorized_attacker
 from src.modules.scenario_gen.scenario_binding import (
     BindingIndex,
     bind_to_api,
     build_binding_index,
+    field_missing_from_operation,
     index_block_claims,
     normalize_draft,
+    sanitize_evidence,
     symbol_alias_map,
+)
+from src.modules.scenario_gen.scenario_contested import (
+    STATE_OR_OWNER_CHECKS as _STATE_OR_OWNER_CHECKS,
+)
+from src.modules.scenario_gen.scenario_contested import contested_claims
+from src.modules.scenario_gen.scenario_coverage import restrictive_claims, uncovered_claims
+from src.modules.scenario_gen.scenario_hygiene import (
+    clean_title,
+    merge_same_attack,
+    oracle_equals_precondition,
+    title_swaps_actor,
+)
+from src.modules.scenario_gen.scenario_prioritization import (
+    PRIORITY_RANK,
+    SEVERITY_RANK,
+    _bucket_key,
+    _compute_priority,
+    _compute_run_levels,
+    _compute_severity,
+    _dedup_key,
+    _drop_redundant_unmapped,
 )
 
 if TYPE_CHECKING:
@@ -40,51 +61,29 @@ if TYPE_CHECKING:
 
 _CATEGORY_EVIDENCE: dict[ScenarioCategory, frozenset[EvidenceType]] = {
     "A": frozenset({"field_changed", "state_is", "counter_gt", "body_has_marker"}),
-    "B": frozenset({"body_has_marker", "field_changed"}),
-    "C": frozenset({"state_is", "field_changed"}),
+    "B": frozenset({"body_has_marker", "field_changed", "state_is"}),
+    "C": frozenset({"state_is", "field_changed", "counter_gt"}),
     "D": frozenset({"state_is", "field_changed", "counter_gt"}),
     "E": frozenset({"body_has_marker", "field_value_present"}),
 }
 
-_SUB_CHECK_SEVERITY: dict[SubCheck, Severity] = {
-    "privilege_escalation": "critical",
-    "admin_by_regular_user": "critical",
-    "unauthorized_final_approval": "critical",
-    "idor_modify_others": "high",
-    "out_of_scope_action": "high",
-    "idor_read_others": "high",
-    "direct_id_access": "high",
-    "skip_mandatory_step": "high",
-    "out_of_order_action": "high",
-    "post_reject_cancel_action": "high",
-    "limit_violation": "high",
-    "repeat_sensitive_op": "high",
-    "invalid_state_via_calls": "high",
-    "role_state_abuse": "high",
-    "confidential_unauthorized_read": "high",
-    "excessive_data_exposure": "medium",
-    "alternate_path_leak": "medium",
-}
-
-_SEVERITY_RANK: dict[Severity, int] = {"critical": 0, "high": 1, "medium": 2, "low": 3}
-_PRIORITY_RANK: dict[Priority, int] = {"P1": 0, "P2": 1, "P3": 2}
 _T08_CATEGORIES: frozenset[ScenarioCategory] = frozenset({"A", "B", "E"})
 _T09_CATEGORIES: frozenset[ScenarioCategory] = frozenset({"C", "D"})
 _MAX_SCENARIOS_PER_BUCKET = 2
+_WRITE_METHODS: frozenset[str] = frozenset({"POST", "PUT", "PATCH", "DELETE"})
 
 
 @dataclass(frozen=True, slots=True)
 class _ReferenceIndex:
     block_ids: frozenset[str]
     claim_ids: frozenset[str]
-    claim_status: dict[str, str]
     closed_role_allows: dict[tuple[str, str], set[str]]
-    family_definitive: dict[tuple[str, str], bool]
     principle_ids: frozenset[str]
-    global_incomplete: bool
     role_aliases: dict[str, str]
     entity_aliases: dict[str, str]
     block_to_claims: dict[str, list[str]]
+    claims_by_scope: dict[tuple[str, str], tuple[str, ...]]
+    numeric_scopes: frozenset[tuple[str, str]]
 
 
 def validate_and_prioritize_scenarios(
@@ -115,27 +114,33 @@ def validate_and_prioritize_scenarios(
         else None
     )
 
-    accepted, dropped = _validate_drafts(drafts, ref_index, bind_index)
-    ordered = _cap_per_bucket(
-        sorted(
-            accepted.values(),
-            key=lambda s: (
-                _PRIORITY_RANK[s.priority],
-                _SEVERITY_RANK[s.severity],
-                s.category,
-                s.sub_check,
-                s.target_resource,
-                s.title,
-            ),
-        )
+    role_index = bind_index or replace(
+        build_binding_index({}, None, package.artifacts["matrix.json"]),
+        role_ids=tuple(dict.fromkeys(ref_index.role_aliases.values())),
     )
+    accepted, dropped = _validate_drafts(drafts, ref_index, bind_index, role_index)
+    ranked = sorted(accepted.values(), key=_rank)
+    ordered = _cap_per_bucket(_drop_redundant_unmapped(merge_same_attack(ranked)))
     numbered = tuple(
         item.model_copy(update={"id": f"SCN-{idx:03d}"})
         for idx, item in enumerate(ordered, start=1)
     )
-    valid_na = _filter_not_applicable(not_applicable, ref_index)
+    covered_checks = {item.sub_check for item in numbered}
+    valid_na = tuple(
+        item
+        for item in _filter_not_applicable(
+            not_applicable, ref_index, package.artifacts["matrix.json"]
+        )
+        if item.sub_check not in covered_checks
+    )
     coverage = _build_coverage(numbered, valid_na)
-    summary = _build_summary(numbered, dropped, coverage)
+    uncovered = uncovered_claims(package.artifacts["matrix.json"], numbered)
+    summary = _build_summary(numbered, dropped, coverage).model_copy(
+        update={
+            "claims_total": len(restrictive_claims(package.artifacts["matrix.json"])),
+            "claims_uncovered": len(uncovered),
+        }
+    )
 
     return ObjectivesArtifact(
         run_id=package.manifest.run_id,
@@ -146,7 +151,19 @@ def validate_and_prioritize_scenarios(
         not_applicable=valid_na,
         dropped_scenarios=tuple(dropped),
         coverage=coverage,
+        uncovered_claims=uncovered,
         summary=summary,
+    )
+
+
+def _rank(item: SecurityScenario) -> tuple[int, int, str, str, str, str]:
+    return (
+        PRIORITY_RANK[item.priority],
+        SEVERITY_RANK[item.severity],
+        item.category,
+        item.sub_check,
+        item.target_resource,
+        item.title,
     )
 
 
@@ -154,6 +171,7 @@ def _validate_drafts(
     drafts: Sequence[ScenarioDraft],
     ref_index: _ReferenceIndex,
     bind_index: BindingIndex | None,
+    role_index: BindingIndex,
 ) -> tuple[dict[tuple[str, ...], SecurityScenario], list[DroppedScenario]]:
     dropped: list[DroppedScenario] = []
     accepted: dict[tuple[str, ...], SecurityScenario] = {}
@@ -164,7 +182,10 @@ def _validate_drafts(
             entity_aliases=ref_index.entity_aliases,
             block_to_claims=ref_index.block_to_claims,
             explicit_principle_ids=ref_index.principle_ids,
+            claims_by_scope=ref_index.claims_by_scope,
+            known_claim_ids=ref_index.claim_ids,
         )
+        draft = draft.model_copy(update={"category": SUB_CHECK_CATEGORY[draft.sub_check]})
         error = _check_draft(draft, ref_index)
         if error is not None:
             dropped.append(
@@ -176,7 +197,20 @@ def _validate_drafts(
                 )
             )
             continue
-        scenario = _materialize_scenario(draft, ref_index, bind_index)
+        scenario = _materialize_scenario(draft, bind_index)
+        reason = unauthorized_attacker(scenario, role_index)
+        if reason is None and bind_index and field_missing_from_operation(scenario, bind_index):
+            reason = "evidence_field_not_in_response"
+        if reason is not None:
+            dropped.append(
+                DroppedScenario(
+                    title=draft.title,
+                    category=draft.category,
+                    sub_check=draft.sub_check,
+                    reason=reason,
+                )
+            )
+            continue
         dedup_key = _dedup_key(scenario)
         if dedup_key in accepted:
             accepted[dedup_key] = _merge_scenarios(accepted[dedup_key], scenario)
@@ -186,44 +220,53 @@ def _validate_drafts(
 
 
 def _materialize_scenario(
-    draft: ScenarioDraft,
-    ref_index: _ReferenceIndex,
-    bind_index: BindingIndex | None,
+    draft: ScenarioDraft, bind_index: BindingIndex | None
 ) -> SecurityScenario:
-    verdict_cap, notes = _evaluate_readiness(draft, ref_index)
-    severity = _SUB_CHECK_SEVERITY[draft.sub_check]
-    priority = _compute_priority(severity, verdict_cap)
+    binding = bind_to_api(draft, bind_index) if bind_index else None
+    sub_check, evidence = draft.sub_check, draft.required_evidence
+    if (
+        sub_check == "idor_read_others"
+        and binding
+        and binding.operation_ids
+        and bind_index
+        and all(bind_index.op_methods.get(o) in _WRITE_METHODS for o in binding.operation_ids)
+    ):
+        sub_check = "idor_modify_others"
+        if evidence.evidence_type == "body_has_marker":
+            evidence = evidence.model_copy(update={"evidence_type": "field_changed"})
+    primary_op = binding.operation_ids[0] if binding and binding.operation_ids else None
+    evidence = sanitize_evidence(draft, evidence, bind_index, primary_op=primary_op)
+    severity = _compute_severity(sub_check, binding)
+    priority = _compute_priority(severity)
     return SecurityScenario(
         id="SCN-000",
         category=draft.category,
-        sub_check=draft.sub_check,
-        title=draft.title.strip(),
+        sub_check=sub_check,
+        title=clean_title(draft.title),
         source_kind=draft.source_kind,
         claim_refs=tuple(sorted(set(draft.claim_refs))),
         block_ids=tuple(sorted(set(draft.block_ids))),
         principle_ref=draft.principle_ref,
         actor_role=draft.actor_role.strip(),
+        victim_role=draft.victim_role,
         target_resource=draft.target_resource.strip(),
         target_action=draft.target_action.strip(),
         target_condition=draft.target_condition.strip(),
         preconditions=tuple(p.strip() for p in draft.preconditions if p.strip()),
         attack_steps=tuple(s.strip() for s in draft.attack_steps if s.strip()),
         expected_behavior=draft.expected_behavior.strip(),
-        required_evidence=draft.required_evidence,
-        verdict_cap=verdict_cap,
-        readiness_notes=notes,
+        required_evidence=evidence,
         severity=severity,
         priority=priority,
         run_levels=_compute_run_levels(priority),
-        api_binding=bind_to_api(draft, bind_index) if bind_index else None,
+        api_binding=binding,
     )
 
 
 def _index_claims(
     matrix: Mapping[str, Any],
-) -> tuple[set[str], dict[str, str], dict[tuple[str, str], set[str]]]:
+) -> tuple[set[str], dict[tuple[str, str], set[str]]]:
     claim_ids: set[str] = set()
-    claim_status: dict[str, str] = {}
     closed_allows: dict[tuple[str, str], set[str]] = {}
     for claim in matrix.get("claims", ()):
         if not isinstance(claim, dict):
@@ -231,35 +274,21 @@ def _index_claims(
         cid = claim.get("claim_id")
         if isinstance(cid, str) and cid:
             claim_ids.add(cid)
-            claim_status[cid] = "supported"
         _record_closed_allows(claim, closed_allows)
     for cand in matrix.get("rule_candidates", ()):
         if isinstance(cand, dict) and isinstance(cand.get("claim_id"), str) and cand["claim_id"]:
-            cid = cand["claim_id"]
-            claim_ids.add(cid)
-            claim_status.setdefault(cid, str(cand.get("semantic_status") or "unreviewed"))
-    return claim_ids, claim_status, closed_allows
+            claim_ids.add(cand["claim_id"])
+    return claim_ids, closed_allows
 
 
 def _record_closed_allows(
     claim: Mapping[str, Any], closed_allows: dict[tuple[str, str], set[str]]
 ) -> None:
     scope, closed = claim.get("scope"), claim.get("closed_roles")
-    if not (isinstance(scope, dict) and isinstance(closed, dict)):
-        return
-    res_id, action, allowed = scope.get("resource_id"), scope.get("action"), closed.get("allowed")
-    if isinstance(res_id, str) and isinstance(action, str) and isinstance(allowed, list):
-        closed_allows.setdefault((res_id, action), set()).update(str(r) for r in allowed)
-
-
-def _index_family_definitive(matrix: Mapping[str, Any]) -> dict[tuple[str, str], bool]:
-    result: dict[tuple[str, str], bool] = {}
-    for fam in matrix.get("family_readiness", ()):
-        if isinstance(fam, dict):
-            res_id, action = fam.get("resource_id"), fam.get("action")
-            if isinstance(res_id, str) and isinstance(action, str):
-                result[(res_id, action)] = bool(fam.get("definitive_ready"))
-    return result
+    if isinstance(scope, dict) and isinstance(closed, dict):
+        rid, act, allowed = scope.get("resource_id"), scope.get("action"), closed.get("allowed")
+        if isinstance(rid, str) and isinstance(act, str) and isinstance(allowed, list):
+            closed_allows.setdefault((rid, act), set()).update(str(r) for r in allowed)
 
 
 def _build_reference_index(package: AnalysisPackage) -> _ReferenceIndex:
@@ -269,29 +298,27 @@ def _build_reference_index(package: AnalysisPackage) -> _ReferenceIndex:
     )
     matrix = package.artifacts["matrix.json"]
     model = package.artifacts["model.json"]
-    claim_ids, claim_status, closed_allows = _index_claims(matrix)
+    claim_ids, closed_allows = _index_claims(matrix)
     principle_ids = frozenset(
         str(p["local_id"])
         for p in model.get("explicit_principles", ())
         if isinstance(p, dict) and isinstance(p.get("local_id"), str)
     )
+    matrix_roles = index_matrix_roles(matrix)
     return _ReferenceIndex(
         block_ids=block_ids,
         claim_ids=frozenset(claim_ids),
-        claim_status=claim_status,
         closed_role_allows=closed_allows,
-        family_definitive=_index_family_definitive(matrix),
         principle_ids=principle_ids,
-        global_incomplete=bool(matrix.get("global_incomplete", False)),
         role_aliases=symbol_alias_map(model.get("business_roles")),
         entity_aliases=symbol_alias_map(model.get("entities")),
         block_to_claims=index_block_claims(matrix),
+        claims_by_scope=matrix_roles.claims_by_scope,
+        numeric_scopes=matrix_roles.numeric_scopes,
     )
 
 
 def _check_draft(draft: ScenarioDraft, index: _ReferenceIndex) -> str | None:
-    if SUB_CHECK_CATEGORY[draft.sub_check] != draft.category:
-        return f"category_sub_check_mismatch:{draft.category}!={draft.sub_check}"
     if draft.required_evidence.evidence_type not in _CATEGORY_EVIDENCE[draft.category]:
         return f"invalid_evidence_type:{draft.required_evidence.evidence_type}"
     if not draft.block_ids:
@@ -300,16 +327,50 @@ def _check_draft(draft: ScenarioDraft, index: _ReferenceIndex) -> str | None:
         return "unknown_block_id"
     if any(cid not in index.claim_ids for cid in draft.claim_refs):
         return "unknown_claim_id"
-    return _check_source_and_matrix(draft, index)
+    return (
+        _check_oracle(draft, index)
+        or _check_symbols(draft, index)
+        or _check_numeric_limit(draft, index)
+        or _check_source_and_matrix(draft, index)
+    )
+
+
+def _check_oracle(draft: ScenarioDraft, index: _ReferenceIndex) -> str | None:
+    """Reject a state oracle that already holds, or a title that names the wrong attacker."""
+    # A post-reject oracle names the safe terminal state; evidence sanitizing turns it into a check
+    # that the status changed.
+    if draft.sub_check != "post_reject_cancel_action" and oracle_equals_precondition(draft):
+        return "oracle_equals_precondition"
+    return "title_names_victim_as_actor" if title_swaps_actor(draft, index.role_aliases) else None
+
+
+def _check_numeric_limit(draft: ScenarioDraft, index: _ReferenceIndex) -> str | None:
+    """Reject limit scenarios for scopes whose matrix claims carry no numeric limit."""
+    if draft.sub_check != "limit_violation":
+        return None
+    if (draft.target_resource, draft.target_action) in index.numeric_scopes:
+        return None
+    if any(resource == draft.target_resource for resource, _action in index.numeric_scopes):
+        return None  # the model may name the submitting action instead of the limited one
+    return "no_numeric_limit_in_matrix"
+
+
+def _check_symbols(draft: ScenarioDraft, index: _ReferenceIndex) -> str | None:
+    """Reject resource and role ids that the stage-2 model never declared."""
+    if index.entity_aliases and draft.target_resource not in index.entity_aliases.values():
+        return "unknown_resource"
+    known_roles = set(index.role_aliases.values())
+    roles = (draft.actor_role, draft.victim_role)
+    if known_roles and any(role and role not in known_roles for role in roles):
+        return "unknown_role"
+    return None
 
 
 def _check_source_and_matrix(draft: ScenarioDraft, index: _ReferenceIndex) -> str | None:
     if draft.source_kind == "implicit_principle":
         return None if draft.principle_ref in IMPLICIT_PRINCIPLES else "invalid_implicit_principle"
     if draft.source_kind == "explicit_principle":
-        valid = bool(draft.principle_ref) and (
-            not index.principle_ids or draft.principle_ref in index.principle_ids
-        )
+        valid = draft.principle_ref in index.principle_ids
         return None if valid else "unknown_explicit_principle"
     allowed = index.closed_role_allows.get((draft.target_resource, draft.target_action))
     canon_allowed = (
@@ -325,64 +386,6 @@ def _check_source_and_matrix(draft: ScenarioDraft, index: _ReferenceIndex) -> st
     return None
 
 
-def _evaluate_readiness(
-    draft: ScenarioDraft, index: _ReferenceIndex
-) -> tuple[VerdictCap, tuple[str, ...]]:
-    notes: list[str] = []
-    if draft.source_kind == "implicit_principle":
-        notes.append("implicit_principle_capped_at_potential")
-    if index.global_incomplete:
-        notes.append("matrix_global_incomplete")
-    if draft.source_kind in {"matrix_claim", "rule_candidate"} and not draft.claim_refs:
-        notes.append("unlinked_to_matrix_claim")
-    for cid in draft.claim_refs:
-        status = index.claim_status.get(cid, "unreviewed")
-        if status != "supported":
-            notes.append(f"claim_{cid}_{status}")
-    fam_key = (draft.target_resource, draft.target_action)
-    if fam_key in index.family_definitive and not index.family_definitive[fam_key]:
-        notes.append("family_not_definitive_ready")
-    cap: VerdictCap = "potential" if notes else "confirmed"
-    return cap, tuple(sorted(set(notes)))
-
-
-def _compute_priority(severity: Severity, verdict_cap: VerdictCap) -> Priority:
-    if severity == "critical":
-        return "P1"
-    if severity == "high":
-        return "P1" if verdict_cap == "confirmed" else "P2"
-    if severity == "medium":
-        return "P2"
-    return "P3"
-
-
-def _compute_run_levels(priority: Priority) -> tuple[RunLevel, ...]:
-    if priority == "P1":
-        return ("pr", "qa", "pre_release")
-    if priority == "P2":
-        return ("qa", "pre_release")
-    return ("qa",)
-
-
-def _bucket_key(scenario: SecurityScenario) -> tuple[str, ...]:
-    ops = ",".join(scenario.api_binding.operation_ids) if scenario.api_binding else ""
-    return (
-        scenario.category,
-        scenario.sub_check,
-        scenario.actor_role.lower(),
-        scenario.target_resource.lower(),
-        scenario.target_action.lower(),
-        ops,
-    )
-
-
-def _dedup_key(scenario: SecurityScenario) -> tuple[str, ...]:
-    base = _bucket_key(scenario)
-    if scenario.claim_refs:
-        return (*base, ",".join(scenario.claim_refs))
-    return (*base, scenario.target_condition.lower()[:48])
-
-
 def _cap_per_bucket(scenarios: list[SecurityScenario]) -> list[SecurityScenario]:
     counts: dict[tuple[str, ...], int] = {}
     kept: list[SecurityScenario] = []
@@ -396,35 +399,27 @@ def _cap_per_bucket(scenarios: list[SecurityScenario]) -> list[SecurityScenario]
 
 
 def _merge_scenarios(first: SecurityScenario, second: SecurityScenario) -> SecurityScenario:
-    cap: VerdictCap = (
-        "confirmed"
-        if first.verdict_cap == "confirmed" or second.verdict_cap == "confirmed"
-        else "potential"
-    )
     binding = first.api_binding
-    if (
-        binding
-        and binding.control_check is None
-        and second.api_binding
-        and second.api_binding.control_check
-    ):
+    sec_b = second.api_binding
+    if binding and binding.control_check is None and sec_b and sec_b.control_check:
         binding = second.api_binding
     return first.model_copy(
         update={
             "claim_refs": tuple(sorted(set(first.claim_refs) | set(second.claim_refs))),
             "block_ids": tuple(sorted(set(first.block_ids) | set(second.block_ids))),
-            "verdict_cap": cap,
-            "priority": _compute_priority(first.severity, cap),
             "api_binding": binding,
         }
     )
 
 
 def _filter_not_applicable(
-    items: Sequence[NotApplicableItem], index: _ReferenceIndex
+    items: Sequence[NotApplicableItem], index: _ReferenceIndex, matrix: Mapping[str, Any]
 ) -> tuple[NotApplicableItem, ...]:
+    contradicted = contested_claims(matrix, {item.sub_check for item in items})
     deduped: dict[SubCheck, NotApplicableItem] = {}
     for item in items:
+        if item.sub_check in contradicted and item.sub_check in _STATE_OR_OWNER_CHECKS:
+            continue  # the matrix has rules that make this check testable: an excuse is not enough
         if SUB_CHECK_CATEGORY[item.sub_check] != item.category:
             continue
         if index.block_ids and any(bid not in index.block_ids for bid in item.block_ids):
@@ -445,19 +440,16 @@ def _build_coverage(
     for sub in ALL_SUB_CHECKS:
         cat = SUB_CHECK_CATEGORY[sub]
         if counts[sub] > 0:
-            rows.append(
-                SubCheckCoverage(
-                    category=cat, sub_check=sub, status="covered", scenario_count=counts[sub]
-                )
+            row = SubCheckCoverage(
+                category=cat, sub_check=sub, status="covered", scenario_count=counts[sub]
             )
         elif sub in na_map:
-            rows.append(
-                SubCheckCoverage(
-                    category=cat, sub_check=sub, status="not_applicable", reason=na_map[sub]
-                )
+            row = SubCheckCoverage(
+                category=cat, sub_check=sub, status="not_applicable", reason=na_map[sub]
             )
         else:
-            rows.append(SubCheckCoverage(category=cat, sub_check=sub, status="missing"))
+            row = SubCheckCoverage(category=cat, sub_check=sub, status="missing")
+        rows.append(row)
     return tuple(rows)
 
 
@@ -468,11 +460,9 @@ def _build_summary(
 ) -> ObjectivesSummary:
     return ObjectivesSummary(
         scenarios_total=len(scenarios),
+        dropped_total=len(dropped),
         t08_access_ownership_exposure=sum(1 for s in scenarios if s.category in _T08_CATEGORIES),
         t09_workflow_business_logic=sum(1 for s in scenarios if s.category in _T09_CATEGORIES),
-        confirmed_eligible=sum(1 for s in scenarios if s.verdict_cap == "confirmed"),
-        potential_only=sum(1 for s in scenarios if s.verdict_cap == "potential"),
-        dropped_total=len(dropped),
         bound_to_api=sum(
             1 for s in scenarios if s.api_binding and s.api_binding.binding_status == "bound"
         ),

@@ -448,8 +448,6 @@ def test_family_readiness_has_one_row_for_multiple_field_scopes(source_complete:
         {
             "resource_id": "order",
             "action": "read",
-            "mapping_ready": True,
-            "definitive_ready": False,
             "reasons": expected_reasons,
         }
     ]
