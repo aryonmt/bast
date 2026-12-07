@@ -20,6 +20,8 @@ _MAX_SUMMARY_FIELDS = 6
 _PEER_SAMPLE_COUNT = 2
 _MAX_PARENT_PROBES_PER_SUB_OP = 3
 _MAX_NESTED_PROBES = 24
+_MAX_FK_PROBES = 20
+_NON_RECORD_ID_KEYS = frozenset({"national_id", "tax_id", "ssn_id", "citizen_id"})
 _LIST_WRAPPER_KEYS = ("items", "data", "results", "records")
 _GENERIC_OWNER_KEYS = (
     "owner",
@@ -52,7 +54,7 @@ def discover_world_state(
         user for rm in system_map.role_mappings for user in rm.account_usernames
     )
     records: list[DiscoveredRecord] = []
-    seen_keys: set[tuple[str, str]] = set()
+    seen_keys: set[tuple[str, str, str]] = set()
     errors: list[str] = []
     probed = 0
 
@@ -82,6 +84,13 @@ def discover_world_state(
             )
 
     probed += _discover_nested_records(
+        catalog=catalog,
+        http_client=http_client,
+        sessions=sessions,
+        known_users=known_users,
+        state=(records, seen_keys, errors),
+    )
+    probed += _discover_referenced_records(
         catalog=catalog,
         http_client=http_client,
         sessions=sessions,
@@ -143,14 +152,14 @@ def _collect_records(
     payload: object,
     known_users: frozenset[str],
     out: list[DiscoveredRecord],
-    seen: set[tuple[str, str]],
+    seen: set[tuple[str, str, str]],
 ) -> None:
     items = _extract_items(payload)[:_MAX_RECORDS_PER_ENDPOINT]
     for item in items:
         rec_id = _extract_id(item)
         if not rec_id:
             continue
-        key = (op.operation_id, rec_id)
+        key = (op.operation_id, rec_id, account)
         if key in seen:
             continue
         seen.add(key)
@@ -168,10 +177,13 @@ def _collect_records(
 
 
 def _extract_owner(item: dict[str, Any], known_users: frozenset[str]) -> str | None:
+    explicit = _first_scalar(item, _GENERIC_OWNER_KEYS)
+    if explicit:
+        return explicit
     for value in item.values():
         if isinstance(value, str) and value in known_users:
             return value
-    return _first_scalar(item, _GENERIC_OWNER_KEYS)
+    return None
 
 
 def _extract_items(payload: object) -> list[dict[str, Any]]:
@@ -182,6 +194,8 @@ def _extract_items(payload: object) -> list[dict[str, Any]]:
             value = payload.get(key)
             if isinstance(value, list):
                 return [item for item in value if isinstance(item, dict)]
+        if _extract_id(payload) is not None:
+            return [payload]
     return []
 
 
@@ -190,7 +204,12 @@ def _extract_id(item: dict[str, Any]) -> str | None:
     if isinstance(raw, (str, int)) and not isinstance(raw, bool):
         return str(raw)
     for key, value in item.items():
-        if key.endswith("_id") and isinstance(value, (str, int)) and not isinstance(value, bool):
+        if (
+            key.endswith("_id")
+            and key.lower() not in _NON_RECORD_ID_KEYS
+            and isinstance(value, (str, int))
+            and not isinstance(value, bool)
+        ):
             return str(value)
     return None
 
@@ -255,15 +274,20 @@ def _discover_nested_records(
     http_client: TargetHttpClient,
     sessions: SessionManager,
     known_users: frozenset[str],
-    state: tuple[list[DiscoveredRecord], set[tuple[str, str]], list[str]],
+    state: tuple[list[DiscoveredRecord], set[tuple[str, str, str]], list[str]],
 ) -> int:
     records, seen, errors = state
     probed = 0
     parent_snapshot = list(records)
+    probed_nested: set[tuple[str, str]] = set()
     for op, param in _nested_get_operations(catalog):
         for parent in _parent_records_for(op.path, param, parent_snapshot):
             if probed >= _MAX_NESTED_PROBES:
                 return probed
+            nested_key = (op.operation_id, parent.record_id)
+            if nested_key in probed_nested:
+                continue
+            probed_nested.add(nested_key)
             resolved_path = op.path.replace(f"{{{param}}}", parent.record_id)
             token = sessions.token_for(parent.account) if parent.account else None
             resp = http_client.send(
@@ -282,6 +306,79 @@ def _discover_nested_records(
             _collect_records(
                 op,
                 account=parent.account,
+                payload=resp.json_data,
+                known_users=known_users,
+                out=records,
+                seen=seen,
+            )
+    return probed
+
+
+def _detail_get_operations(catalog: ApiCatalog) -> list[tuple[ApiOperation, str]]:
+    found: list[tuple[ApiOperation, str]] = []
+    for op in catalog.operations:
+        if op.method != "GET" or _is_skipped_path(op.path):
+            continue
+        params = _PATH_PARAM_RE.findall(op.path)
+        if len(params) == 1 and op.path.rstrip("/").endswith(f"{{{params[0]}}}"):
+            found.append((op, params[0]))
+    return found
+
+
+def _referenced_fk_values(
+    records: list[DiscoveredRecord], param: str, existing_ids: set[str]
+) -> list[tuple[str, str]]:
+    param_low = param.lower()
+    seen_pairs: set[str] = set()
+    found: list[tuple[str, str]] = []
+    for rec in records:
+        for key, val in rec.summary_fields.items():
+            if key.lower() != param_low or not isinstance(val, (str, int)) or isinstance(val, bool):
+                continue
+            rid = str(val)
+            if not rid or rid in existing_ids or rid in seen_pairs:
+                continue
+            seen_pairs.add(rid)
+            found.append((rid, rec.account))
+    return found
+
+
+def _discover_referenced_records(
+    *,
+    catalog: ApiCatalog,
+    http_client: TargetHttpClient,
+    sessions: SessionManager,
+    known_users: frozenset[str],
+    state: tuple[list[DiscoveredRecord], set[tuple[str, str, str]], list[str]],
+) -> int:
+    """Probe single-item GET endpoints for foreign-key IDs referenced by discovered children."""
+    records, seen, errors = state
+    probed = 0
+    snapshot = list(records)
+    for op, param in _detail_get_operations(catalog):
+        seg = _parent_segment(op.path, param)
+        existing_ids = {r.record_id for r in records if seg and seg in r.path.lower()}
+        for rid, acct in _referenced_fk_values(snapshot, param, existing_ids):
+            if probed >= _MAX_FK_PROBES:
+                return probed
+            resolved = op.path.replace(f"{{{param}}}", rid)
+            token = sessions.token_for(acct) if acct else None
+            resp = http_client.send(
+                TargetHttpRequest(method="GET", path=resolved, bearer_token=token)
+            )
+            probed += 1
+            if resp.blocked_reason:
+                errors.append(f"{resolved}:{resp.blocked_reason}")
+                break
+            if (
+                resp.error
+                or resp.status is None
+                or not (_HTTP_OK_MIN <= resp.status <= _HTTP_OK_MAX)
+            ):
+                continue
+            _collect_records(
+                op,
+                account=acct,
                 payload=resp.json_data,
                 known_users=known_users,
                 out=records,

@@ -173,7 +173,7 @@ def _field_matches_name(name: str, field: BusinessField) -> bool:
 def _grant_projection(
     policy: PolicyClaim | None,
     sources: Mapping[str, tuple[str, str]],
-    fields: Mapping[str, BusinessField],
+    fields: Mapping[str, BusinessField] | None,
     claim_text: str = "",
 ) -> tuple[PolicyClaim | None, str | None]:
     if policy is None:
@@ -203,7 +203,7 @@ def _grant_projection(
     if policy.effect == "deny":
         return _check_deny(policy, texts)
     if policy.effect in {"allow", "allow_only"}:
-        return _check_grant(policy, texts, fields, claim_text)
+        return _check_grant(policy, texts, fields or {}, claim_text)
     return policy, None
 
 
@@ -260,12 +260,14 @@ def _public_listing_deny(policy: PolicyClaim, texts: Sequence[str]) -> PolicyCla
     )
 
 
-def _has_unverified_fields(policy: PolicyClaim, fields: Mapping[str, BusinessField]) -> bool:
+def _has_unverified_fields(policy: PolicyClaim, fields: Mapping[str, BusinessField] | None) -> bool:
+    if fields is None:
+        return False
     fields_in_scope = (
         (*policy.field_ids, policy.scope.field_id) if policy.scope.field_id else policy.field_ids
     )
     if not fields:
-        return bool(policy.field_ids)
+        return bool(fields_in_scope)
     return any(
         field_id not in fields or fields[field_id].entity_ref != policy.scope.resource_id
         for field_id in fields_in_scope
@@ -441,10 +443,9 @@ def compile_policy(
     sources = {
         block.id: (block.text, f"sha256:{sha256_hex(block.text)}") for block in source_blocks
     }
-    fields = field_inventory or {}
     for claim in sorted(snapshot.claims, key=lambda item: item.claim_id):
         disposition: Literal["compiled", "not_applicable", "unsupported", "unresolved"]
-        policy, risk = _grant_projection(claim.policy, sources, fields, claim.text)
+        policy, risk = _grant_projection(claim.policy, sources, field_inventory, claim.text)
         scope = _canonical_scope(claim, policy)
         if _can_compile(claim) and policy is not None and risk is None and scope is not None:
             policy = policy.model_copy(update={"scope": scope})

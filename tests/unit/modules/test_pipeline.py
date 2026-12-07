@@ -5,7 +5,7 @@ from unittest.mock import patch
 
 import pytest
 
-from src.adapters.markdown.parser import MarkdownDocumentParser
+from src.adapters.markdown.s1_parser import MarkdownDocumentParser
 from src.domain.request import DocumentInput, RunRequest
 from src.domain.run import RunState, StageOutcome, StageResult
 from src.kernel.errors import (
@@ -16,7 +16,7 @@ from src.kernel.errors import (
 from src.kernel.trace_events import EventName
 from src.modules.default_stages import build_default_stages
 from src.modules.doc_analysis.analysis_package import load_package
-from src.modules.doc_analysis.s01_ingest import IngestLimits
+from src.modules.doc_analysis.s1_ingest import IngestLimits
 from src.modules.pipeline import PipelineRunner, RunnerDeps
 from src.modules.registry import STAGE_NAMES
 from src.modules.stage import StageContext
@@ -61,6 +61,7 @@ def test_successful_run_writes_its_files_and_one_event_per_stage(
     assert status.stage_outcomes["s04_semantic_judge"] is StageOutcome.OK
     assert status.stage_outcomes["s05_matrix"] is StageOutcome.OK
     assert all(status.stage_outcomes[n] is StageOutcome.SKIPPED for n in PENDING_STAGES)
+    assert status.stage == "s10_report"
     package = load_package(StageContext(run_id=RUN_ID, store=store))
     assert package.manifest.complete is False
     written = {name for (run, name) in store.files if run == RUN_ID}
@@ -71,6 +72,7 @@ def test_successful_run_writes_its_files_and_one_event_per_stage(
         "blocks.json",
         "model.raw.json",
         "llm_progress.json",
+        "activity_log.json",
         "model.json",
         "model_report.md",
         "structural_model.json",
@@ -108,18 +110,15 @@ def test_skipped_stages_say_why_they_were_not_run(make_runner, sink, run_request
     assert str(skipped[0].data["reason"])
 
 
-def test_pipeline_can_run_a_selected_group_without_repeating_other_stages(
+def test_pipeline_can_run_through_selected_stage_and_reports_its_name(
     make_runner, sink, run_request
 ):
-    status = make_runner().run(
-        run_request, run_id=RUN_ID, only_stages=frozenset({"s01_ingest", "s02_extract"})
-    )
-    assert status.stage_outcomes["s01_ingest"] is StageOutcome.OK
-    assert status.stage_outcomes["s02_extract"] is StageOutcome.OK
-    assert status.stage_outcomes["s03_structural_check"] is StageOutcome.SKIPPED
+    status = make_runner().run(run_request, run_id=RUN_ID, only_stages=frozenset(STAGE_NAMES[:7]))
+    assert all(status.stage_outcomes[name] is StageOutcome.OK for name in STAGE_NAMES[:7])
+    assert all(status.stage_outcomes[name] is StageOutcome.SKIPPED for name in STAGE_NAMES[7:])
+    assert status.stage == "s07_objectives"
     assert [event.stage for event in sink.events if event.event is EventName.STAGE_STARTED] == [
-        "s01_ingest",
-        "s02_extract",
+        *STAGE_NAMES[:7],
     ]
 
 
@@ -235,6 +234,7 @@ def test_run_stage_executes_only_the_specified_stage_and_skips_others(
     assert status.stage_outcomes["s02_extract"] is StageOutcome.SKIPPED
     assert status.stage_outcomes["s03_structural_check"] is StageOutcome.SKIPPED
     assert all(status.stage_outcomes[n] is StageOutcome.SKIPPED for n in PENDING_STAGES)
+    assert status.stage == "s01_ingest"
 
     # Only s01 artifacts should exist
     written = {name for (run, name) in store.files if run == RUN_ID}

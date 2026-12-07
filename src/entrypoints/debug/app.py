@@ -1,16 +1,18 @@
-"""Debug console: a local web view of run folders, plus a single-stage runner.
+"""Debug console: a local web view of run folders, plus a cumulative stage runner.
 
 Routes: ``GET /`` (the page), ``GET /api/runs`` (run folders and their state),
 ``GET /api/runs/{run_id}/timeline`` (files, stages and trace of one run) and
-``POST /api/runs`` with ``{"stage": "<name>", "target_id": "<id>"}`` which runs one stage in a
-new run folder (or the whole pipeline when ``stage`` is ``all``). Existing run folders are never
-written. One run may be active at a time. Bind the console to localhost only.
+``POST /api/runs`` with ``{"stage": "<name>", "target_id": "<id>"}`` which runs the pipeline
+through the named stage in a new run folder (or the whole pipeline when ``stage`` is ``all``).
+Existing run folders are never written. One run may be active at a time. Bind the console to
+localhost only.
 """
 
 import atexit
 import json
 import secrets
 from collections.abc import Awaitable, Callable, Mapping, Sequence
+from functools import partial
 from pathlib import Path
 from typing import Any
 
@@ -88,16 +90,19 @@ def create_debug_app(  # noqa: PLR0913 - keyword-only options of one console
         An ASGI application.
     """
     recover_interrupted_runs(runs_root)
-    starter = _RunStarter(runs_root, runner_factory or _default_runner_factory)
+    default_factory = partial(_default_runner_factory, runs_root=runs_root)
+    starter = _RunStarter(runs_root, runner_factory or default_factory)
     console_token = token or secrets.token_urlsafe(CONSOLE_TOKEN_BYTES)
     env_map: Mapping[str, str] = environment_snapshot() if env is None else env
     system_controller = target_systems or TargetSystemManager(env_map)
     stop_all: Callable[[], None] | None = getattr(system_controller, "stop_all", None)
     if stop_all is not None:
         atexit.register(stop_all)
+    reset_hook: Callable[[str], None] | None = getattr(system_controller, "reset_if_running", None)
     planner = TargetPlanner(
         allowlist=parse_allowlist(target_allowlist),
         build=target_inputs_factory(probe_factory, env_map),
+        reset_target=reset_hook,
     )
 
     async def app(scope: Scope, receive: Receive, send: Send) -> None:
@@ -250,6 +255,7 @@ async def _timeline(send: Send, runs_root: Path, run_id: str) -> None:
         "run_events": [_event(e) for e in timeline.run_events],
         "warnings": timeline.warnings,
         "llm_calls": timeline.llm_calls,
+        "activity": timeline.activity,
     }
     await respond(send, 200, "application/json", body)
 

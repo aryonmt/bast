@@ -225,6 +225,7 @@
     align-items: center;
     justify-content: center;
     gap: 6px;
+    white-space: nowrap;
     transition: background 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
   }
 
@@ -476,10 +477,7 @@
     color: var(--text-secondary);
   }
 
-  .field select,
-  .field input[type="text"],
-  .field input[type="url"],
-  .field textarea {
+  .field select {
     width: 100%;
     font-family: inherit;
     font-size: 13.5px;
@@ -491,32 +489,14 @@
     transition: border-color 0.15s ease, box-shadow 0.15s ease;
   }
 
-  .field select:focus,
-  .field input:focus,
-  .field textarea:focus {
+  .field select:focus {
     outline: none;
     border-color: var(--accent);
     box-shadow: 0 0 0 3px var(--accent-soft);
   }
 
-  .field textarea {
-    min-height: 112px;
-    resize: vertical;
-    font-family: var(--font-mono);
-    font-size: 13px;
-    line-height: 1.55;
-    direction: auto;
-  }
-
-  .field textarea::placeholder {
-    font-family: var(--font-sans);
-  }
-
-  .ltr-input {
-    direction: ltr;
-    text-align: left;
-    font-family: var(--font-mono);
-    font-size: 12.5px;
+  .field select:disabled {
+    opacity: 0.6;
   }
 
   details.collapsible {
@@ -565,7 +545,7 @@
 
   .target-system-list {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
     gap: 8px;
   }
 
@@ -578,6 +558,11 @@
     border: 1px solid var(--border);
     border-radius: var(--radius-md);
     background: var(--surface-subtle);
+  }
+
+  .target-system > div:first-child {
+    min-width: 0;
+    flex: 1;
   }
 
   .target-system-name { font-weight: 700; }
@@ -649,43 +634,43 @@
     white-space: nowrap;
   }
 
-  .badge-ok, .state-COMPLETED, .outcome-ok, .llm-ok {
+  .state-COMPLETED, .outcome-ok, .llm-ok {
     color: var(--ok-fg);
     background: var(--ok-bg);
     border-color: var(--ok-border);
   }
 
-  .badge-skipped, .outcome-skipped {
+  .outcome-skipped {
     color: var(--skip-fg);
     background: var(--skip-bg);
     border-color: var(--skip-border);
   }
 
-  .badge-error, .state-ERROR, .state-ABORTED, .outcome-error, .outcome-failed, .llm-invalid {
+  .state-ERROR, .state-ABORTED, .outcome-error, .outcome-failed, .llm-invalid {
     color: var(--err-fg);
     background: var(--err-bg);
     border-color: var(--err-border);
   }
 
-  .badge-running, .state-RUNNING, .outcome-running, .llm-running {
+  .state-RUNNING, .outcome-running, .llm-running {
     color: var(--run-fg);
     background: var(--run-bg);
     border-color: var(--run-border);
   }
 
-  .badge-queued, .state-QUEUED {
+  .state-QUEUED {
     color: var(--queue-fg);
     background: var(--queue-bg);
     border-color: var(--queue-border);
   }
 
-  .badge-cancelled, .state-CANCELLED, .llm-unavailable {
+  .state-CANCELLED, .llm-unavailable {
     color: var(--warn-fg);
     background: var(--warn-bg);
     border-color: var(--warn-border);
   }
 
-  .badge-none, .outcome-none {
+  .outcome-none {
     color: var(--none-fg);
     background: var(--none-bg);
     border-color: var(--none-border);
@@ -744,10 +729,6 @@
     gap: 16px;
   }
 
-  #detail[hidden] {
-    display: none;
-  }
-
   .detail-header {
     display: flex;
     align-items: center;
@@ -783,7 +764,7 @@
   /* 10-Stage Horizontal Progress Map */
   .progress-map {
     display: grid;
-    grid-template-columns: repeat(10, minmax(0, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(92px, 1fr));
     gap: 6px;
   }
 
@@ -793,9 +774,10 @@
     display: flex;
     flex-direction: column;
     align-items: center;
-    justify-content: center;
-    gap: 3px;
-    padding: 8px 4px;
+    justify-content: flex-start;
+    gap: 4px;
+    min-height: 66px;
+    padding: 8px 6px;
     border-radius: var(--radius-sm);
     border: 1px solid var(--none-border);
     background: var(--none-bg);
@@ -817,12 +799,14 @@
   }
 
   .progress-step .step-short {
-    font-size: 10.5px;
-    line-height: 1.25;
+    font-size: 11px;
+    line-height: 1.35;
     max-width: 100%;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
     overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    overflow-wrap: anywhere;
   }
 
   .progress-step.step-ok {
@@ -868,10 +852,6 @@
     color: var(--warn-fg);
   }
 
-  .warnings-card[hidden] {
-    display: none;
-  }
-
   .warnings-card h3 {
     margin: 0 0 8px;
     font-size: 14px;
@@ -890,18 +870,28 @@
   }
 
   /* Live LLM calls section */
-  #llmCallsCard[hidden] {
-    display: none;
-  }
-
   .llm-error-cell {
+    min-width: 200px;
     font-family: var(--font-mono);
     font-size: 11.5px;
     color: var(--err-fg);
     direction: ltr;
     text-align: left;
-    word-break: break-word;
-    max-width: 420px;
+    overflow-wrap: anywhere;
+  }
+
+  .table-empty {
+    text-align: center;
+    color: var(--text-muted);
+  }
+
+  .card-actions {
+    display: flex;
+    gap: 6px;
+  }
+
+  .card-body {
+    padding: 12px;
   }
 
   /* Stage cards */
@@ -1024,10 +1014,6 @@
     gap: 12px;
   }
 
-  .stage-body[hidden] {
-    display: none;
-  }
-
   .sub-heading {
     font-size: 12px;
     font-weight: 700;
@@ -1070,6 +1056,12 @@
   .file-chip-muted {
     color: var(--text-secondary);
     cursor: default;
+  }
+
+  .file-chip-size {
+    font-family: var(--font-sans);
+    direction: rtl;
+    opacity: 0.75;
   }
 
   /* Event rows */
@@ -1210,16 +1202,17 @@
     font-size: 12px;
     direction: ltr;
     unicode-bidi: isolate;
-    white-space: nowrap;
+    overflow-wrap: anywhere;
+  }
+
+  .stage-name-cell {
+    min-width: 150px;
   }
 
   /* Responsive */
   @media (max-width: 960px) {
     .target-fields {
       grid-template-columns: 1fr;
-    }
-    .progress-map {
-      grid-template-columns: repeat(5, minmax(0, 1fr));
     }
   }
 
@@ -1254,9 +1247,6 @@
     .brand-sub {
       display: none;
     }
-    .progress-map {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
     .stage-toggle {
       padding: 10px;
     }
@@ -1271,6 +1261,112 @@
       justify-content: space-between;
     }
   }
+
+    /* Live Stage Activity Log (Steps 1-10) */
+    .activity-controls {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .activity-filter {
+      font: inherit;
+      font-size: 0.82rem;
+      padding: 4px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border, #d4d8e1);
+      background: var(--surface, #fff);
+      color: var(--text, #1f2937);
+    }
+    .activity-autoscroll {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 0.8rem;
+      color: var(--muted, #64748b);
+      cursor: pointer;
+      user-select: none;
+    }
+    .activity-log-list {
+      max-height: 360px;
+      overflow-y: auto;
+      border: 1px solid var(--border, #e2e8f0);
+      border-radius: 10px;
+      background: var(--surface-subtle, #0f172a08);
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .activity-row {
+      display: grid;
+      grid-template-columns: auto auto auto 1fr;
+      align-items: start;
+      gap: 8px;
+      padding: 7px 10px;
+      border-radius: 8px;
+      background: var(--surface, #fff);
+      border: 1px solid var(--border, #e2e8f0);
+      border-right: 4px solid #94a3b8;
+      font-size: 0.86rem;
+      line-height: 1.5;
+    }
+    .activity-row.level-running { border-right-color: #2563eb; background: #eff6ff55; }
+    .activity-row.level-done { border-right-color: #16a34a; background: #f0fdf455; }
+    .activity-row.level-info { border-right-color: #0891b2; }
+    .activity-row.level-warn { border-right-color: #d97706; background: #fffbeb77; }
+    .activity-row.level-error { border-right-color: #dc2626; background: #fef2f277; }
+    .activity-ts {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.76rem;
+      color: var(--muted, #64748b);
+      direction: ltr;
+      white-space: nowrap;
+      padding-top: 2px;
+    }
+    .activity-stage {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.74rem;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: #e2e8f0;
+      color: #0f172a;
+      direction: ltr;
+      white-space: nowrap;
+    }
+    .activity-badge {
+      font-size: 0.73rem;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .activity-badge.level-running { background: #dbeafe; color: #1d4ed8; }
+    .activity-badge.level-done { background: #dcfce7; color: #15803d; }
+    .activity-badge.level-info { background: #e0f2fe; color: #0369a1; }
+    .activity-badge.level-warn { background: #fef3c7; color: #b45309; }
+    .activity-badge.level-error { background: #fee2e2; color: #b91c1c; }
+    .activity-body { min-width: 0; }
+    .activity-msg { color: var(--text, #0f172a); word-break: break-word; }
+    .activity-details {
+      margin-top: 4px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      direction: ltr;
+      justify-content: flex-end;
+    }
+    .activity-detail-chip {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.72rem;
+      padding: 1px 6px;
+      border-radius: 5px;
+      background: #f1f5f9;
+      color: #334155;
+      border: 1px solid #cbd5e1;
+    }
+
 </style>
 </head>
 <body>
@@ -1313,6 +1409,7 @@
           <div class="field">
             <label for="stage">مرحله‌ی اجرا</label>
             <select id="stage"></select>
+            <span class="hint-text">همه‌ی مراحل تا این مرحله اجرا می‌شوند تا ورودی‌های لازم همان‌جا ساخته شوند؛ پیش‌فرض استیج ۷ است.</span>
           </div>
 
           <details id="targetSection" class="collapsible">
@@ -1372,6 +1469,35 @@
           <div id="warnings"></div>
         </section>
 
+        <section id="activityLogCard" class="card" hidden aria-label="لاگ زنده مراحل">
+          <div class="card-header">
+            <h3 class="card-title">
+              <span>لاگ زنده اجرا (استیج ۱ تا ۱۰)</span>
+              <span id="activityLogCount" class="count-chip">۰</span>
+            </h3>
+            <div class="activity-controls">
+              <select id="activityStageFilter" class="activity-filter" aria-label="فیلتر مرحله">
+                <option value="all">همه مراحل</option>
+                <option value="s01_ingest">S01 - دریافت سند</option>
+                <option value="s02_extract">S02 - استخراج</option>
+                <option value="s03_structural_check">S03 - ساختاری</option>
+                <option value="s04_semantic_judge">S04 - معنایی</option>
+                <option value="s05_matrix">S05 - ماتریس</option>
+                <option value="s06_system_map">S06 - نقشه API</option>
+                <option value="s07_objectives">S07 - سناریوها</option>
+                <option value="s08_agent_loop">S08 - اجرای زنده</option>
+                <option value="s09_adjudicator">S09 - داوری</option>
+                <option value="s10_report">S10 - گزارش نهایی</option>
+              </select>
+              <label class="activity-autoscroll">
+                <input type="checkbox" id="activityAutoScroll" checked />
+                <span>اسکرول خودکار</span>
+              </label>
+            </div>
+          </div>
+          <div id="activityLogList" class="activity-log-list"></div>
+        </section>
+
         <section id="llmCallsCard" class="card" hidden aria-label="تلاش‌های مدل زبانی">
           <div class="card-header">
             <h3 class="card-title">
@@ -1401,7 +1527,7 @@
         <section class="card">
           <div class="card-header">
             <h3 class="card-title">مراحل خط لوله (۱ تا ۱۰)</h3>
-            <div style="display:flex;gap:6px;">
+            <div class="card-actions">
               <button type="button" id="expandAllStagesBtn" class="btn btn-sm">باز کردن همه</button>
               <button type="button" id="collapseAllStagesBtn" class="btn btn-sm">بستن همه</button>
             </div>
@@ -1435,7 +1561,7 @@
             <summary>
               <span>رویدادهای کلی اجرا (<span id="runEventsCount">۰</span>)</span>
             </summary>
-            <div style="padding:12px;">
+            <div class="card-body">
               <div id="runEvents"></div>
             </div>
           </details>
@@ -1453,13 +1579,26 @@ const STAGE_TITLES = {
   s04_semantic_judge: "داوری معنایی",
   s05_matrix: "ماتریس مجوز",
   s06_system_map: "نقشه‌ی سامانه",
-  s07_objectives: "هدف‌های تست",
-  s08_agent_loop: "عامل تست‌کننده (GET-only)",
+  s07_objectives: "تولید سناریوهای آزمون",
+  s08_agent_loop: "اجرای سناریوها و کشف وضعیت سامانه",
   s09_adjudicator: "داوری با شواهد",
   s10_report: "گزارش و وضعیت",
 };
 
 const STAGE_ORDER = Object.keys(STAGE_TITLES);
+
+const STAGE_SHORT_TITLES = {
+  s01_ingest: "خواندن سند",
+  s02_extract: "استخراج مدل",
+  s03_structural_check: "چک ساختاری",
+  s04_semantic_judge: "داوری معنایی",
+  s05_matrix: "ماتریس مجوز",
+  s06_system_map: "نقشه‌ی سامانه",
+  s07_objectives: "سناریوها",
+  s08_agent_loop: "اجرای سناریو",
+  s09_adjudicator: "داوری شواهد",
+  s10_report: "گزارش",
+};
 
 const STATE_LABELS = {
   QUEUED: "در صف",
@@ -1537,6 +1676,7 @@ function buildRunBody(stage) {
 }
 
 let targetSystemsCache = [];
+let lastTargetsSig = "";
 let targetFastPollTimer = null;
 
 function scheduleFastTargetPoll(systems) {
@@ -1597,7 +1737,12 @@ async function loadTargetSystems() {
     const systems = await res.json();
     targetSystemsCache = Array.isArray(systems) ? systems : [];
     errorBox.hidden = true;
-    renderTargetSystems(targetSystemsCache);
+    // Re-render only on change: the 5 s poll would otherwise rebuild the buttons under the user.
+    const sig = JSON.stringify(targetSystemsCache);
+    if (sig !== lastTargetsSig) {
+      lastTargetsSig = sig;
+      renderTargetSystems(targetSystemsCache);
+    }
     scheduleFastTargetPoll(targetSystemsCache);
   } catch (_) {
     errorBox.textContent = "وضعیت سامانه‌های آزمایشی دریافت نشد.";
@@ -1639,7 +1784,8 @@ function fileChipLink(path, name, sizeBytes) {
   const normalized = String(path ?? "").replace(/\\/g, "/");
   const href = "vscode://file/" + encodeURI(normalized);
   const sizePart = Number.isFinite(Number(sizeBytes)) ? ` (${formatBytes(sizeBytes)})` : "";
-  return `<a class="file-chip" href="${href}" title="باز کردن در VS Code">${esc(name)}${sizePart ? `<span style="opacity:0.75;font-family:var(--font-sans);direction:rtl;">${esc(sizePart)}</span>` : ""}</a>`;
+  const sizeHtml = sizePart ? `<span class="file-chip-size">${esc(sizePart)}</span>` : "";
+  return `<a class="file-chip" href="${href}" title="باز کردن در VS Code">${esc(name)}${sizeHtml}</a>`;
 }
 
 function httpErrorMessage(status, errorCode) {
@@ -1777,8 +1923,9 @@ function fillStageSelect() {
   const sel = document.getElementById("stage");
   sel.innerHTML = `<option value="all">همه‌ی مراحل (۱ تا ۱۰)</option>` +
     STAGE_ORDER.map((k, idx) =>
-      `<option value="${esc(k)}">${toFa(idx + 1)}. ${esc(STAGE_TITLES[k])} (${esc(k)})</option>`
+      `<option value="${esc(k)}">اجرا تا ${toFa(idx + 1)}. ${esc(STAGE_TITLES[k])} (${esc(k)})</option>`
     ).join("");
+  sel.value = "s07_objectives";
 }
 
 function normalizeStages(rawStages, activeStage) {
@@ -2003,6 +2150,7 @@ function renderProgressMap(stages) {
 
   mapEl.innerHTML = stages.map((s, idx) => {
     const title = STAGE_TITLES[s.name] || s.name;
+    const shortTitle = STAGE_SHORT_TITLES[s.name] || title;
     const statusLabel = OUTCOME_LABELS[s.displayOutcome] || "";
     return `
       <button type="button"
@@ -2010,7 +2158,7 @@ function renderProgressMap(stages) {
         data-jump-stage="${esc(s.name)}"
         title="${esc(`${toFa(idx + 1)}. ${title} — ${statusLabel}`)}">
         <span class="step-num">${toFa(idx + 1)}</span>
-        <span class="step-short">${esc(title)}</span>
+        <span class="step-short">${esc(shortTitle)}</span>
       </button>`;
   }).join("");
 }
@@ -2040,6 +2188,117 @@ const REVIEW_CALL_LABELS = {
   propose_semantic_repair: "پیشنهاد اصلاح قواعد",
   review_semantic_repair: "بازبینی اصلاح پیشنهادی",
 };
+
+const ACTIVITY_LEVEL_META = {
+  running: { label: "در حال انجام", cls: "level-running" },
+  done: { label: "انجام شد", cls: "level-done" },
+  info: { label: "گزارش", cls: "level-info" },
+  warn: { label: "هشدار", cls: "level-warn" },
+  error: { label: "خطا", cls: "level-error" },
+};
+let lastActivityEntries = [];
+let lastActivityCount = 0;
+
+function shortStageCode(stage) {
+  if (!stage) return "SYS";
+  const m = String(stage).match(/^s(\d{2})_/i);
+  return m ? `S${m[1]}` : String(stage).slice(0, 6).toUpperCase();
+}
+
+function formatActivityTime(ts) {
+  if (!ts) return "--:--:--";
+  const d = new Date(ts);
+  if (Number.isNaN(d.getTime())) return String(ts).slice(11, 19);
+  return d.toLocaleTimeString("en-GB", { hour12: false });
+}
+
+function renderActivityLog(entries) {
+  lastActivityEntries = Array.isArray(entries) ? entries : [];
+  const card = document.getElementById("activityLogCard");
+  const list = document.getElementById("activityLogList");
+  const countEl = document.getElementById("activityLogCount");
+  const filterEl = document.getElementById("activityStageFilter");
+  const autoScrollEl = document.getElementById("activityAutoScroll");
+  if (!card || !list) return;
+
+  if (!lastActivityEntries.length) {
+    card.hidden = true;
+    list.replaceChildren();
+    lastActivityCount = 0;
+    return;
+  }
+
+  const selectedStage = filterEl ? filterEl.value : "all";
+  const filtered = selectedStage === "all"
+    ? lastActivityEntries
+    : lastActivityEntries.filter((e) => e && e.stage === selectedStage);
+
+  card.hidden = false;
+  if (countEl) countEl.textContent = toFa(filtered.length);
+
+  const frag = document.createDocumentFragment();
+  for (const item of filtered) {
+    const level = item && item.level ? String(item.level) : "info";
+    const meta = ACTIVITY_LEVEL_META[level] || ACTIVITY_LEVEL_META.info;
+
+    const row = document.createElement("div");
+    row.className = `activity-row ${meta.cls}`;
+
+    const tsEl = document.createElement("span");
+    tsEl.className = "activity-ts";
+    tsEl.textContent = formatActivityTime(item.ts);
+
+    const stageEl = document.createElement("span");
+    stageEl.className = "activity-stage";
+    stageEl.textContent = shortStageCode(item.stage);
+    stageEl.title = String(item.stage || "");
+
+    const badgeEl = document.createElement("span");
+    badgeEl.className = `activity-badge ${meta.cls}`;
+    badgeEl.textContent = meta.label;
+
+    const bodyEl = document.createElement("div");
+    bodyEl.className = "activity-body";
+
+    const msgEl = document.createElement("div");
+    msgEl.className = "activity-msg";
+    msgEl.textContent = String(item.message || "");
+    bodyEl.appendChild(msgEl);
+
+    if (item.details && typeof item.details === "object" && !Array.isArray(item.details)) {
+      const entriesList = Object.entries(item.details).filter(([, v]) => v !== null && v !== undefined && v !== "");
+      if (entriesList.length) {
+        const detWrap = document.createElement("div");
+        detWrap.className = "activity-details";
+        for (const [k, v] of entriesList.slice(0, 8)) {
+          const chip = document.createElement("span");
+          chip.className = "activity-detail-chip";
+          const valStr = typeof v === "object" ? JSON.stringify(v) : String(v);
+          chip.textContent = `${k}=${valStr.slice(0, 48)}`;
+          detWrap.appendChild(chip);
+        }
+        bodyEl.appendChild(detWrap);
+      }
+    }
+
+    row.append(tsEl, stageEl, badgeEl, bodyEl);
+    frag.appendChild(row);
+  }
+  list.replaceChildren(frag);
+
+  if (autoScrollEl && autoScrollEl.checked && filtered.length !== lastActivityCount) {
+    list.scrollTop = list.scrollHeight;
+  }
+  lastActivityCount = filtered.length;
+}
+
+const activityFilterEl = document.getElementById("activityStageFilter");
+if (activityFilterEl) {
+  activityFilterEl.addEventListener("change", () => {
+    lastActivityCount = -1;
+    renderActivityLog(lastActivityEntries);
+  });
+}
 
 function renderLlmCalls(llmCalls) {
   const card = document.getElementById("llmCallsCard");
@@ -2073,7 +2332,7 @@ function renderLlmCalls(llmCalls) {
     const operation = REVIEW_CALL_LABELS[c.pass] || c.pass || "—";
     return `
       <tr>
-        <td>${esc(stage)}</td>
+        <td class="stage-name-cell">${esc(stage)}</td>
         <td class="mono-cell">${esc(c.batch_id || "—")}</td>
         <td title="${esc(c.pass || "")}">${esc(operation)}</td>
         <td class="size-cell">${toFa(c.attempt ?? "—")}</td>
@@ -2091,7 +2350,7 @@ function renderFilesTable(files) {
   count.textContent = toFa(list.length);
 
   if (!list.length) {
-    tbody.innerHTML = `<tr><td colspan="2" style="text-align:center;color:var(--text-muted);">فایلی ثبت نشده است.</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="2" class="table-empty">فایلی ثبت نشده است.</td></tr>`;
     return;
   }
 
@@ -2306,6 +2565,7 @@ async function selectRun(runId, opts = {}) {
 
     renderProgressMap(stages);
     renderWarnings(t.warnings);
+    renderActivityLog(t.activity);
     renderLlmCalls(t.llm_calls);
     renderStages(runId, stages, filesMap);
     renderFilesTable(files);

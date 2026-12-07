@@ -10,7 +10,7 @@ from dataclasses import dataclass
 
 from src.adapters.llm.gemini import GeminiProvider
 from src.adapters.llm.throttled import KeyPool, ThrottledProvider
-from src.adapters.markdown.parser import MarkdownDocumentParser
+from src.adapters.markdown.s1_parser import MarkdownDocumentParser
 from src.adapters.observability.jsonl_sink import JsonlSink
 from src.adapters.storage.fs_run_store import FsRunStore
 from src.adapters.system import SecureIdSource, SystemClock
@@ -19,8 +19,8 @@ from src.entrypoints.settings import Settings
 from src.kernel.errors import PipelineConfigurationError
 from src.kernel.redaction import redact
 from src.modules.default_stages import TargetInputs, build_default_stages
-from src.modules.doc_analysis.extract_limits import ExtractLimits
-from src.modules.doc_analysis.s01_ingest import IngestLimits
+from src.modules.doc_analysis.s1_ingest import IngestLimits
+from src.modules.doc_analysis.s2_extract_limits import ExtractLimits
 from src.modules.pipeline import PipelineRunner, RunnerDeps
 from src.ports.clock import Clock
 from src.ports.id_source import IdSource
@@ -90,11 +90,13 @@ def build_runner(
         """Create the JSONL trace sink for one run folder."""
         return JsonlSink(runtime.store.path_for(run_id, TRACE_ARTIFACT))
 
+    redactor = _redactor(runtime.settings)
     deps = RunnerDeps(
         store=runtime.store,
         clock=runtime.clock,
         ids=runtime.ids,
         sink_factory=sink_for,
+        redactor=redactor,
         config=RunConfig(
             code_version=code_version(),
             settings=runtime.settings.model_dump(
@@ -130,7 +132,7 @@ def build_runner(
             max_document_bytes=runtime.settings.max_document_bytes,
             max_block_bytes=runtime.settings.max_block_bytes,
         ),
-        redact=_redactor(runtime.settings),
+        redact=redactor,
         llm=provider,
         reviewer=review_provider,
         clock=runtime.clock,

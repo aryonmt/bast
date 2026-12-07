@@ -18,7 +18,7 @@ reason), the run ends in ``ERROR`` (or ``CANCELLED`` for ``KeyboardInterrupt``/`
 
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import UTC, datetime
 
 from src.domain.request import RunRequest
 from src.domain.run import (
@@ -34,6 +34,7 @@ from src.kernel.hashing import HASH_PREFIX, sha256_hex
 from src.kernel.ids import RUN_ID_TOKEN_BYTES, generate_run_id, validate_run_id
 from src.kernel.redaction import redact
 from src.kernel.trace_events import EventName
+from src.modules.activity_log import ActivityLog, format_stage_summary, stage_label
 from src.modules.registry import ALL_STAGES, STAGE_NAMES, StageSpec
 from src.modules.stage import RunCancelled, Stage, StageContext
 from src.modules.tracer import Tracer
@@ -145,7 +146,15 @@ class PipelineRunner:
         )
         progress = _Progress(run_id, deps.clock.now())
         tracer.emit(EventName.RUN_STARTED)
-        ctx = StageContext(run_id=run_id, store=deps.store, is_cancelled=is_cancelled)
+        activity = ActivityLog(
+            deps.store, run_id=run_id, now=lambda: datetime.now(UTC), redactor=deps.redactor
+        )
+        ctx = StageContext(
+            run_id=run_id,
+            store=deps.store,
+            is_cancelled=is_cancelled,
+            log_activity=activity.record,
+        )
         try:
             self._write_inputs(request, ctx, progress)
             for spec in ALL_STAGES:
@@ -165,7 +174,11 @@ class PipelineRunner:
         except BaseException as exc:
             self._abort(exc, tracer, progress)
             raise
-        status = self._write_status(progress, RunState.COMPLETED, stage=ALL_STAGES[-1].name)
+        completed_stage = next(
+            (name for name in reversed(STAGE_NAMES) if progress.outcomes[name] is StageOutcome.OK),
+            None,
+        )
+        status = self._write_status(progress, RunState.COMPLETED, stage=completed_stage)
         tracer.emit(EventName.RUN_COMPLETED, data={"state": RunState.COMPLETED.value})
         return status
 
@@ -199,15 +212,29 @@ class PipelineRunner:
             tracer.emit(EventName.STAGE_SKIPPED, stage=spec.name, data={"reason": spec.skip_reason})
             return StageOutcome.SKIPPED
         tracer.emit(EventName.STAGE_STARTED, stage=spec.name)
+        ctx.log(spec.name, f"شروع {stage_label(spec.name)}...", level="running")
         try:
             result = self._stages[spec.name].run(request, ctx)
         except BaseException as exc:
-            tracer.emit(EventName.STAGE_FAILED, stage=spec.name, data=_failure_data(exc))
+            failure = _failure_data(exc)
+            tracer.emit(EventName.STAGE_FAILED, stage=spec.name, data=failure)
+            ctx.log(
+                spec.name,
+                f"خطا در {stage_label(spec.name)}: {failure['error_code']}",
+                level="error",
+                details=failure,
+            )
             raise
         tracer.emit(
             EventName.STAGE_COMPLETED,
             stage=spec.name,
             data={"artifacts": result.artifact_paths(), "summary": result.summary},
+        )
+        ctx.log(
+            spec.name,
+            format_stage_summary(spec.name, result.summary),
+            level="done",
+            details=result.summary,
         )
         return StageOutcome.OK
 

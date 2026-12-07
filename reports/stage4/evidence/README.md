@@ -1,11 +1,20 @@
 # فهرست شواهد مرحله‌ی ۴
 
-گزارش بر پایه‌ی اجرای واحد `20261205T122228Z-d8ffc7` است. artifactهای مراحل ۱ تا ۶ در [پوشه‌ی شواهد مشترک](../../evidence/runs/20261205T122228Z-d8ffc7/) نگهداری می‌شوند.
+مرجع تاریخی اجرای تدارکات `20261207T150906Z-54f1fa` است. پانزده فایل اصلی بدون تغییر نگه داشته شده‌اند؛ [ممیزی](verification.json) مسیر اصلی و هش هر فایل را دارد. این شاهد مربوط به پیش از اصلاح کد است و اجرای تازه هنوز دریافت نشده است.
 
-| مدرک | artifact |
+| گروه | فایل‌ها |
 |---|---|
-| پوشش منبع | [source_review.json](../../evidence/runs/20261205T122228Z-d8ffc7/source_review.json) |
-| ارزیابی و گذرهای معنایی | [reconciliation.json](../../evidence/runs/20261205T122228Z-d8ffc7/reconciliation.json)، [semantic_review.json](../../evidence/runs/20261205T122228Z-d8ffc7/semantic_review.json) |
-| snapshot ادعاها | [semantic_model.json](../../evidence/runs/20261205T122228Z-d8ffc7/semantic_model.json) |
-| خلاصه‌ی اجرا | [semantic_report.md](../../evidence/runs/20261205T122228Z-d8ffc7/semantic_report.md) |
-| trace و وضعیت | [trace.jsonl](../../evidence/runs/20261205T122228Z-d8ffc7/console/trace.jsonl)، [status.json](../../evidence/runs/20261205T122228Z-d8ffc7/console/status.json) |
+| ورودی | فایل‌های [سند](20261207T150906Z-54f1fa/document.md)، [بندها](20261207T150906Z-54f1fa/blocks.json)، [مدل](20261207T150906Z-54f1fa/model.json)، [دفتر](20261207T150906Z-54f1fa/analysis_intake.json) و [درخواست](20261207T150906Z-54f1fa/request.json) |
+| پردازش معنایی | فایل‌های [منبع](20261207T150906Z-54f1fa/source_review.json)، [تطبیق](20261207T150906Z-54f1fa/reconciliation.json)، [مدل معنایی](20261207T150906Z-54f1fa/semantic_model.json)، [ممیزی معنایی](20261207T150906Z-54f1fa/semantic_review.json) و [گزارش](20261207T150906Z-54f1fa/semantic_report.md) |
+| خروجی مرحله‌ی بعد | فایل‌های [ماتریس](20261207T150906Z-54f1fa/matrix.json) و [مانیفست](20261207T150906Z-54f1fa/analysis_manifest.json) |
+| سابقه‌ی اجرا | فایل‌های [وضعیت](20261207T150906Z-54f1fa/console/status.json)، [پیشرفت](20261207T150906Z-54f1fa/console/llm_progress.json) و [ردیابی](20261207T150906Z-54f1fa/console/trace.jsonl) |
+
+در بازسازی قطعی، ادعاها بدون تغییرند؛ وضعیت نامزدها از صفر به ۱۰۹۱ منتظر، موارد بازِ پیش از ترمیم تازه از ۴۱۲ به ۱۵۰۳ و درخواست ترمیم از صفر به هفت می‌رسند. این اعداد خروجی اجرای تازه نیستند. پاسخ‌های لازم برای ترمیم جدید موجود نیستند؛ اجرای کامل مرحله بازپخش نشده است.
+
+برای کنترل بایتی شاهدها، از ریشه‌ی مخزن:
+
+```powershell
+uv run python -c "import hashlib,json,pathlib; p=pathlib.Path('reports/stage4/evidence'); a=json.loads((p/'verification.json').read_bytes()); assert all('sha256:'+hashlib.sha256((p/a['run_id']/n).read_bytes()).hexdigest()==h for n,h in a['evidence_file_sha256'].items())"
+```
+
+روش ثبت اجرای تازه در [بسته‌ی تحویل](../../stages1-4/README.md) آمده است. بیت تاریخی تکمیل معنایی و تکمیل مانیفست هر دو نادرست‌اند؛ اصالت بسته به معنی کامل‌بودن تحلیل نیست.

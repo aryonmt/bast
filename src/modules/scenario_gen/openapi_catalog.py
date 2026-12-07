@@ -230,7 +230,7 @@ def _extract_response_fields(
             continue
         schema = _json_media_schema(resolved.get("content"), root)
         if schema is None:
-            return (), False
+            continue
         return _schema_object_fields(schema, root, frozenset())
     return (), False
 
@@ -250,61 +250,94 @@ def _json_media_schema(content: object, root: Mapping[str, Any]) -> dict[str, An
     return None
 
 
+def _resolve_with_visited(
+    node: object, root: Mapping[str, Any], visited: frozenset[str]
+) -> tuple[dict[str, Any] | None, frozenset[str]]:
+    if not isinstance(node, dict):
+        return None, visited
+    ref = node.get("$ref")
+    if isinstance(ref, str):
+        if ref in visited:
+            return None, visited
+        next_visited = visited | {ref}
+        resolved = _resolve_if_ref(node, root, visited)
+        return (resolved if isinstance(resolved, dict) else None), next_visited
+    return node, visited
+
+
+def _direct_property_fields(
+    schema: dict[str, Any], root: Mapping[str, Any], visited: frozenset[str]
+) -> tuple[ApiField, ...]:
+    props = schema.get("properties")
+    if not isinstance(props, dict) or not props:
+        return ()
+    required_raw = schema.get("required")
+    required = set(required_raw) if isinstance(required_raw, list) else set()
+    return tuple(
+        ApiField(
+            name=str(name),
+            schema_type=_schema_type_name(_resolve_if_ref(prop, root, visited), root),
+            required=name in required,
+        )
+        for name, prop in sorted(props.items())
+    )
+
+
 def _schema_object_fields(
     schema: dict[str, Any], root: Mapping[str, Any], visited: frozenset[str]
 ) -> tuple[tuple[ApiField, ...], bool]:
     if schema.get("type") == "array" and isinstance(schema.get("items"), dict):
-        item_schema = _resolve_if_ref(schema["items"], root, visited)
-        if isinstance(item_schema, dict):
-            return _schema_object_fields(item_schema, root, visited)
+        item_schema, next_visited = _resolve_with_visited(schema["items"], root, visited)
+        if item_schema is not None:
+            return _schema_object_fields(item_schema, root, next_visited)
         return (), False
 
+    direct = _direct_property_fields(schema, root, visited)
     if isinstance(schema.get("allOf"), list):
-        return _merge_all_of(schema["allOf"], root, visited)
+        all_of_fields, all_of_untyped = _merge_all_of(schema["allOf"], root, visited)
+        combined = _combine_fields((*all_of_fields, *direct))
+        return combined, all_of_untyped and not combined
+
+    if direct:
+        return direct, False
 
     props = schema.get("properties")
-    if isinstance(props, dict) and props:
-        required_raw = schema.get("required")
-        required = set(required_raw) if isinstance(required_raw, list) else set()
-        fields = [
-            ApiField(
-                name=str(name),
-                schema_type=_schema_type_name(_resolve_if_ref(prop, root, visited), root),
-                required=name in required,
-            )
-            for name, prop in sorted(props.items())
-        ]
-        return tuple(fields), False
-
     untyped = schema.get("additionalProperties") is True or (
         schema.get("type") == "object" and not props
     )
     return (), untyped
 
 
+def _combine_fields(fields: tuple[ApiField, ...]) -> tuple[ApiField, ...]:
+    merged: dict[str, ApiField] = {}
+    for field in fields:
+        prev = merged.get(field.name)
+        merged[field.name] = (
+            ApiField(
+                name=field.name,
+                schema_type=field.schema_type,
+                required=prev.required or field.required,
+            )
+            if prev
+            else field
+        )
+    return tuple(merged[name] for name in sorted(merged))
+
+
 def _merge_all_of(
     parts: list[Any], root: Mapping[str, Any], visited: frozenset[str]
 ) -> tuple[tuple[ApiField, ...], bool]:
-    merged: dict[str, ApiField] = {}
+    collected: list[ApiField] = []
     any_untyped = False
     for part in parts:
-        resolved = _resolve_if_ref(part, root, visited)
-        if not isinstance(resolved, dict):
+        resolved, next_visited = _resolve_with_visited(part, root, visited)
+        if resolved is None:
             continue
-        fields, untyped = _schema_object_fields(resolved, root, visited)
+        fields, untyped = _schema_object_fields(resolved, root, next_visited)
         any_untyped = any_untyped or untyped
-        for field in fields:
-            prev = merged.get(field.name)
-            merged[field.name] = (
-                ApiField(
-                    name=field.name,
-                    schema_type=field.schema_type,
-                    required=prev.required or field.required,
-                )
-                if prev
-                else field
-            )
-    return tuple(merged[name] for name in sorted(merged)), any_untyped and not merged
+        collected.extend(fields)
+    combined = _combine_fields(tuple(collected))
+    return combined, any_untyped and not combined
 
 
 def _schema_type_name(schema: object, root: Mapping[str, Any]) -> str:

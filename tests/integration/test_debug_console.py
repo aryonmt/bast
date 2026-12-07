@@ -18,6 +18,7 @@ from src.domain.run import RunState, RunStatus
 from src.entrypoints.debug.app import create_debug_app
 from src.entrypoints.debug.runs import _RunStarter
 from src.entrypoints.debug.test_systems import TargetSystemNotFoundError
+from src.modules.registry import STAGE_NAMES
 from src.ports.target_probe import ProbeResponse
 
 pytestmark = pytest.mark.integration
@@ -363,6 +364,8 @@ def test_page_receives_the_console_token_and_no_placeholder(runs_root: Path) -> 
 
     assert b"__CONSOLE_TOKEN__" not in body
     assert f'content="{TEST_TOKEN}"'.encode() in body
+    assert "تا این مرحله".encode() in body
+    assert b'sel.value = "s07_objectives"' in body
 
 
 def test_requests_with_a_foreign_host_are_refused(runs_root: Path) -> None:
@@ -414,10 +417,10 @@ class _NoopRunner:
         request: RunRequest,
         *,
         run_id: str | None = None,
-        only_stage: str | None = None,
+        only_stages: frozenset[str] | None = None,
         is_cancelled: Callable[[], bool] | None = None,
     ) -> RunStatus:
-        del request, is_cancelled, only_stage
+        del request, is_cancelled, only_stages
         return RunStatus(
             run_id=run_id or "noop",
             state=RunState.COMPLETED,
@@ -441,13 +444,13 @@ def test_queued_run_has_a_folder_while_target_setup_is_pending(runs_root: Path) 
             request: RunRequest,
             *,
             run_id: str | None = None,
-            only_stage: str | None = None,
+            only_stages: frozenset[str] | None = None,
             is_cancelled: Callable[[], bool] | None = None,
         ) -> RunStatus:
             result = super().run(
                 request,
                 run_id=run_id,
-                only_stage=only_stage,
+                only_stages=only_stages,
                 is_cancelled=is_cancelled,
             )
             run_finished.set()
@@ -501,9 +504,11 @@ def test_target_setup_failure_replaces_queued_status_with_error(runs_root: Path)
 
 def test_stage_run_with_the_console_token_starts(runs_root: Path) -> None:
     scope_headers = _post_headers()
-    body = b'{"stage": "s01_ingest", "target_id": "bank-loans"}'
+    body = b'{"stage": "s07_objectives", "target_id": "bank-loans"}'
     messages: list[dict[str, Any]] = []
     sent = {"done": False}
+    captured_stages: list[frozenset[str] | None] = []
+    run_finished = threading.Event()
 
     async def receive() -> dict[str, Any]:
         if sent["done"]:
@@ -527,10 +532,35 @@ def test_stage_run_with_the_console_token_starts(runs_root: Path) -> None:
         "server": ("testserver", 80),
         "client": ("testclient", 50000),
     }
-    app = create_debug_app(runs_root, runner_factory=_scripted_runner, token=TEST_TOKEN)
+
+    class _RecordingRunner(_NoopRunner):
+        def run(
+            self,
+            request: RunRequest,
+            *,
+            run_id: str | None = None,
+            only_stages: frozenset[str] | None = None,
+            is_cancelled: Callable[[], bool] | None = None,
+        ) -> RunStatus:
+            captured_stages.append(only_stages)
+            run_finished.set()
+            return super().run(
+                request,
+                run_id=run_id,
+                only_stages=only_stages,
+                is_cancelled=is_cancelled,
+            )
+
+    app = create_debug_app(
+        runs_root,
+        runner_factory=lambda _target: _RecordingRunner(),
+        token=TEST_TOKEN,
+    )
     _drive(app(scope, receive, send))
 
     assert messages[0]["status"] == 202
+    assert run_finished.wait(timeout=2)
+    assert captured_stages == [frozenset(STAGE_NAMES[:7])]
 
 
 def test_read_routes_need_the_console_token(runs_root: Path) -> None:
@@ -602,10 +632,10 @@ class _BlockingRunner:
         request: RunRequest,
         *,
         run_id: str | None = None,
-        only_stage: str | None = None,
+        only_stages: frozenset[str] | None = None,
         is_cancelled: Callable[[], bool] | None = None,
     ) -> RunStatus:
-        del request, only_stage
+        del request, only_stages
         deadline = time.monotonic() + 10
         while (is_cancelled is None or not is_cancelled()) and time.monotonic() < deadline:
             time.sleep(0.01)

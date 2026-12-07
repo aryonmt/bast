@@ -72,12 +72,27 @@ def run_stage8(  # noqa: PLR0913 - explicit stage inputs, all keyword-only
         accounts=accounts,
         secret_lookup=secret_lookup,
     )
+    ctx.log("s08_agent_loop", f"در حال احراز هویت {len(accounts)} حساب کاربری...", level="running")
     session_records = sessions.authenticate_all()
+    auth_ok = sum(1 for s in session_records if s.authenticated)
+    ctx.log(
+        "s08_agent_loop",
+        f"احراز هویت انجام شد: {auth_ok} از {len(session_records)} حساب موفق؛ کشف world_state...",
+        level="info" if auth_ok == len(session_records) else "warn",
+    )
     world_state = discover_world_state(
         http_client=recording_http,
         catalog=catalog,
         system_map=system_map,
         sessions=sessions,
+    )
+    ctx.log(
+        "s08_agent_loop",
+        (
+            f"کشف وضعیت سامانه تمام شد: {world_state.records_total} رکورد "
+            f"در {world_state.endpoints_probed} مسیر."
+        ),
+        level="info",
     )
     objectives = _load_objectives(ctx)
     scenarios = (
@@ -96,6 +111,19 @@ def run_stage8(  # noqa: PLR0913 - explicit stage inputs, all keyword-only
         if objectives is not None
         else []
     )
+    for item in scenarios:
+        first_ex = item.exchanges[0] if item.exchanges else None
+        http_info = (
+            f"{first_ex.method} {first_ex.path} -> HTTP {first_ex.status}"
+            if first_ex is not None
+            else item.status
+        )
+        lvl = "warn" if item.status in {"blocked_by_safety", "setup_failed"} else "info"
+        ctx.log(
+            "s08_agent_loop",
+            f"اجرای {item.scenario_id} ({item.actor_account or '-'}): {http_info}",
+            level=lvl,
+        )
     return ExecutionResults(
         run_id=ctx.run_id,
         document_hash=system_map.document_hash,

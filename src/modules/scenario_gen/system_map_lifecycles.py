@@ -76,6 +76,14 @@ def validate_lifecycles(  # noqa: PLR0913 - keyword-only inputs of one validator
         observer = _check_observer_role(
             raw_observer, valid_observer_roles, f"{resource_id}.observer_role", rejected
         )
+        create_op, read_op, list_ops = _backfill_lifecycle_ops(
+            create_op=create_op,
+            read_op=read_op,
+            list_ops=list_ops,
+            own_ops=own_ops,
+            foreign_ops=foreign_ops,
+            ops_by_id=ops_by_id,
+        )
         result.append(
             EntityLifecycle(
                 resource_id=resource_id,
@@ -169,3 +177,54 @@ def _shares_entity_path(op_id: str, own_ops: set[str], ops_by_id: dict[str, ApiO
         ):
             return True
     return False
+
+
+def _base_collection_path(path: str) -> str:
+    """Return the path prefix up to the first path parameter segment, normalized."""
+    parts = [seg for seg in path.split("/") if seg]
+    prefix: list[str] = []
+    for seg in parts:
+        if seg.startswith("{"):
+            break
+        prefix.append(seg)
+    return "/" + "/".join(prefix) if prefix else ""
+
+
+def _is_detail_get(op: ApiOperation, bases: set[str]) -> bool:
+    norm = op.path.rstrip("/")
+    return (
+        op.method == "GET"
+        and norm.endswith("}")
+        and norm.count("{") == 1
+        and _base_collection_path(norm) in bases
+    )
+
+
+def _backfill_lifecycle_ops(
+    *,
+    create_op: str | None,
+    read_op: str | None,
+    list_ops: list[str],
+    own_ops: set[str],
+    foreign_ops: set[str],
+    ops_by_id: dict[str, ApiOperation],
+) -> tuple[str | None, str | None, list[str]]:
+    """Deterministically backfill missing REST create/read/list ops from the entity's own paths."""
+    if not own_ops or (create_op and read_op and list_ops):
+        return create_op, read_op, list_ops
+    bases = {_base_collection_path(ops_by_id[oid].path) for oid in own_ops if oid in ops_by_id} - {
+        ""
+    }
+    if not bases:
+        return create_op, read_op, list_ops
+    for oid, op in ops_by_id.items():
+        if oid in foreign_ops:
+            continue
+        norm = op.path.rstrip("/")
+        if create_op is None and op.method == "POST" and norm in bases:
+            create_op = oid
+        elif read_op is None and _is_detail_get(op, bases):
+            read_op = oid
+        elif op.method == "GET" and norm in bases and oid not in list_ops:
+            list_ops.append(oid)
+    return create_op, read_op, list_ops

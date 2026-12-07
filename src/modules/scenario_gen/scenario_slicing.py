@@ -27,7 +27,7 @@ MAX_FULL_DOC_BYTES = 200_000
 MAX_RULES_PER_SLICE = 40
 _MAX_UNCOVERED_OPS_PER_SLICE = 10
 _MAX_UNMAPPED_GETS = 35
-_MAX_UNMAPPED_GETS_IN_GAP = 10
+_MAX_UNMAPPED_GETS_IN_GAP = 25
 _MAX_UNCOVERED_OP_SLICES = 4
 _HIGH_RISK_METHODS = frozenset({"POST", "PUT", "PATCH", "DELETE"})
 _HEALTH_PATHS = frozenset({"/health", "/ready", "/metrics", "/openapi.json"})
@@ -242,7 +242,6 @@ def build_uncovered_ops_slices(
     doc_text = full_doc if use_full else _render_blocks(blocks[:80])
     vocabulary = _slice_vocabulary(package.artifacts["model.json"])
     claims_by_res, cands_by_res = _group_rules_by_resource(package.artifacts["matrix.json"])
-
     slices: list[ScenarioSlice] = []
     bounded = uncovered[: _MAX_UNCOVERED_OPS_PER_SLICE * _MAX_UNCOVERED_OP_SLICES]
     for idx in range(0, len(bounded), _MAX_UNCOVERED_OPS_PER_SLICE):
@@ -270,10 +269,11 @@ def build_uncovered_ops_slices(
 
 
 def _catalog_index(api_catalog: Mapping[str, Any]) -> dict[str, dict[str, Any]]:
+    ops = api_catalog.get("operations", ())
     return {
-        str(op["operation_id"]): op
-        for op in api_catalog.get("operations", ())
-        if isinstance(op, dict) and isinstance(op.get("operation_id"), str)
+        str(o["operation_id"]): o
+        for o in ops
+        if isinstance(o, dict) and isinstance(o.get("operation_id"), str)
     }
 
 

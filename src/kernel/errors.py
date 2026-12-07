@@ -86,6 +86,12 @@ class DocumentTooDeeplyNestedError(BastError):
         self.limit = limit
 
 
+class Stage2DocumentMismatchError(BastError):
+    """Stage 2 received source blocks from a different run."""
+
+    code: ClassVar[str] = "STAGE2_DOCUMENT_MISMATCH"
+
+
 class Stage3DocumentMismatchError(BastError):
     """Stage 3 inputs ``blocks.json`` and ``model.json`` belong to different runs or documents."""
 

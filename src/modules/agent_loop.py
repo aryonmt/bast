@@ -80,6 +80,11 @@ class AgentLoopStage:
                 summary={"requests": 0, "errors": 0, "skipped": NO_TARGET},
             )
         paths = _get_paths(self._openapi)[: self._limits.max_requests]
+        ctx.log(
+            STAGE_NAME,
+            f"ارسال {len(paths)} پروب اولیه GET برای بررسی سلامت سامانه هدف...",
+            level="running",
+        )
         records = [self._probe_one(self._probe, path) for path in paths]
         errors = sum(1 for r in records if "error" in r)
         probe_ref = ctx.write_json(PROBES_ARTIFACT, {"requests": records})

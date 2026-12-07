@@ -13,18 +13,18 @@ from src.domain.policy import FactEquals, PolicyClaim, PolicyScope, RolesRequire
 from src.domain.semantic_model import SemanticClaim, SemanticSnapshot, SourceReviewAudit
 from src.domain.symbol_inventory import SymbolOccurrence
 from src.kernel.hashing import sha256_hex
-from src.modules.doc_analysis.global_review import GlobalReviewer, confirmed_policy_revisions
 from src.modules.doc_analysis.policy_canonical import (
     build_canonical_vocabulary,
     canonicalize_draft_item,
     is_canonical_policy,
     noncanonical_reviewable_ids,
 )
-from src.modules.doc_analysis.policy_drafting import (
+from src.modules.doc_analysis.policy_projection import compile_policy
+from src.modules.doc_analysis.s4_global_review import GlobalReviewer, confirmed_policy_revisions
+from src.modules.doc_analysis.s4_policy_drafting import (
     apply_policy_drafts,
     encode_policy_drafts,
 )
-from src.modules.doc_analysis.policy_projection import compile_policy
 from src.modules.doc_analysis.source_snapshot import build_source_snapshot
 from src.ports.llm_provider import LlmRequest, LlmResponse
 from tests.fakes.time_and_ids import FakeClock

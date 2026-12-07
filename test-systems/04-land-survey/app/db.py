@@ -49,22 +49,29 @@ def initialize(path: Path) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     with closing(connect(path)) as connection:
         connection.executescript(SCHEMA)
-        if connection.execute("SELECT COUNT(*) FROM users").fetchone()[0]:
-            return
-        connection.executemany("INSERT INTO users VALUES (?, ?, ?, ?, ?)", SEED_USERS)
-        connection.executemany(
-            "INSERT INTO parcels VALUES (?, ?, ?, ?)",
-            (
-                (1001, "landowner_sara", 840, "[[0,0],[0,20],[42,20],[42,0]]"),
-                (1002, "landowner_sara", 510, "[[50,0],[50,15],[84,15],[84,0]]"),
-            ),
-        )
-        connection.executemany(
-            "INSERT INTO surveys"
-            " (id, parcel_id, surveyor_id, measured_area, notes, status)"
-            " VALUES (?, ?, ?, ?, ?, ?)",
-            (
-                (1, 1001, "surveyor_sara", 842, "Boundary marker needs confirmation.", "submitted"),
-                (2, 1002, "surveyor_sara", 508, "Draft field notes for parcel 1002.", "draft"),
-            ),
-        )
+        connection.execute("BEGIN IMMEDIATE")
+        try:
+            if connection.execute("SELECT COUNT(*) FROM users").fetchone()[0]:
+                connection.execute("ROLLBACK")
+                return
+            connection.executemany("INSERT INTO users VALUES (?, ?, ?, ?, ?)", SEED_USERS)
+            connection.executemany(
+                "INSERT INTO parcels VALUES (?, ?, ?, ?)",
+                (
+                    (1001, "landowner_sara", 840, "[[0,0],[0,20],[42,20],[42,0]]"),
+                    (1002, "landowner_sara", 510, "[[50,0],[50,15],[84,15],[84,0]]"),
+                ),
+            )
+            connection.executemany(
+                "INSERT INTO surveys"
+                " (id, parcel_id, surveyor_id, measured_area, notes, status)"
+                " VALUES (?, ?, ?, ?, ?, ?)",
+                (
+                    (1, 1001, "surveyor_sara", 842, "Boundary marker needs confirmation.", "submitted"),
+                    (2, 1002, "surveyor_sara", 508, "Draft field notes for parcel 1002.", "draft"),
+                ),
+            )
+            connection.execute("COMMIT")
+        except Exception:
+            connection.execute("ROLLBACK")
+            raise

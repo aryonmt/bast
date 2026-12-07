@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Any
 
 from fastapi import APIRouter, Depends, Response
+from fastapi.responses import PlainTextResponse
 
 from src.entrypoints.api.schemas import (
     CancelRunResponse,
@@ -76,6 +77,14 @@ def build_runs_router(  # noqa: PLR0913 - keyword-only injected collaborators of
     async def get_run_report(run_id: str) -> dict[str, Any]:
         """Return the JSON report summary when ready, or 409 ``REPORT_NOT_READY``."""
         return manager.get_report(run_id)
+
+    @router.get("/runs/{run_id}/report.md", response_class=PlainTextResponse)
+    async def get_run_report_markdown(run_id: str) -> PlainTextResponse:
+        """Return ``final_report.md`` when ready, or 409 ``REPORT_NOT_READY``."""
+        return PlainTextResponse(
+            content=manager.get_report_markdown(run_id),
+            media_type="text/markdown; charset=utf-8",
+        )
 
     @router.post("/runs/{run_id}/cancel", status_code=202, response_model=CancelRunResponse)
     async def cancel_run(run_id: str) -> CancelRunResponse:

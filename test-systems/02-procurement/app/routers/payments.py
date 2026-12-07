@@ -90,7 +90,12 @@ def create_payment(
         raise err(404, "فاکتور یافت نشد", "NOT_FOUND")
     if invoice["status"] not in PAYABLE_INVOICE_STATUSES:
         raise err(409, "وضعیت فاکتور اجازه‌ی پرداخت را نمی‌دهد", "INVALID_STATE")
-    outstanding = invoice["amount"] - invoice["paid_amount"]
+    pending = conn.execute(
+        "SELECT COALESCE(SUM(amount), 0) FROM payments "
+        "WHERE invoice_id = ? AND status IN ('requested', 'approved')",
+        (invoice_id,),
+    ).fetchone()[0]
+    outstanding = invoice["amount"] - invoice["paid_amount"] - pending
     if body.amount > outstanding:
         raise err(422, "مبلغ پرداخت از مانده‌ی فاکتور بیشتر است", "OVER_PAYMENT")
     status = "approved" if body.amount <= PAYMENT_FINANCE_APPROVAL_ABOVE else "requested"

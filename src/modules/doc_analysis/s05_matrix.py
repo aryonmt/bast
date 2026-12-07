@@ -53,6 +53,11 @@ class MatrixStage:
             msg = "Semantic artifacts do not match the frozen document"
             raise Stage3DocumentMismatchError(msg)
         source_complete = _source_complete(review, snapshot)
+        ctx.log(
+            STAGE_NAME,
+            f"در حال کامپایل {len(snapshot.claims)} ادعا به ماتریس دسترسی...",
+            level="running",
+        )
         projection = compile_policy(
             snapshot,
             source_complete=source_complete,
@@ -73,6 +78,14 @@ class MatrixStage:
             "family_readiness": families,
         }
         matrix_ref = ctx.write_json("matrix.json", self.redact(matrix))
+        ctx.log(
+            STAGE_NAME,
+            (
+                f"ماتریس آماده شد: {len(projection.claims)} قانون، "
+                f"{len(projection.uncertainties)} ابهام، {len(families)} خانواده."
+            ),
+            level="info",
+        )
         complete = review.get("semantic_complete") is True and not global_incomplete
         manifest_ref = publish_manifest(
             ctx,

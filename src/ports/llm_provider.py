@@ -30,6 +30,13 @@ class LlmUnavailableError(LlmError):
     """Raised when the LLM service cannot be reached, times out, or rejects auth."""
 
 
+class LlmModelNotFoundError(LlmUnavailableError):
+    """Raised when the configured model id does not exist for the API (HTTP 404).
+
+    The key is fine in this case, so a key pool must not rotate to another key for it.
+    """
+
+
 class LlmFailureLimitError(LlmError):
     """Raised when a stage stops because too many model attempts failed in a row of the run."""
 

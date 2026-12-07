@@ -62,3 +62,4 @@ class FindingsArtifact(_Frozen):
     verdict: GateVerdict = "not_assessed"
     summary: AdjudicationSummary = Field(default_factory=AdjudicationSummary)
     findings: tuple[AdjudicatedFinding, ...] = ()
+    warnings: tuple[str, ...] = ()

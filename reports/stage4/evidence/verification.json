@@ -1,0 +1,160 @@
+{
+  "schema_version": "1.0",
+  "reviewed_on": "2026-12-08",
+  "run_id": "20261207T150906Z-54f1fa",
+  "scope": "Saved-run integrity and deterministic postprocessing; no fresh LLM execution or human semantic validation.",
+  "original_paths": {
+    "analysis_intake.json": "runs/20261207T150906Z-54f1fa/outputs/10-analysis_intake.json",
+    "analysis_manifest.json": "runs/20261207T150906Z-54f1fa/outputs/17-analysis_manifest.json",
+    "blocks.json": "runs/20261207T150906Z-54f1fa/outputs/4-blocks.json",
+    "console/llm_progress.json": "runs/20261207T150906Z-54f1fa/console/llm_progress.json",
+    "console/status.json": "runs/20261207T150906Z-54f1fa/console/status.json",
+    "console/trace.jsonl": "runs/20261207T150906Z-54f1fa/console/trace.jsonl",
+    "document.md": "runs/20261207T150906Z-54f1fa/outputs/3-document.md",
+    "matrix.json": "runs/20261207T150906Z-54f1fa/outputs/16-matrix.json",
+    "model.json": "runs/20261207T150906Z-54f1fa/outputs/6-model.json",
+    "reconciliation.json": "runs/20261207T150906Z-54f1fa/outputs/12-reconciliation.json",
+    "request.json": "runs/20261207T150906Z-54f1fa/outputs/2-request.json",
+    "semantic_model.json": "runs/20261207T150906Z-54f1fa/outputs/13-semantic_model.json",
+    "semantic_report.md": "runs/20261207T150906Z-54f1fa/outputs/15-semantic_report.md",
+    "semantic_review.json": "runs/20261207T150906Z-54f1fa/outputs/14-semantic_review.json",
+    "source_review.json": "runs/20261207T150906Z-54f1fa/outputs/11-source_review.json"
+  },
+  "evidence_file_sha256": {
+    "analysis_intake.json": "sha256:9520199c38464871fb6f973b4dd93e55e0828aabfb62b5c6a03dc03dca1973bb",
+    "analysis_manifest.json": "sha256:c8ca943e21bd042ae8b60ae68a2cf61d46656c4f08fb792f7fb6a9a8620c2354",
+    "blocks.json": "sha256:d262dd61e29f000f7727fb880f73cb0dc691355e5e6d85ab0e3201db7e103159",
+    "console/llm_progress.json": "sha256:846307bae453e26cffcbe63ba0be06d6a4e7971bfa9c974caf356304ef09695b",
+    "console/status.json": "sha256:db0ef76f9b98e3c5401199efbc8b7cd6bc2edf8723dd3063702dfcfc46eaee19",
+    "console/trace.jsonl": "sha256:0cf3967552e4fc6358ae42fe2cda55eb8701febbf1e0cd1a4d4f1a47eaf04f91",
+    "document.md": "sha256:a269d5b5e90c54b1eeffbab38d4405df4c0e97ce45efe1e3b7ef985ddd4a20b4",
+    "matrix.json": "sha256:0f72b4c7db228265e04a493449973b3d049e67d5bb6816f7188e63d0e7850f0e",
+    "model.json": "sha256:3594e12d8001bb8ac63d1171018cc522aa52388b3587ebd5a78d79c16e8cf37b",
+    "reconciliation.json": "sha256:18303c729904f7f82d4614b8990b19432441df32b2b1775eb1d5e6201ad2eaea",
+    "request.json": "sha256:102cf40f6c530213fdaf46761e88199d665aaa7da2df48bc0f78a28fcc338c68",
+    "semantic_model.json": "sha256:d61ab3f81040f63e6e81d9562796d83bbfb3d3c07ca9d3c87c2a0dbe9aebd9d6",
+    "semantic_report.md": "sha256:b51c48eaab73336b848e4c1a7f65aa61713c04e9f44ad41efb0572096afc940d",
+    "semantic_review.json": "sha256:ca9ce23c1e97ef0de8668a1f3deb37d2a0444d1fe08d8af4d36a7a614b2f071b",
+    "source_review.json": "sha256:abb98f48697a3b0dab969e154d43f84047d9b01776ea641857b914afc2cefc31"
+  },
+  "reviewed_code_sha256": {
+    "src/modules/doc_analysis/s04_semantic_judge.py": "sha256:c930cb8ee73e64a8f5ec16876d6369ee0da96b74140242540dc31db417cd0024",
+    "src/modules/doc_analysis/semantic_preliminary.py": "sha256:11ba9f4841851a5164f3990a59390f3464803cc667a28a2c6d5bf0a5a2adc141",
+    "src/modules/doc_analysis/source_review.py": "sha256:1a7277e8cee2532806344f282c213a76dd58df8a8de205c09d93ddd18f8bd263",
+    "src/modules/doc_analysis/source_review_scheduler.py": "sha256:cd75588309c180c1668d201060c85de1611862bc1af3f5f0b2d299796098ae18",
+    "src/modules/doc_analysis/candidate_reconciliation.py": "sha256:9e07a1fa5c9ef720769a3718a9e6122de1edfcb26f51c9b9e1bda43b9f48f504",
+    "src/modules/doc_analysis/policy_drafting.py": "sha256:e738b39d5237e89ced900be6aa7c3199095b7e988e9c28ffd029934cc096344d",
+    "src/modules/doc_analysis/global_review.py": "sha256:44c74d6670fd72de0f787d412cbee18656360823ee230bd392d36c889e2c8508",
+    "src/modules/doc_analysis/repair_coordinator.py": "sha256:3821e769ff159664381997af3f04f1356ce26e504713496275f3922d2756e6df",
+    "src/modules/doc_analysis/repair_evidence.py": "sha256:f31f8e98b978da35f4d82bc8af5e21d1831cd4ed91cd97640aacb593e5a44f0b",
+    "src/modules/doc_analysis/semantic_patches.py": "sha256:87b8828b6defdd67694322cc5c4d91f6a7f1ea0bfec0fa7ec942451e43008c18",
+    "src/modules/doc_analysis/semantic_unresolved.py": "sha256:f5c93e133da43efa508713bfe5f1b81eb9e0c6e1b4ccb0c28dfa400974fc1518",
+    "src/modules/doc_analysis/semantic_report.py": "sha256:34022b726f20f0dd11bbf8ca675a125518f38636104811badaa9cb84623dd4f2",
+    "src/modules/doc_analysis/analysis_inputs.py": "sha256:fcaad435abb3cdee5ba431e0a3ef7598e6497073f9f3ca2ffcd567d281ae5e5d",
+    "src/modules/doc_analysis/analysis_package.py": "sha256:e010e9f24eb288c7c1013c826cfab637c8457653b5733318bc23de5a4f9de90d"
+  },
+  "checks": {
+    "copied_artifacts_match_original_bytes": true,
+    "frozen_inputs_load_with_current_code": true,
+    "analysis_package_loads_with_current_code": true,
+    "source_review_digest_matches_reconciliation": true,
+    "snapshot_matches_current_deterministic_rebuild": true,
+    "candidate_dispositions_match_current_rebuild": true,
+    "unresolved_matches_current_rebuild": true,
+    "document_hash_matches_bytes": true,
+    "all_claim_spans_in_existing_blocks": true,
+    "stage3_shared_inputs_identical": true,
+    "persian_report_matches_current_rebuild": true,
+    "progress_matches_logical_call_counts": true,
+    "stage_completed_summary_matches": true
+  },
+  "metrics": {
+    "blocks": 678,
+    "candidates": 1091,
+    "windows": 678,
+    "window_outcomes": {
+      "reviewed": 405,
+      "not_sent": 225,
+      "provider_error": 48
+    },
+    "claims": 662,
+    "claim_semantic_status": {
+      "supported": 531,
+      "provisional": 107,
+      "unreviewed": 24
+    },
+    "claim_encoding_status": {
+      "residual": 132,
+      "structured": 243,
+      "unresolved": 287
+    },
+    "claim_spans": 672,
+    "unresolved": 412,
+    "unresolved_groups": {
+      "source_window": 273,
+      "global_review": 8,
+      "claim": 131
+    },
+    "call_counts": {
+      "source_review": 15,
+      "candidate_reconciliation": 0,
+      "global_review": 27,
+      "policy_encoding": 19,
+      "repair": 0,
+      "total": 61
+    },
+    "call_states": {
+      "ok": 57,
+      "unavailable": 4
+    },
+    "repairable_global_issues": 0,
+    "global_issues": 7,
+    "source_pending_candidates": 1091,
+    "final_candidate_dispositions": 0,
+    "semantic_complete": false,
+    "coverage_complete": false,
+    "analysis_manifest_complete": false
+  },
+  "code_probes": {
+    "silent_review_retry_mode": "front"
+  },
+  "validation": {
+    "stage4_related_pytest": {
+      "files": 21,
+      "passed": 168
+    },
+    "full_gate": {
+      "ruff_check": {
+        "passed": true,
+        "command": "uv run ruff check ."
+      },
+      "ruff_format_check": {
+        "passed": true,
+        "formatted_files": 363,
+        "command": "uv run ruff format --check ."
+      },
+      "mypy": {
+        "passed": true,
+        "checked_files": 326,
+        "command": "uv run mypy"
+      },
+      "lint_imports": {
+        "passed": true,
+        "contracts_kept": 4,
+        "contracts_broken": 0,
+        "command": "uv run lint-imports"
+      },
+      "pytest": {
+        "passed": 839,
+        "failed": 0,
+        "command": "uv run pytest -q"
+      }
+    },
+    "report_package": {
+      "total_files": 20,
+      "original_artifacts": 15,
+      "valid_local_markdown_links": 65,
+      "documented_audit_command_passed": true
+    }
+  }
+}

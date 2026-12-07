@@ -135,7 +135,7 @@ def test_lifecycle_operations_must_not_belong_to_another_entity() -> None:
 
     lifecycle = next(x for x in _validate(draft).entity_lifecycles if x.resource_id == "survey")
 
-    assert lifecycle.read_op is None
+    assert lifecycle.read_op == "get_survey"
     assert lifecycle.create_op is None
 
 

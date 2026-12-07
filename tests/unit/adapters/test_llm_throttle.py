@@ -19,6 +19,7 @@ from src.adapters.llm.throttled import (
     failure_wait_seconds,
 )
 from src.ports.llm_provider import (
+    LlmModelNotFoundError,
     LlmProvider,
     LlmRequest,
     LlmResponse,
@@ -266,3 +267,27 @@ def test_server_overload_backs_a_key_off_briefly_without_a_pool_wide_freeze() ->
     pool.generate_structured(_request())
 
     assert max(clock.sleeps, default=0.0) < 65.0
+
+
+class _ModelMissing:
+    """Provider double whose model id does not exist: every key would fail the same way."""
+
+    def __init__(self) -> None:
+        self.calls = 0
+
+    def generate_structured[T: BaseModel](self, request: LlmRequest[T]) -> LlmResponse[T]:
+        self.calls += 1
+        msg = "model 'review-x' not found (HTTP 404)"
+        raise LlmModelNotFoundError(msg)
+
+
+def test_model_not_found_is_not_rotated_across_keys() -> None:
+    clock = _Clock()
+    first, second = _ModelMissing(), _ModelMissing()
+    pool = KeyPool([first, second], clock=clock.monotonic, sleep=clock.sleep, utc_day=_day)
+
+    with pytest.raises(LlmModelNotFoundError):
+        pool.generate_structured(_request())
+
+    assert first.calls + second.calls == 1
+    assert clock.sleeps == []

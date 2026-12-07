@@ -6,21 +6,21 @@ from typing import Any
 
 from src.domain.system_map import AccountRef, SystemMapHints
 from src.modules.agent_loop import AgentLoopStage, ExecutionConfig, ProbeLimits
-from src.modules.doc_analysis.extract_limits import ExtractLimits
-from src.modules.doc_analysis.s01_ingest import IngestLimits, IngestStage
-from src.modules.doc_analysis.s02_extract import ExtractStage
-from src.modules.doc_analysis.s03_structural_check import StructuralCheckStage
-from src.modules.doc_analysis.s04_semantic_judge import SemanticJudgeStage
 from src.modules.doc_analysis.s05_matrix import MatrixStage
+from src.modules.doc_analysis.s1_ingest import IngestLimits, IngestStage
+from src.modules.doc_analysis.s2_extract import ExtractStage
+from src.modules.doc_analysis.s2_extract_limits import ExtractLimits
+from src.modules.doc_analysis.s3_structural_check import StructuralCheckStage
+from src.modules.doc_analysis.s4_semantic_judge import SemanticJudgeStage
 from src.modules.report import ReportStage
 from src.modules.result_analysis.s09_adjudicator import AdjudicatorStage
 from src.modules.scenario_gen.s06_system_map import SystemMapStage
 from src.modules.scenario_gen.s07_objectives import ObjectivesStage
 from src.modules.stage import Stage
 from src.ports.clock import Clock
-from src.ports.document_parser import DocumentParser
 from src.ports.llm_provider import LlmProvider
 from src.ports.s08_http_client import TargetHttpClient
+from src.ports.s1_document_parser import DocumentParser
 from src.ports.target_probe import TargetProbe
 
 
@@ -104,7 +104,7 @@ def build_default_stages(  # noqa: PLR0913 - keyword-only options of the stages
         limits=(target.limits if target and target.limits else ProbeLimits()),
         execution=exec_cfg,
     )
-    adjudicator = AdjudicatorStage(redact=redact)
+    adjudicator = AdjudicatorStage(redact=redact, llm=reviewer)
     report = ReportStage(redact=redact)
     return {
         ingest.name: ingest,

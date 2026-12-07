@@ -82,14 +82,33 @@ def _bucket_key(scenario: SecurityScenario) -> tuple[str, ...]:
 def _dedup_key(scenario: SecurityScenario) -> tuple[str, ...]:
     op_list = scenario.api_binding.operation_ids if scenario.api_binding else []
     primary_op = op_list[0] if op_list else ""
+    victim = (scenario.victim_role or "").strip().lower()
+    ev_field = (scenario.required_evidence.field_path or "").strip().lower()
+    ev_val = (scenario.required_evidence.expected_value or "").strip().lower()
     if scenario.sub_check not in _MULTI_CONDITION_SUB_CHECKS:
         if primary_op:
-            return (scenario.category, scenario.sub_check, scenario.actor_role.lower(), primary_op)
-        return _bucket_key(scenario)
-    base = _bucket_key(scenario)
+            if scenario.category in {"C", "D"}:
+                return (
+                    scenario.category,
+                    scenario.sub_check,
+                    scenario.actor_role.lower(),
+                    victim,
+                    primary_op,
+                    ev_field,
+                    ev_val,
+                )
+            return (
+                scenario.category,
+                scenario.sub_check,
+                scenario.actor_role.lower(),
+                victim,
+                primary_op,
+            )
+        return (*_bucket_key(scenario), victim)
+    base = (*_bucket_key(scenario), victim)
     if scenario.claim_refs:
-        return (*base, ",".join(scenario.claim_refs))
-    return (*base, scenario.target_condition.lower()[:48])
+        return (*base, ",".join(scenario.claim_refs), ev_field, ev_val)
+    return (*base, scenario.target_condition.lower()[:48], ev_field, ev_val)
 
 
 def _drop_redundant_unmapped(scenarios: list[SecurityScenario]) -> list[SecurityScenario]:

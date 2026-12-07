@@ -101,7 +101,9 @@ class SystemMapStage:
                 summary={"skipped": reason},
             )
 
+        ctx.log(STAGE_NAME, "در حال پارس OpenAPI و استخراج کاتالوگ عملیات...", level="running")
         catalog = build_api_catalog(self._openapi)
+        ctx.log(STAGE_NAME, f"{len(catalog.operations)} عملیات استخراج شد.", level="running")
         catalog_ref = ctx.write_json(
             CATALOG_ARTIFACT, self._redact(catalog.model_dump(mode="json"))
         )
@@ -290,7 +292,9 @@ class SystemMapStage:
                 progress.finish(index, "unavailable", str(exc))
                 raise
             else:
-                progress.finish(index, "ok")
+                progress.finish(
+                    index, "ok", f"dropped {len(resp.dropped)} invalid" if resp.dropped else None
+                )
                 return resp.parsed
         if last_error is not None:
             raise last_error
@@ -298,20 +302,24 @@ class SystemMapStage:
 
 
 def _mapped_count(system_map: SystemMap) -> int:
-    summary = system_map.summary
-    return (
-        summary.operations_mapped
-        + summary.operations_partial
-        + summary.fields_mapped
-        + summary.roles_mapped
-    )
+    s = system_map.summary
+    return s.operations_mapped + s.operations_partial + s.fields_mapped + s.roles_mapped
+
+
+def _mapped_keys(smap: SystemMap) -> set[tuple[str, str]]:
+    ops = {(m.resource_id, m.action) for m in smap.operation_mappings if m.operation_ids}
+    flds = {("f", m.field_id) for m in smap.field_mappings if m.api_field}
+    roles = {("r", m.role_id) for m in smap.role_mappings if m.account_usernames}
+    return ops | flds | roles
 
 
 def _is_better_map(candidate: SystemMap, current: SystemMap) -> bool:
-    """Accept a repair only when it rejects no more and loses no valid mapping."""
-    return len(candidate.rejected_mappings) <= len(current.rejected_mappings) and _mapped_count(
-        candidate
-    ) >= _mapped_count(current)
+    """Accept a repair only when it rejects no more and loses no previously valid mapping."""
+    return (
+        len(candidate.rejected_mappings) <= len(current.rejected_mappings)
+        and _mapped_count(candidate) >= _mapped_count(current)
+        and _mapped_keys(current) <= _mapped_keys(candidate)
+    )
 
 
 def _extract_business_inventory(

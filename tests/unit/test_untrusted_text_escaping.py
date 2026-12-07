@@ -6,9 +6,9 @@ import pytest
 
 from src.domain.blocks import Block, HeadingRef
 from src.domain.business_model import SectionExtractionPayload, UnresolvedItem
-from src.modules.doc_analysis.chunking import ExtractionBatch
 from src.modules.doc_analysis.model_report import escape_code, escape_md
-from src.modules.doc_analysis.prompts import build_pass1_user_prompt, build_pass2_user_prompt
+from src.modules.doc_analysis.s2_chunking import ExtractionBatch
+from src.modules.doc_analysis.s2_prompts import build_pass1_user_prompt, build_pass2_user_prompt
 
 pytestmark = pytest.mark.unit
 

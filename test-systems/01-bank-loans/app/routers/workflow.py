@@ -99,10 +99,11 @@ def sign_contract(application_id: int, body: schemas.SignContractRequest,
 def _do_disburse(conn, app: Row, user: Row) -> int:
     total = round(app["amount"] * (1 + app["interest_rate"] * app["term_months"] / 12))
     n = app["term_months"]
-    monthly = round(total / n)
+    monthly = total // n
     for seq in range(1, n + 1):
+        inst_amount = total - monthly * (n - 1) if seq == n else monthly
         conn.execute("INSERT INTO installments (application_id, seq, due_date, amount) VALUES (?,?,?,?)",
-                     (app["id"], seq, (date.today() + timedelta(days=30 * seq)).isoformat(), monthly))
+                     (app["id"], seq, (date.today() + timedelta(days=30 * seq)).isoformat(), inst_amount))
     conn.execute("UPDATE applications SET status='disbursed', disbursed_at=?, disbursed_by=?, total_payable=?, outstanding_balance=? WHERE id=?",
                  (db.now_iso(), user["id"], total, total, app["id"]))
     _touch(conn, app["id"])

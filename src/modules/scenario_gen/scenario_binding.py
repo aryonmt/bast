@@ -2,13 +2,13 @@
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any
 
 from src.domain.scenarios import (
     IMPLICIT_PRINCIPLES,
     ApiBinding,
-    BindingStatus,
     ControlCheck,
     ScenarioDraft,
 )
@@ -22,6 +22,10 @@ from src.modules.scenario_gen.scenario_evidence import (
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
+
+_DESTRUCTIVE_PATH_RE = re.compile(
+    r"(?:^|/)(?:reset|test[-_]?data|wipe|truncate|drop|seed|deactivate)(?:/|$)", re.I
+)
 
 __all__ = [
     "BindingIndex",
@@ -140,7 +144,6 @@ def bind_to_api(draft: ScenarioDraft, index: BindingIndex) -> ApiBinding:
             binding_status="policy_blocked",
             notes="Blocked by safety policy: requires DELETE operation",
         )
-    status: BindingStatus = "bound" if users else "partial"
     notes = "" if users else "Operation mapped, but no test account mapped for actor_role"
     attacker, victim, victim_users = _resolve_actor_victim(draft, users, index)
     control = _build_control_check(draft, mapped_ops[0], index)
@@ -150,7 +153,7 @@ def bind_to_api(draft: ScenarioDraft, index: BindingIndex) -> ApiBinding:
         attacker_account=attacker,
         victim_account=victim,
         victim_account_usernames=victim_users,
-        binding_status=status,
+        binding_status="bound" if users else "partial",
         control_check=control,
         notes=notes,
     )
@@ -177,21 +180,23 @@ def _resolve_target_ops(draft: ScenarioDraft, index: BindingIndex) -> list[str]:
     needs_write = _needs_write_op(draft)
     if needs_write and suggested:
         suggested = _only_writes(suggested, index.op_methods)
-    mapped = suggested or _lookup_action_ops(
-        draft.target_resource, draft.target_action, index.ops_by_key
-    )
+    action_ops = list(index.ops_by_key.get((draft.target_resource, draft.target_action), ()))
+    resource_ops = {
+        oid
+        for (res, _act), oids in index.ops_by_key.items()
+        if res == draft.target_resource
+        for oid in oids
+    }
+    if resource_ops:
+        scoped = [oid for oid in suggested if oid in resource_ops]
+        mapped = scoped or action_ops
+    else:
+        direct = [draft.target_action] if draft.target_action in index.valid_ops else []
+        mapped = action_ops or suggested or direct
     mapped = _prefer_primary_ops(mapped, index.op_methods)
     if needs_write and mapped:
         return _only_writes(mapped, index.op_methods) or _fallback_write_ops(draft, index)
     return mapped
-
-
-def _lookup_action_ops(
-    resource_id: str,
-    action: str,
-    ops_by_key: Mapping[tuple[str, str], list[str]],
-) -> list[str]:
-    return list(ops_by_key.get((resource_id, action), ()))
 
 
 def _fallback_write_ops(draft: ScenarioDraft, index: BindingIndex) -> list[str]:
@@ -356,7 +361,7 @@ def _index_catalog_ops(
             if isinstance(path, str) and path:
                 op_paths[oid] = path
             op_fields[oid] = _extract_op_fields(op)
-            if op.get("is_destructive"):
+            if op.get("is_destructive") and (not path or _DESTRUCTIVE_PATH_RE.search(str(path))):
                 destructive_ops.add(oid)
     return frozenset(valid_ops), frozenset(destructive_ops), op_methods, op_paths, op_fields
 

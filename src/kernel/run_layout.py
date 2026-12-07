@@ -3,7 +3,7 @@
 import re
 from pathlib import Path
 
-CONSOLE_FILES = frozenset({"status.json", "trace.jsonl", "llm_progress.json"})
+CONSOLE_FILES = frozenset({"status.json", "trace.jsonl", "llm_progress.json", "activity_log.json"})
 OUTPUTS_FOLDER = "outputs"
 _NUMBERED_NAME = re.compile(r"([1-9][0-9]*)-(.+)")
 

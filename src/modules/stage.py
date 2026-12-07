@@ -5,7 +5,7 @@ through its constructor; ``ctx`` carries only the run id and the run store. Stag
 what they did through their return value; the runner writes the trace events.
 """
 
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from typing import Protocol
 
@@ -31,6 +31,19 @@ class StageContext:
     run_id: str
     store: RunStore
     is_cancelled: Callable[[], bool] | None = None
+    log_activity: Callable[..., None] | None = None
+
+    def log(
+        self,
+        stage: str,
+        message: str,
+        *,
+        level: str = "info",
+        details: Mapping[str, object] | None = None,
+    ) -> None:
+        """Emit a live activity entry for the debug console (no-op when disabled)."""
+        if self.log_activity is not None:
+            self.log_activity(stage, message, level=level, details=details)
 
     def write_json(self, name: str, data: object) -> ArtifactRef:
         """Store a JSON artifact in the run folder.

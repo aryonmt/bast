@@ -71,50 +71,57 @@ def initialize(path: Path) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     with closing(connect(path)) as connection:
         connection.executescript(SCHEMA)
-        if connection.execute("SELECT COUNT(*) FROM users").fetchone()[0]:
-            return
-        connection.executemany("INSERT INTO users VALUES (?, ?, ?, ?, ?)", SEED_USERS)
-        connection.executemany(
-            "INSERT INTO properties"
-            " (id, owner_id, title, address, price, status, internal_note)"
-            " VALUES (?, ?, ?, ?, ?, ?, ?)",
-            (
+        connection.execute("BEGIN IMMEDIATE")
+        try:
+            if connection.execute("SELECT COUNT(*) FROM users").fetchone()[0]:
+                connection.execute("ROLLBACK")
+                return
+            connection.executemany("INSERT INTO users VALUES (?, ?, ?, ?, ?)", SEED_USERS)
+            connection.executemany(
+                "INSERT INTO properties"
+                " (id, owner_id, title, address, price, status, internal_note)"
+                " VALUES (?, ?, ?, ?, ?, ?, ?)",
                 (
-                    1,
-                    "owner_ali",
-                    "North garden unit",
-                    "District 2",
-                    150000,
-                    "pending_review",
-                    "Needs title check",
+                    (
+                        1,
+                        "owner_ali",
+                        "North garden unit",
+                        "District 2",
+                        150000,
+                        "pending_review",
+                        "Needs title check",
+                    ),
+                    (
+                        2,
+                        "owner_sara",
+                        "Sunny family flat",
+                        "District 4",
+                        210000,
+                        "published",
+                        "Owner is relocating",
+                    ),
                 ),
+            )
+            connection.executemany(
+                "INSERT INTO offers (id, property_id, buyer_id, amount, status) VALUES (?, ?, ?, ?, ?)",
                 (
-                    2,
-                    "owner_sara",
-                    "Sunny family flat",
-                    "District 4",
-                    210000,
-                    "published",
-                    "Owner is relocating",
+                    (1, 1, "buyer_nima", 148000, "submitted"),
+                    (2, 2, "buyer_leyla", 205000, "submitted"),
                 ),
-            ),
-        )
-        connection.executemany(
-            "INSERT INTO offers (id, property_id, buyer_id, amount, status) VALUES (?, ?, ?, ?, ?)",
-            (
-                (1, 1, "buyer_nima", 148000, "submitted"),
-                (2, 2, "buyer_leyla", 205000, "submitted"),
-            ),
-        )
-        connection.executemany(
-            "INSERT INTO documents (property_id, title, classification, body) VALUES (?, ?, ?, ?)",
-            (
-                (1, "Ownership extract", "confidential", "Synthetic title record A-17"),
-                (2, "Owner identity file", "confidential", "Synthetic identity record B-09"),
-            ),
-        )
+            )
+            connection.executemany(
+                "INSERT INTO documents (property_id, title, classification, body) VALUES (?, ?, ?, ?)",
+                (
+                    (1, "Ownership extract", "confidential", "Synthetic title record A-17"),
+                    (2, "Owner identity file", "confidential", "Synthetic identity record B-09"),
+                ),
+            )
 
 
+            connection.execute("COMMIT")
+        except Exception:
+            connection.execute("ROLLBACK")
+            raise
 def get_db(request: Request) -> Iterator[sqlite3.Connection]:
     """Yield a connection bound to the current app instance."""
     connection = connect(request.app.state.db_path)

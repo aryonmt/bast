@@ -17,7 +17,7 @@ from dataclasses import dataclass, field
 from datetime import UTC, date, datetime
 from typing import TYPE_CHECKING, Any
 
-from src.ports.llm_provider import LlmError, LlmUnavailableError
+from src.ports.llm_provider import LlmError, LlmModelNotFoundError, LlmUnavailableError
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -76,6 +76,17 @@ class _KeyState:
     token_log: deque[tuple[float, int]] = field(default_factory=deque)
 
 
+def _log_queue_wait(request: LlmRequest[Any], wait: float, attempt: int) -> None:
+    if wait >= _MIN_LOGGED_WAIT_SECONDS:
+        logger.warning(
+            "LLM purpose=%s queue=key_pool wait_ms=%d pool_attempt=%d call_ref=%s",
+            request.purpose,
+            round(wait * 1000),
+            attempt,
+            request.call_ref,
+        )
+
+
 class KeyPool:
     """Sends each call to one of several API keys, honouring each key's own limits.
 
@@ -117,18 +128,15 @@ class KeyPool:
             with self._lock:
                 key, start = self._reserve(tokens)
             wait = start - self._clock()
-            if wait >= _MIN_LOGGED_WAIT_SECONDS:
-                logger.warning(
-                    "LLM purpose=%s queue=key_pool wait_ms=%d pool_attempt=%d call_ref=%s",
-                    request.purpose,
-                    round(wait * 1000),
-                    attempt,
-                    request.call_ref,
-                )
+            _log_queue_wait(request, wait, attempt)
             if wait > 0:
                 self._sleep(wait)
+            self._wait_pool_cooldown()
             try:
                 response = key.provider.generate_structured(request)
+            except LlmModelNotFoundError:
+                # The model id is wrong for every key, so rotating only wastes calls and time.
+                raise
             except LlmUnavailableError as exc:
                 last_error = exc
                 self._record_unavailable(key, exc)
@@ -149,6 +157,7 @@ class KeyPool:
                 with self._lock:
                     self._consecutive_429 = 0
                     self._consecutive_5xx = 0
+                    key.next_start = max(key.next_start, self._clock() + MIN_KEY_INTERVAL_SECONDS)
                 return response
         if last_error is not None:
             raise last_error
@@ -211,9 +220,21 @@ class KeyPool:
         key.token_log.append((start, tokens))
         return key, start
 
+    def _wait_pool_cooldown(self) -> None:
+        while True:
+            with self._lock:
+                extra = self._pool_cooldown_until - self._clock()
+            if extra <= 0:
+                return
+            self._sleep(extra)
+
     def _earliest_start(self, key: _KeyState, now: float, tokens: int) -> float:
         start = max(now, key.next_start, self._pool_cooldown_until)
         budget = TOKENS_PER_MINUTE_LIMIT * TOKEN_BUDGET_FRACTION
+        if tokens > budget:
+            logger.warning(
+                "LLM request estimated %d tokens exceeds per-minute budget %.0f", tokens, budget
+            )
         while key.token_log and key.token_log[0][0] <= start - _MINUTE:
             key.token_log.popleft()
         used = sum(amount for when, amount in key.token_log if when > start - _MINUTE)

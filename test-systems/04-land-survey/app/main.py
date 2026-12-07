@@ -33,4 +33,13 @@ def create_app(db_path: Path | None = None) -> FastAPI:
     return application
 
 
-app = create_app()
+_APP: FastAPI | None = None
+
+
+def __getattr__(name: str) -> FastAPI:
+    global _APP
+    if name == "app":
+        if _APP is None:
+            _APP = create_app()
+        return _APP
+    raise AttributeError(name)

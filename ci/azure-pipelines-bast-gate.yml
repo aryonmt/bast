@@ -1,0 +1,104 @@
+# Sample Azure DevOps Pipeline for Business-Aware Security Testing (T18).
+# Runs AFTER deploying the target application to QA/Staging, invokes the BAST REST API,
+# publishes summary.json and final_report.md as pipeline artifacts, and blocks release
+# when confirmed vulnerabilities meet or exceed the configured severity threshold.
+
+trigger:
+  branches:
+    include:
+      - develop
+      - release/*
+
+parameters:
+  - name: targetBaseUrl
+    displayName: "Target QA/Staging Base URL"
+    type: string
+    default: "http://127.0.0.1:8080"
+  - name: openapiUrl
+    displayName: "Target OpenAPI JSON URL"
+    type: string
+    default: "http://127.0.0.1:8080/openapi.json"
+  - name: baDocPath
+    displayName: "Path to Business Analysis Markdown Document"
+    type: string
+    default: "docs/business_analysis.md"
+  - name: accountsFile
+    displayName: "Path to Test Accounts JSON (env-var refs only, no plaintext passwords)"
+    type: string
+    default: "benchmark/test_accounts.json"
+  - name: environment
+    displayName: "Target Environment"
+    type: string
+    default: "qa"
+    values:
+      - qa
+      - staging
+  - name: runLevel
+    displayName: "BAST Run Level"
+    type: string
+    default: "qa"
+    values:
+      - smoke
+      - pr
+      - qa
+      - pre_release
+  - name: failOnSeverity
+    displayName: "Fail Pipeline on Confirmed Severity (>=)"
+    type: string
+    default: "high"
+    values:
+      - low
+      - medium
+      - high
+      - critical
+  - name: inconclusivePolicy
+    displayName: "Behavior on INCONCLUSIVE Verdict"
+    type: string
+    default: "fail"
+    values:
+      - fail
+      - warn
+
+variables:
+  # Secret variable group holding BAST_API_URL and BAST_API_TOKEN (never store secrets in YAML).
+  - group: bast-security-secrets
+  - name: BAST_ARTIFACTS_DIR
+    value: "$(Build.ArtifactStagingDirectory)/bast-security-report"
+
+stages:
+  - stage: BusinessAwareSecurityGate
+    displayName: "Business-Aware Security Testing Gate"
+    jobs:
+      - job: RunBastGate
+        displayName: "Invoke BAST Service & Evaluate Gate"
+        pool:
+          name: Default
+        steps:
+          - checkout: self
+
+          - script: |
+              uv run python tools/bast_ci_gate.py \
+                --api-url "$(BAST_API_URL)" \
+                --target-url "${{ parameters.targetBaseUrl }}" \
+                --openapi-url "${{ parameters.openapiUrl }}" \
+                --ba-doc "${{ parameters.baDocPath }}" \
+                --accounts-file "${{ parameters.accountsFile }}" \
+                --build-id "$(Build.BuildId)" \
+                --version "$(Build.SourceVersion)" \
+                --environment "${{ parameters.environment }}" \
+                --run-level "${{ parameters.runLevel }}" \
+                --fail-on-severity "${{ parameters.failOnSeverity }}" \
+                --inconclusive-policy "${{ parameters.inconclusivePolicy }}" \
+                --artifacts-dir "$(BAST_ARTIFACTS_DIR)" \
+                --azure-devops
+            displayName: "Run BAST Security Gate"
+            env:
+              BAST_API_TOKEN: $(BAST_API_TOKEN)
+
+          - task: PublishPipelineArtifact@1
+            displayName: "Publish BAST Security Report Artifacts"
+            condition: always()
+            inputs:
+              targetPath: "$(BAST_ARTIFACTS_DIR)"
+              artifact: "bast-security-report"
+              publishLocation: "pipeline"

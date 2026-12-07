@@ -1,7 +1,9 @@
-"""Runs of the debug console: one background run at a time, on a stage or the whole pipeline."""
+"""Runs of the debug console: one background run at a time, through a stage or all stages."""
 
 from __future__ import annotations
 
+import contextlib
+import inspect
 import json
 import secrets
 import threading
@@ -14,8 +16,10 @@ from src.domain.request import DocumentInput, RunRequest
 from src.entrypoints.bootstrap import build_runner, build_runtime
 from src.entrypoints.settings import Settings
 from src.kernel.ids import RUN_ID_TOKEN_BYTES, generate_run_id
+from src.kernel.redaction import redact
 from src.kernel.run_layout import console_path
 from src.modules.default_stages import TargetInputs
+from src.modules.registry import STAGE_NAMES
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -36,10 +40,10 @@ class StageRunner(Protocol):
         request: RunRequest,
         *,
         run_id: str | None = None,
-        only_stage: str | None = None,
+        only_stages: frozenset[str] | None = None,
         is_cancelled: Callable[[], bool] | None = None,
     ) -> RunStatus:
-        """Run the whole pipeline, or only ``only_stage``, and return the final status."""
+        """Run the pipeline through selected stages, and return the final status."""
         ...
 
 
@@ -51,7 +55,7 @@ class RunInProgressError(Exception):
 
 
 class _RunStarter:
-    """Runs one stage (or all) in a new run folder on a background thread; one at a time.
+    """Runs through one stage (or all stages) in a background run; one at a time.
 
     The active run can be stopped by id. A run folder that still says RUNNING but has no
     thread (the console was restarted) is marked ABORTED when someone asks to stop it.
@@ -68,9 +72,9 @@ class _RunStarter:
         self,
         stage: str,
         markdown: str,
-        build_target: Callable[[], TargetInputs | None] | None = None,
+        build_target: Callable[..., TargetInputs | None] | None = None,
     ) -> str:
-        """Start the run and return its id; raise ``RunInProgressError`` if one is active."""
+        """Start through ``stage`` and return the id; reject a second active run."""
         run_id = generate_run_id(datetime.now(UTC), secrets.token_hex(RUN_ID_TOKEN_BYTES))
         cancel = threading.Event()
         with self._lock:
@@ -80,10 +84,12 @@ class _RunStarter:
             self._active_id = run_id
             self._cancel = cancel
         request = RunRequest(document=DocumentInput(doc_id="debug", version="1", markdown=markdown))
-        only = None if stage == _ALL else stage
+        selected_stages = (
+            None if stage == _ALL else frozenset(STAGE_NAMES[: STAGE_NAMES.index(stage) + 1])
+        )
         thread = threading.Thread(
             target=self._work,
-            args=(request, run_id, only, build_target, cancel),
+            args=(request, run_id, selected_stages, build_target, cancel),
             name=f"bast-debug-{run_id}",
             daemon=True,
         )
@@ -134,7 +140,7 @@ class _RunStarter:
             "run_id": run_id,
             "event": "run.startup_error",
             "stage": None,
-            "data": {"error_type": error_code, "message": str(exc)[:300]},
+            "data": {"error_type": error_code, "message": _scrub_error(str(exc)[:300])},
         }
         self._store.write_text(run_id, _TRACE_FILE, json.dumps(event, ensure_ascii=False) + "\n")
 
@@ -155,25 +161,60 @@ class _RunStarter:
         self,
         request: RunRequest,
         run_id: str,
-        only: str | None,
-        build_target: Callable[[], TargetInputs | None] | None,
+        selected_stages: frozenset[str] | None,
+        build_target: Callable[..., TargetInputs | None] | None,
         cancel: threading.Event,
     ) -> None:
+        inputs: TargetInputs | None = None
         try:
-            inputs = build_target() if build_target is not None else None
+            inputs = _invoke_target_builder(build_target, cancel)
             self._factory(inputs).run(
-                request, run_id=run_id, only_stage=only, is_cancelled=cancel.is_set
+                request,
+                run_id=run_id,
+                only_stages=selected_stages,
+                is_cancelled=cancel.is_set,
             )
         except Exception as exc:  # noqa: BLE001 - surface any setup failure in the run folder
             self._record_startup_failure(run_id, exc)
         finally:
+            _close_target_inputs(inputs)
             with self._lock:
                 self._active_id = None
                 self._cancel = None
 
 
-def _default_runner_factory(target: TargetInputs | None = None) -> StageRunner:
-    return build_runner(build_runtime(Settings()), target=target)
+def _invoke_target_builder(
+    build_target: Callable[..., TargetInputs | None] | None,
+    cancel: threading.Event,
+) -> TargetInputs | None:
+    if build_target is None:
+        return None
+    if inspect.signature(build_target).parameters:
+        return build_target(cancel)
+    return build_target()
+
+
+def _close_target_inputs(inputs: TargetInputs | None) -> None:
+    if inputs is None:
+        return
+    close = getattr(inputs.probe, "close", None)
+    if callable(close):
+        with contextlib.suppress(OSError):
+            close()
+
+
+def _scrub_error(message: str) -> str:
+    extra: list[str] = []
+    with contextlib.suppress(OSError, ValueError):
+        extra = Settings().secret_values()
+    return str(redact(message, extra))
+
+
+def _default_runner_factory(
+    target: TargetInputs | None = None, *, runs_root: Path | None = None
+) -> StageRunner:
+    settings = Settings() if runs_root is None else Settings(runs_root=runs_root)
+    return build_runner(build_runtime(settings), target=target)
 
 
 def read_status(path: Path) -> dict[str, Any]:

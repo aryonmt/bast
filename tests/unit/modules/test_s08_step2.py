@@ -30,7 +30,6 @@ from src.modules.execution.s08_payload_builder import (
 )
 from src.modules.execution.s08_scenario_executor import ExecutionDeps, execute_scenarios
 from src.modules.execution.s08_session_manager import SessionManager
-from src.modules.execution.s08_world_state import discover_world_state
 from src.ports.llm_provider import LlmRequest, LlmResponse
 
 pytestmark = pytest.mark.unit
@@ -261,8 +260,9 @@ def test_read_first_ordering_repeat_op_422_repair_and_safety() -> None:
     results = execute_scenarios(scenarios, deps)
     by_id = {r.scenario_id: r for r in results}
 
-    # Read-first: SCN-3 (GET) runs before mutating SCN-2/SCN-4, and update_me runs after mutating
+    # Read-first -> workflow-precond (SCN-4) -> general mutations (SCN-2) -> account (SCN-1)
     assert results[0].scenario_id == "SCN-3"
+    assert results[1].scenario_id == "SCN-4"
     assert results[-2].scenario_id == "SCN-1"
     assert by_id["SCN-3"].status == "executed"
     assert by_id["SCN-3"].victim_account == "buyer_leyla"
@@ -279,93 +279,93 @@ def test_read_first_ordering_repeat_op_422_repair_and_safety() -> None:
     assert by_id["SCN-6"].status == "skipped"
 
 
-def test_generic_owner_detection_parent_segment_and_zero_llm_optional_query() -> None:
-    def handler(req: httpx.Request) -> httpx.Response:
-        if req.url.path == "/api/v1/auth/login":
-            body = json.loads(req.content)
-            return httpx.Response(200, json={"access_token": f"tok-{body['username']}"})
-        if req.url.path == "/api/v1/tickets":
-            return httpx.Response(
-                200,
-                json=[
-                    {"id": 1, "assignee_ref": "user_a", "status": "open"},
-                    {"id": 2, "assignee_ref": "user_b", "status": "open"},
-                ],
-            )
-        return httpx.Response(404)
-
-    catalog = ApiCatalog(
-        openapi_version="3.1.0",
-        openapi_hash="sha256:g",
-        operations=(
-            ApiOperation(operation_id="login", method="POST", path="/api/v1/auth/login"),
-            ApiOperation(
-                operation_id="list_tickets",
-                method="GET",
-                path="/api/v1/tickets",
-                query_params=(
-                    ApiParam(name="limit", location="query", schema_type="integer", required=False),
-                ),
-            ),
-            ApiOperation(
-                operation_id="get_ticket_note",
-                method="GET",
-                path="/api/v1/tickets/{tkt_id}/notes",
-            ),
+def test_optional_query_skips_llm_and_dept_alias_resolves() -> None:
+    op_list = ApiOperation(
+        operation_id="list_rfqs",
+        method="GET",
+        path="/api/v1/rfqs",
+        query_params=(
+            ApiParam(name="limit", location="query", schema_type="integer", required=False),
+            ApiParam(name="offset", location="query", schema_type="integer", required=False),
         ),
     )
-    system_map = SystemMap(
-        run_id="r2",
-        document_hash="sha256:d",
-        snapshot_id="s2",
-        openapi_hash="sha256:g",
-        catalog_operation_count=3,
-        auth=AuthMapping(
-            operation_id="login",
-            username_field="username",
-            credential_field=None,
-            auth_response_field="access_token",
-            status="mapped",
-        ),
-        role_mappings=(
-            RoleMapping(
-                role_id="role_u",
-                role_name="member",
-                account_usernames=["user_a", "user_b"],
-                status="mapped",
+    op_dept = ApiOperation(
+        operation_id="dept_summary",
+        method="GET",
+        path="/api/v1/departments/{dept_id}/requisition-summary",
+    )
+    world = WorldStateSnapshot(
+        records_total=1,
+        records=[
+            DiscoveredRecord(
+                operation_id="list_departments",
+                path="/api/v1/departments",
+                account="requester_ali",
+                record_id="3",
             ),
-        ),
+        ],
     )
-    accounts = (
-        AccountRef(role="member", username="user_a"),
-        AccountRef(role="member", username="user_b"),
-    )
-    client = HttpxSafetyClient("http://127.0.0.1:8089", transport=httpx.MockTransport(handler))
-    sessions = SessionManager(
-        http_client=client, catalog=catalog, system_map=system_map, accounts=accounts
-    )
-    sessions.authenticate_all()
-    world = discover_world_state(
-        http_client=client, catalog=catalog, system_map=system_map, sessions=sessions
-    )
-    assert [r.owner for r in world.records] == ["user_a", "user_b"]
-
-    scn_idor = _scenario(
+    scn = _scenario(
         "SCN-99",
-        category="B",
-        sub_check="idor_read_others",
-        op_id="get_ticket_note",
-        role="role_u",
+        category="A",
+        sub_check="admin_by_regular_user",
+        op_id="list_rfqs",
+        role="role_buyer",
     )
-    path, rec = resolve_path(
-        catalog.operations[2], scn_idor, world, actor_account="user_a", victim_account="user_b"
-    )
-    assert path == "/api/v1/tickets/2/notes"
-    assert rec is not None
-    assert rec.owner == "user_b"
-
     llm = _ScriptedPayloadLlm([])
-    query, body = build_query_and_body(catalog.operations[1], scn_idor, world, llm=llm)
+    query, body = build_query_and_body(op_list, scn, world, llm=llm)
     assert query == {}
     assert body is None
     assert llm.calls == 0
+
+    path, rec = resolve_path(
+        op_dept, scn, world, actor_account="manager_farzad", victim_account=None
+    )
+    assert path == "/api/v1/departments/3/requisition-summary"
+    assert rec is not None
+    assert rec.record_id == "3"
+
+
+def test_nested_idor_prefers_actor_parent_and_victim_child() -> None:
+    op_nested = ApiOperation(
+        operation_id="update_guarantor",
+        method="PUT",
+        path="/api/v1/applications/{application_id}/guarantors/{guarantor_id}",
+    )
+    world = WorldStateSnapshot(
+        records_total=4,
+        records=[
+            DiscoveredRecord(
+                operation_id="list_applications",
+                path="/api/v1/applications",
+                account="customer_sara",
+                record_id="2",
+                owner="customer_sara",
+            ),
+            DiscoveredRecord(
+                operation_id="list_applications",
+                path="/api/v1/applications",
+                account="customer_ali",
+                record_id="6",
+                owner="customer_ali",
+            ),
+            DiscoveredRecord(
+                operation_id="list_guarantors",
+                path="/api/v1/applications/{application_id}/guarantors",
+                account="customer_sara",
+                record_id="1",
+                owner="customer_sara",
+            ),
+        ],
+    )
+    scn = _scenario(
+        "SCN-14",
+        category="B",
+        sub_check="idor_modify_others",
+        op_id="update_guarantor",
+        role="role_buyer",
+    )
+    path, _ = resolve_path(
+        op_nested, scn, world, actor_account="customer_ali", victim_account="customer_sara"
+    )
+    assert path == "/api/v1/applications/6/guarantors/1"

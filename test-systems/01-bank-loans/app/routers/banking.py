@@ -183,7 +183,7 @@ def open_account(body: AccountCreate, user: Annotated[Row, require_roles("custom
     if count >= 4:
         raise err(409, "سقف تعداد حساب پر است", "MAX_ACCOUNTS")
     nxt = conn.execute("SELECT COALESCE(MAX(id),0)+1 n FROM accounts").fetchone()["n"]
-    iban = f"IR{user['id']:02d}0170001{nxt:011d}"
+    iban = f"IR{user['id']:02d}01700000001{nxt:011d}"
     cur = conn.execute("INSERT INTO accounts (owner_id, iban, kind, balance, created_at) VALUES (?,?,?,0,?)",
                        (user["id"], iban, body.kind, db.now_iso()))
     audit(conn, user, "open_account", "account", cur.lastrowid)

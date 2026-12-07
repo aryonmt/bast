@@ -102,17 +102,17 @@ ban-relative-imports = "all"
 "tests/**" = ["S101", "D", "ANN", "PLR2004", "ARG", "S105", "S106", "FBT", "PT011", "RUF001"]
 # Ported stage-1 parser (markdown-it token walk). Its state machines are long on purpose: one
 # branch per token kind. Splitting them is recorded as debt in docs/ingest.md.
-"src/adapters/markdown/inline.py" = ["C901", "PLR0912", "PLR0915"]
-"src/adapters/markdown/walker.py" = ["C901", "PLR0912", "PLR0915"]
-"src/adapters/markdown/html_sanitize.py" = ["C901"]
-"src/adapters/markdown/builder.py" = ["PLR0913"]
-"src/adapters/markdown/line_index.py" = ["PLR0917"]
+"src/adapters/markdown/s1_inline.py" = ["C901", "PLR0912", "PLR0915"]
+"src/adapters/markdown/s1_walker.py" = ["C901", "PLR0912", "PLR0915"]
+"src/adapters/markdown/s1_html_sanitize.py" = ["C901"]
+"src/adapters/markdown/s1_builder.py" = ["PLR0913"]
+"src/adapters/markdown/s1_line_index.py" = ["PLR0917"]
 # Stage 2 report and card prefixing: one branch per report section or card type, which reads
 # better than a combined expression. Splitting them is recorded as debt in docs/ingest.md.
 "src/modules/doc_analysis/model_report.py" = ["C901", "PLR0912", "PERF401"]
-"src/modules/doc_analysis/prefixing.py" = ["PLR0911"]
+"src/modules/doc_analysis/s2_prefixing.py" = ["PLR0911"]
 # One return per Unicode category: the table reads better than a combined expression.
-"src/domain/unicode_policy.py" = ["PLR0911"]
+"src/domain/s1_unicode_policy.py" = ["PLR0911"]
 "tools/**" = ["T20"]
 "src/entrypoints/cli.py" = ["T20"]
 

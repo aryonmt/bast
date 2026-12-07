@@ -7,7 +7,7 @@ messages never contain the bearer token.
 """
 
 import json
-from typing import Any
+from typing import Any, NoReturn
 
 import httpx
 
@@ -50,44 +50,55 @@ class HttpxTargetProbe:
         self._max_body_bytes = max_body_bytes
 
     def get(self, path: str) -> ProbeResponse:
-        """Send ``GET <base_url><path>`` and return the status.
+        """Send ``GET <base_url><path>`` and return the status without buffering the body.
 
         Raises:
             ValueError: If ``path`` is not a plain absolute path.
             OSError: If the target cannot be reached (the message never includes the token).
         """
-        return ProbeResponse(status=self._get_checked(path).status_code)
+        self._check_path(path)
+        try:
+            with self._client.stream("GET", path) as response:
+                return ProbeResponse(status=response.status_code)
+        except httpx.HTTPError as exc:
+            self._raise_unreachable(exc)
 
-    def _get_checked(self, path: str) -> httpx.Response:
+    def _check_path(self, path: str) -> None:
         if not path.startswith("/") or "://" in path or path.startswith("//"):
             msg = f"probe path must be a plain absolute path, got {path!r}"
             raise ValueError(msg)
-        try:
-            return self._client.get(path)
-        except httpx.HTTPError as exc:
-            reason = type(exc).__name__
-            if self._token and self._token in str(exc):
-                reason = f"{reason} (details withheld)"
-            msg = f"target unreachable: {reason}"
-            raise OSError(msg) from None
+
+    def _raise_unreachable(self, exc: httpx.HTTPError) -> NoReturn:
+        reason = type(exc).__name__
+        if self._token and self._token in str(exc):
+            reason = f"{reason} (details withheld)"
+        msg = f"target unreachable: {reason}"
+        raise OSError(msg) from None
 
     def close(self) -> None:
         """Close the underlying HTTP client and release open connections."""
         self._client.close()
 
     def get_json(self, path: str) -> dict[str, Any]:
-        """Send ``GET`` and return the JSON object in the answer (used for the OpenAPI document).
+        """Send ``GET`` and stream JSON up to ``max_body_bytes`` (used for the OpenAPI document).
 
         Raises:
             ValueError: If the path is not plain, the body is too large, or it is not a JSON object.
             OSError: If the target cannot be reached.
         """
-        response = self._get_checked(path)
-        if len(response.content) > self._max_body_bytes:
-            msg = f"answer to {path} is too large ({len(response.content)} bytes)"
-            raise ValueError(msg)
+        self._check_path(path)
+        buf = bytearray()
         try:
-            value = json.loads(response.content)
+            with self._client.stream("GET", path) as response:
+                for chunk in response.iter_bytes():
+                    buf.extend(chunk)
+                    if len(buf) > self._max_body_bytes:
+                        msg = f"answer to {path} is too large (>{self._max_body_bytes} bytes)"
+                        raise ValueError(msg)
+        except httpx.HTTPError as exc:
+            self._raise_unreachable(exc)
+        try:
+            value = json.loads(bytes(buf))
         except json.JSONDecodeError as exc:
             msg = f"answer to {path} is not JSON"
             raise ValueError(msg) from exc

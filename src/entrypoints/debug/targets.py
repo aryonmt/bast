@@ -35,12 +35,14 @@ class TargetPlanner:
         *,
         allowlist: Sequence[AllowlistEntry],
         build: TargetInputsFactory,
+        reset_target: Callable[[str], None] | None = None,
     ) -> None:
-        """Keep the allowlist, the variables and the inputs builder of one console."""
+        """Keep the allowlist, inputs builder, and optional pre-run DB reset hook."""
         self._allowlist = allowlist
         self._build = build
+        self._reset_target = reset_target
 
-    def plan(self, payload: dict[str, Any]) -> tuple[str, Callable[[], TargetInputs | None]]:
+    def plan(self, payload: dict[str, Any]) -> tuple[str, Callable[..., TargetInputs | None]]:
         """Return the fixed BA document and target-input builder for a selected system."""
         target_id = payload.get("target_id")
         if not isinstance(target_id, str):
@@ -61,9 +63,13 @@ class TargetPlanner:
         )
         validate_openapi_url(system.openapi_url, target)
         accounts = _load_test_accounts(_SYSTEMS_ROOT / system.folder)
-        return markdown, lambda: _with_accounts(
-            self._build(target, None, threading.Event()), accounts
-        )
+
+        def _build_fresh(cancel: threading.Event | None = None) -> TargetInputs | None:
+            if self._reset_target is not None:
+                self._reset_target(system.id)
+            return _with_accounts(self._build(target, None, cancel or threading.Event()), accounts)
+
+        return markdown, _build_fresh
 
 
 def _load_test_accounts(system_dir: Path) -> tuple[AccountRef, ...]:

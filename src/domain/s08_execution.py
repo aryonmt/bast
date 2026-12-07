@@ -42,6 +42,7 @@ class SessionRecord(_Frozen):
     authenticated: bool = False
     status_code: int | None = None
     error: str | None = None
+    profile: dict[str, Any] = Field(default_factory=dict)
 
 
 class DiscoveredRecord(_Frozen):

@@ -92,6 +92,7 @@ _START_COMMAND = ("-m", "uvicorn", "--host", "127.0.0.1")
 _STOP_TIMEOUT_SECONDS = 5
 _TARGET_ROUTE_PARTS = 4
 _HEALTH_TIMEOUT_SECONDS = 0.25
+_SQLITE_SIDECAR_SUFFIXES = ("", "-wal", "-shm")
 
 
 class ManagedProcess(Protocol):
@@ -155,7 +156,7 @@ class TargetSystemManager:
             return [self._public_item(system) for system in self._systems.values()]
 
     def start(self, system_id: str) -> dict[str, str]:
-        """Start one built-in service with its own local database and test mode enabled."""
+        """Start one built-in service with a clean local database and test mode enabled."""
         system = self._get(system_id)
         with self._lock:
             process = self._processes.get(system_id)
@@ -163,10 +164,11 @@ class TargetSystemManager:
                 return self._public_item(system)
             self._processes.pop(system_id, None)
             service_dir = _SYSTEMS_ROOT / system.folder
-            if not service_dir.is_dir():
+            if not service_dir.is_dir() or self._healthcheck(system):
                 raise TargetSystemStartError
             data_dir = service_dir / "data"
             data_dir.mkdir(exist_ok=True)
+            _remove_stale_db(data_dir, system.database_filename)
             process_env = dict(self._env)
             if system.test_mode_variable:
                 process_env[system.test_mode_variable] = "1"
@@ -209,6 +211,18 @@ class TargetSystemManager:
                     process.wait()
             return self._public_item(system)
 
+    def reset(self, system_id: str) -> dict[str, str]:
+        """Stop, wipe the local SQLite database and restart one built-in benchmark service."""
+        self.stop(system_id)
+        return self.start(system_id)
+
+    def reset_if_running(self, system_id: str) -> None:
+        """Reset a managed benchmark service's SQLite DB before a run if it is currently up."""
+        with self._lock:
+            is_running = system_id in self._processes
+        if is_running:
+            self.reset(system_id)
+
     def stop_all(self) -> None:
         """Stop every managed service when the console exits."""
         for system_id in tuple(self._processes):
@@ -230,6 +244,15 @@ class TargetSystemManager:
         else:
             state = "running" if self._healthcheck(system) else "starting"
         return {"id": system.id, "name": system.name, "state": state}
+
+
+def _remove_stale_db(data_dir: Path, filename: str) -> None:
+    """Remove leftover SQLite files before a clean benchmark start."""
+    for suffix in _SQLITE_SIDECAR_SUFFIXES:
+        try:
+            (data_dir / f"{filename}{suffix}").unlink(missing_ok=True)
+        except OSError as exc:
+            raise TargetSystemStartError from exc
 
 
 def _target_is_healthy(system: TargetSystem) -> bool:

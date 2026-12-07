@@ -11,11 +11,11 @@ from src.domain.policy import FactEquals, PolicyScope
 from src.domain.semantic_model import SemanticClaim
 from src.domain.symbol_inventory import SymbolOccurrence
 from src.kernel.hashing import sha256_hex
-from src.modules.doc_analysis.ownership_drafting import (
+from src.modules.doc_analysis.policy_projection import compile_policy
+from src.modules.doc_analysis.s4_ownership_drafting import (
     encode_explicit_ownership,
     encode_explicit_public_fields,
 )
-from src.modules.doc_analysis.policy_projection import compile_policy
 from src.modules.doc_analysis.source_snapshot import build_source_snapshot
 
 pytestmark = pytest.mark.unit

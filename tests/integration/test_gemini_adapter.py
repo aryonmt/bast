@@ -11,6 +11,7 @@ from pydantic import BaseModel
 
 from src.adapters.llm.gemini import DEFAULT_RETRY_SECONDS, GeminiProvider
 from src.ports.llm_provider import (
+    LlmModelNotFoundError,
     LlmOutputInvalidError,
     LlmRequest,
     LlmUnavailableError,
@@ -353,3 +354,19 @@ def test_a_transient_overload_is_retried_before_giving_up() -> None:
     assert response.parsed == Answer(items=[])
     assert len(calls) == 2
     assert waits == [DEFAULT_RETRY_SECONDS]
+
+
+def test_model_not_found_raises_model_error_naming_the_model_without_the_key() -> None:
+    def handler(_req: httpx.Request) -> httpx.Response:
+        return httpx.Response(
+            404,
+            json={"error": {"message": "models/model-x is not found for API version v1beta"}},
+        )
+
+    with pytest.raises(LlmModelNotFoundError) as exc:
+        provider(handler).generate_structured(request())
+
+    assert "model-x" in str(exc.value)
+    assert "not found" in str(exc.value)
+    assert FAKE_KEY not in str(exc.value)
+    assert isinstance(exc.value, LlmUnavailableError)

@@ -32,18 +32,20 @@ def fetch_openapi(
     *,
     timeout_seconds: float,
     cancel_event: threading.Event | None = None,
+    path: str = OPENAPI_PATH,
+    close_on_abandon: bool = True,
 ) -> dict[str, Any]:
     """Return the OpenAPI document, or ``{}`` when it is unavailable, late or cancelled."""
     if _is_cancelled(cancel_event):
         return {}
     box = _FetchBox()
     fetcher = threading.Thread(
-        target=box.load, args=(probe, cancel_event), name="bast-openapi-fetch", daemon=True
+        target=box.load, args=(probe, cancel_event, path), name="bast-openapi-fetch", daemon=True
     )
     fetcher.start()
     _wait(box.done, timeout_seconds, cancel_event)
     result = box.finish(cancel_event)
-    if box.abandoned.is_set():
+    if box.abandoned.is_set() and close_on_abandon:
         _close(probe)
     fetcher.join(timeout=_JOIN_TIMEOUT_SECONDS)
     return result
@@ -58,12 +60,14 @@ class _FetchBox:
         self._lock = threading.Lock()
         self._doc: dict[str, Any] | None = None
 
-    def load(self, probe: OpenApiSource, cancel_event: threading.Event | None) -> None:
+    def load(
+        self, probe: OpenApiSource, cancel_event: threading.Event | None, path: str = OPENAPI_PATH
+    ) -> None:
         """Fetch on the worker thread; store the result only if nobody abandoned the fetch."""
         try:
             if _is_cancelled(cancel_event) or self.abandoned.is_set():
                 return
-            doc = probe.get_json(OPENAPI_PATH)
+            doc = probe.get_json(path)
         except Exception:  # noqa: BLE001 - optional probe failures must not fail the run
             if not self.abandoned.is_set():
                 logger.warning("OpenAPI fetch failed; continuing without OpenAPI")

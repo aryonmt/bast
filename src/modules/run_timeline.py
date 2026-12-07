@@ -24,6 +24,9 @@ _LIVE_ARTIFACTS = {
     "s05_matrix": ("matrix.json", "analysis_manifest.json"),
     "s06_system_map": ("api_catalog.json", "system_map.json"),
     "s07_objectives": ("objectives.json", "objectives_report.md"),
+    "s08_agent_loop": ("probes.json", "execution_results.json"),
+    "s09_adjudicator": ("findings.json",),
+    "s10_report": ("summary.json", "final_report.md"),
 }
 _STAGE_PREFIXES: tuple[tuple[str, str], ...] = (
     ("s04-", "s04_semantic_judge"),
@@ -73,6 +76,7 @@ class Timeline:
     warnings: list[str] = field(default_factory=list)
     active_stage: str | None = None
     llm_calls: list[dict[str, object]] = field(default_factory=list)
+    activity: list[dict[str, object]] = field(default_factory=list)
 
 
 def build_timeline(run_dir: Path) -> Timeline:
@@ -125,6 +129,7 @@ def build_timeline(run_dir: Path) -> Timeline:
             view.artifacts = [artifact for artifact in artifacts if artifact in visible_files]
     timeline.active_stage = _active_stage(run_dir, stages)
     timeline.llm_calls = _llm_calls(run_dir)
+    timeline.activity = _activity_entries(run_dir)
     return timeline
 
 
@@ -163,6 +168,13 @@ def _llm_calls(run_dir: Path) -> list[dict[str, object]]:
     if not isinstance(calls, list):
         return []
     return [{**call, "stage": _stage_for_call(call)} for call in calls if isinstance(call, dict)]
+
+
+def _activity_entries(run_dir: Path) -> list[dict[str, object]]:
+    entries = _read_object(console_path(run_dir, "activity_log.json")).get("entries")
+    if not isinstance(entries, list):
+        return []
+    return [entry for entry in entries if isinstance(entry, dict)]
 
 
 def _files(run_dir: Path) -> list[FileEntry]:

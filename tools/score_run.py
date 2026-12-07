@@ -78,13 +78,11 @@ def _role_of(username: str | None, accounts: dict[str, Any] | None) -> str | Non
 
 
 def _scenario_text(scenario: dict[str, Any]) -> str:
-    evidence = scenario.get("required_evidence") or {}
     parts = [
         scenario.get("title", ""),
         scenario.get("target_condition", ""),
         *scenario.get("preconditions", ()),
         *scenario.get("attack_steps", ()),
-        *(str(evidence.get(key) or "") for key in ("field_path", "expected_value", "description")),
     ]
     return " ".join(str(part) for part in parts)
 

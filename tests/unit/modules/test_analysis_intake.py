@@ -7,7 +7,7 @@ import pytest
 from src.domain.structural_model import OverrideOutcome
 from src.kernel.errors import Stage3DocumentMismatchError
 from src.modules.doc_analysis.analysis_intake import build_intake
-from src.modules.doc_analysis.intake_overrides import build_override_directives
+from src.modules.doc_analysis.s3_intake_overrides import build_override_directives
 
 pytestmark = pytest.mark.unit
 

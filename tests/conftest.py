@@ -10,10 +10,10 @@ from pathlib import Path
 
 import pytest
 
-from src.adapters.markdown.parser import MarkdownDocumentParser
+from src.adapters.markdown.s1_parser import MarkdownDocumentParser
 from src.domain.request import DocumentInput, RunRequest
 from src.modules.default_stages import build_default_stages
-from src.modules.doc_analysis.s01_ingest import IngestLimits
+from src.modules.doc_analysis.s1_ingest import IngestLimits
 from src.modules.pipeline import PipelineRunner, RunnerDeps
 from src.ports.trace import TraceSink
 from tests.fakes.llm import ScriptedLlm

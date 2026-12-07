@@ -10,16 +10,20 @@ Run-folder artifacts written by the API layer:
 
 from __future__ import annotations
 
+import contextlib
 import json
 import logging
 import threading
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, Any
+from urllib.parse import urlparse
 
 from src.domain.request import DocumentInput, RunRequest
 from src.domain.run import RunState, RunStatus
+from src.domain.system_map import AccountRef
 from src.entrypoints.api.errors import ApiError
+from src.entrypoints.api.openapi_fetch import OPENAPI_PATH, fetch_openapi
 from src.entrypoints.api.run_metadata import read_run_inputs, write_api_metadata
 from src.entrypoints.api.status_io import StatusIO
 from src.entrypoints.api.validation import ValidatedTarget, validate_run_id
@@ -136,6 +140,8 @@ class RunManager:
                         cancel_event=cancel_event,
                         target=target,
                         token_env=_token_env(req),
+                        accounts=_account_refs(req),
+                        openapi_path=_openapi_path(req),
                     ),
                 ),
                 name=f"bast-run-{run_id}",
@@ -175,6 +181,20 @@ class RunManager:
         parsed: dict[str, Any] = json.loads(raw)
         return parsed
 
+    def get_report_markdown(self, run_id: str) -> str:
+        """Return ``final_report.md`` text if the run is finished and the report exists."""
+        status = self.get_status(run_id)
+        if status.state in _ACTIVE_STATES:
+            raise ApiError(409, "REPORT_NOT_READY", "Run is still in progress.")
+        try:
+            return self._store.read_text(status.run_id, "final_report.md")
+        except BastError as exc:
+            raise ApiError(
+                409,
+                "REPORT_NOT_READY",
+                "Markdown report is not available for this run.",
+            ) from exc
+
     def cancel_run(self, run_id: str) -> RunStatus:
         """Signal cancellation for an active run; returns 409 if already finished."""
         status = self.get_status(run_id)
@@ -191,13 +211,10 @@ class RunManager:
 
     def _run_worker(self, job: _WorkerJob) -> None:
         run_id = job.run_id
+        inputs: TargetInputs | None = None
         try:
             self._mark_running(run_id)
-            inputs = (
-                self._target_inputs_factory(job.target, job.token_env, job.cancel_event)
-                if self._target_inputs_factory is not None
-                else None
-            )
+            inputs = self._prepare_target_inputs(job)
             runner = self._runner_factory(inputs)
             runner.run(job.pipeline_req, run_id=run_id, is_cancelled=job.cancel_event.is_set)
         except Exception as exc:
@@ -205,11 +222,33 @@ class RunManager:
             code = exc.code if isinstance(exc, BastError) else "INTERNAL_ERROR"
             self._ensure_error_status(run_id, code)
         finally:
+            _close_probe(inputs)
             with self._lock:
                 if self._active_run_id == run_id:
                     self._active_run_id = None
                     self._cancel_event = None
                     self._thread = None
+
+    def _prepare_target_inputs(self, job: _WorkerJob) -> TargetInputs | None:
+        if self._target_inputs_factory is None:
+            return None
+        inputs = self._target_inputs_factory(job.target, job.token_env, job.cancel_event)
+        if inputs is None:
+            return None
+        if job.accounts and not inputs.accounts:
+            inputs = replace(inputs, accounts=job.accounts)
+        if job.openapi_path and job.openapi_path != OPENAPI_PATH:
+            custom_doc = fetch_openapi(
+                inputs.probe,
+                timeout_seconds=2.0,
+                cancel_event=job.cancel_event,
+                path=job.openapi_path,
+                close_on_abandon=False,
+            )
+            if not custom_doc:
+                logger.warning("Custom OpenAPI fetch failed for %s", job.openapi_path)
+            inputs = replace(inputs, openapi=custom_doc)
+        return inputs
 
     def _wait_if_active_run_finished(self) -> None:
         with self._lock:
@@ -281,8 +320,35 @@ class _WorkerJob:
     cancel_event: threading.Event
     target: ValidatedTarget
     token_env: str | None
+    accounts: tuple[AccountRef, ...] = ()
+    openapi_path: str | None = None
 
 
 def _token_env(req: CreateRunRequest) -> str | None:
     """Name of the environment variable holding the test system's bearer token, if requested."""
     return req.target.token_env
+
+
+def _account_refs(req: CreateRunRequest) -> tuple[AccountRef, ...]:
+    return tuple(
+        AccountRef(role=acc.role, username=acc.username, password_env=acc.password_env)
+        for acc in req.accounts
+    )
+
+
+def _close_probe(inputs: TargetInputs | None) -> None:
+    if inputs is None:
+        return
+    close = getattr(inputs.probe, "close", None)
+    if callable(close):
+        with contextlib.suppress(OSError):
+            close()
+
+
+def _openapi_path(req: CreateRunRequest) -> str | None:
+    if req.api_docs is None:
+        return None
+    parsed = urlparse(req.api_docs.openapi_url)
+    if not parsed.path:
+        return None
+    return f"{parsed.path}?{parsed.query}" if parsed.query else parsed.path

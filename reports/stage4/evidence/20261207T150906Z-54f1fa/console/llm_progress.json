@@ -1,0 +1,2981 @@
+{
+  "calls": [
+    {
+      "batch_id": "s01_p01",
+      "pass": "pass1_section",
+      "attempt": 1,
+      "call_ref": "20261207T150906Z-54f1fa/s02-001",
+      "state": "ok",
+      "started_at": "2026-12-07T15:09:20.139+00:00",
+      "ended_at": "2026-12-07T15:10:21.748+00:00",
+      "error": null,
+      "key_errors": [
+        "BAST_GEMINI_API_KEY · HTTP 503",
+        "BAST_GEMINI_API_KEY_3 · HTTP 503",
+        "BAST_GEMINI_API_KEY_7 · HTTP 503",
+        "BAST_GEMINI_API_KEY_9 · HTTP 503"
+      ]
+    },
+    {
+      "batch_id": "s01_p02",
+      "pass": "pass1_section",
+      "attempt": 1,
+      "call_ref": "20261207T150906Z-54f1fa/s02-002",
+      "state": "ok",
+      "started_at": "2026-12-07T15:09:20.163+00:00",
+      "ended_at": "2026-12-07T15:09:41.172+00:00",
+      "error": null,
+      "key_errors": [
+        "BAST_GEMINI_API_KEY_2 · HTTP 503"
+      ]
+    },
+    {
+      "batch_id": "s01_p03",
+      "pass": "pass1_section",
+      "attempt": 1,
+      "call_ref": "20261207T150906Z-54f1fa/s02-003",
+      "state": "ok",
+      "started_at": "2026-12-07T15:09:20.174+00:00",
+      "ended_at": "2026-12-07T15:09:37.840+00:00",
+      "error": null,
+      "key_errors": [
+        "BAST_GEMINI_API_KEY_4 · HTTP 503"
+      ]
+    },
+    {
+      "batch_id": "s02_p01",
+      "pass": "pass1_section",
+      "attempt": 1,
+      "call_ref": "20261207T150906Z-54f1fa/s02-004",
+      "state": "unavailable",
+      "started_at": "2026-12-07T15:09:37.853+00:00",
+      "ended_at": "2026-12-07T15:11:20.202+00:00",
+      "error": "gemini answered HTTP 429",
+      "key_errors": [
+        "BAST_GEMINI_API_KEY_8 · HTTP 503",
+        "BAST_GEMINI_API_KEY · HTTP 503",
+        "BAST_GEMINI_API_KEY_5 · HTTP 503",
+        "BAST_GEMINI_API_KEY_2 · HTTP 503",
+        "BAST_GEMINI_API_KEY_7 · HTTP 503",
+        "BAST_GEMINI_API_KEY_4 · HTTP 503",
+        "BAST_GEMINI_API_KEY_3 · HTTP 503",
+        "BAST_GEMINI_API_KEY_6 · HTTP 503",
+        "BAST_GEMINI_API_KEY_5 · HTTP 429",
+        "BAST_GEMINI_API_KEY_9 · HTTP 429"
+      ]
+    },
+    {
+      "batch_id": "s02_p02",
+      "pass": "pass1_section",
+      "attempt": 1,
+      "call_ref": "20261207T150906Z-54f1fa/s02-005",
+      "state": "ok",
+      "started_at": "2026-12-07T15:09:41.177+00:00",
+      "ended_at": "2026-12-07T15:11:22.882+00:00",
+      "error": null,
+      "key_errors": [
+        "BAST_GEMINI_API_KEY_6 · HTTP 503",
+        "BAST_GEMINI_API_KEY_9 · HTTP 503",
+        "BAST_GEMINI_API_KEY_8 · HTTP 503"
+      ]
+    },
+    {
+      "batch_id": "s03_p01",
+      "pass": "pass1_section",
+      "attempt": 1,
+      "call_ref": "20261207T150906Z-54f1fa/s02-006",
+      "state": "unavailable",
+      "started_at": "2026-12-07T15:10:21.763+00:00",
+      "ended_at": "2026-12-07T15:19:33.144+00:00",
+      "error": "gemini request failed: ReadTimeout",
+      "key_errors": [
+        "BAST_GEMINI_API_KEY_3 · ReadTimeout",
+        "BAST_GEMINI_API_KEY_4 · HTTP 429",
+        "BAST_GEMINI_API_KEY_7 · HTTP 429",
+        "BAST_GEMINI_API_KEY_8 · HTTP 429",
+        "BAST_GEMINI_API_KEY_2 · ReadTimeout"
+      ]
+    },
+    {
+      "batch_id": "s02_p01",
+      "pass": "pass1_section",
+      "attempt": 2,
+      "call_ref": "20261207T150906Z-54f1fa/s02-007",
+      "state": "unavailable",
+      "started_at": "2026-12-07T15:11:20.205+00:00",
+      "ended_at": "2026-12-07T15:17:29.826+00:00",
+      "error": "gemini answered HTTP 503",
+      "key_errors": [
+        "BAST_GEMINI_API_KEY · HTTP 429",
+        "BAST_GEMINI_API_KEY_7 · HTTP 429",
+        "BAST_GEMINI_API_KEY_8 · HTTP 429",
+        "BAST_GEMINI_API_KEY_6 · HTTP 429",
+        "BAST_GEMINI_API_KEY_9 · HTTP 429",
+        "BAST_GEMINI_API_KEY_2 · HTTP 429",
+        "BAST_GEMINI_API_KEY_4 · HTTP 503",
+        "BAST_GEMINI_API_KEY_6 · HTTP 503",
+        "BAST_GEMINI_API_KEY_9 · HTTP 503",
+        "BAST_GEMINI_API_KEY · HTTP 503"
+      ]
+    },
+    {
+      "batch_id": "s02_p02",
+      "pass": "pass1_section",
+      "attempt": 1,
+      "call_ref": "20261207T150906Z-54f1fa/s02-008",
+      "state": "unavailable",
+      "started_at": "2026-12-07T15:11:22.887+00:00",
+      "ended_at": "2026-12-07T15:18:16.816+00:00",
+      "error": "gemini answered HTTP 503",
+      "key_errors": [
+        "BAST_GEMINI_API_KEY_3 · HTTP 429",
+        "BAST_GEMINI_API_KEY_7 · HTTP 429",
+        "BAST_GEMINI_API_KEY · HTTP 429",
+        "BAST_GEMINI_API_KEY_5 · HTTP 429",
+        "BAST_GEMINI_API_KEY_9 · HTTP 429",
+        "BAST_GEMINI_API_KEY_3 · HTTP 503",
+        "BAST_GEMINI_API_KEY_5 · HTTP 503",
+        "BAST_GEMINI_API_KEY_7 · HTTP 503",
+        "BAST_GEMINI_API_KEY_8 · HTTP 503",
+        "BAST_GEMINI_API_KEY_2 · HTTP 503",
+        "BAST_GEMINI_API_KEY_4 · HTTP 503"
+      ]
+    },
+    {
+      "batch_id": "s02_p01",
+      "pass": "pass1_section",
+      "attempt": 3,
+      "call_ref": "20261207T150906Z-54f1fa/s02-009",
+      "state": "unavailable",
+      "started_at": "2026-12-07T15:17:29.831+00:00",
+      "ended_at": "2026-12-07T15:20:29.258+00:00",
+      "error": "gemini answered HTTP 503",
+      "key_errors": [
+        "BAST_GEMINI_API_KEY_3 · HTTP 503",
+        "BAST_GEMINI_API_KEY_4 · HTTP 503",
+        "BAST_GEMINI_API_KEY_7 · HTTP 503",
+        "BAST_GEMINI_API_KEY_9 · HTTP 429",
+        "BAST_GEMINI_API_KEY · HTTP 503",
+        "BAST_GEMINI_API_KEY_5 · HTTP 503",
+        "BAST_GEMINI_API_KEY_9 · HTTP 503",
+        "BAST_GEMINI_API_KEY_6 · HTTP 503"
+      ]
+    },
+    {
+      "batch_id": "s02_p02",
+      "pass": "pass1_section",
+      "attempt": 2,
+      "call_ref": "20261207T150906Z-54f1fa/s02-010",
+      "state": "ok",
+      "started_at": "2026-12-07T15:18:16.821+00:00",
+      "ended_at": "2026-12-07T15:20:16.508+00:00",
+      "error": null,
+      "key_errors": [
+        "BAST_GEMINI_API_KEY_2 · HTTP 503",
+        "BAST_GEMINI_API_KEY_8 · HTTP 503"
+      ]
+    },
+    {
+      "batch_id": "s03_p01",
+      "pass": "pass1_section",
+      "attempt": 2,
+      "call_ref": "20261207T150906Z-54f1fa/s02-011",
+      "state": "ok",
+      "started_at": "2026-12-07T15:19:33.148+00:00",
+      "ended_at": "2026-12-07T15:20:26.323+00:00",
+      "error": null
+    },
+    {
+      "batch_id": "s03_p02",
+      "pass": "pass1_section",
+      "attempt": 1,
+      "call_ref": "20261207T150906Z-54f1fa/s02-012",
+      "state": "ok",
+      "started_at": "2026-12-07T15:20:16.525+00:00",
+      "ended_at": "2026-12-07T15:21:33.577+00:00",
+      "error": null,
+      "key_errors": [
+        "BAST_GEMINI_API_KEY_3 · HTTP 503",
+        "BAST_GEMINI_API_KEY_2 · HTTP 503",
+        "BAST_GEMINI_API_KEY_8 · HTTP 503",
+        "BAST_GEMINI_API_KEY_6 · HTTP 503"
+      ]
+    },
+    {
+      "batch_id": "s03_p01",
+      "pass": "pass1_section",
+      "attempt": 1,
+      "call_ref": "20261207T150906Z-54f1fa/s02-013",
+      "state": "ok",
+      "started_at": "2026-12-07T15:20:26.336+00:00",
+      "ended_at": "2026-12-07T15:22:03.246+00:00",
+      "error": null,
+      "key_errors": [
+        "BAST_GEMINI_API_KEY_4 · HTTP 503",
+        "BAST_GEMINI_API_KEY_7 · HTTP 503",
+        "BAST_GEMINI_API_KEY_8 · HTTP 503",
+        "BAST_GEMINI_API_KEY_9 · HTTP 503",
+        "BAST_GEMINI_API_KEY_5 · HTTP 429"
+      ]
+    },
+    {
+      "batch_id": "s02_p01",
+      "pass": "pass1_section",
+      "attempt": 4,
+      "call_ref": "20261207T150906Z-54f1fa/s02-014",
+      "state": "unavailable",
+      "started_at": "2026-12-07T15:20:29.272+00:00",
+      "ended_at": "2026-12-07T15:25:32.771+00:00",
+      "error": "gemini answered HTTP 429",
+      "key_errors": [
+        "BAST_GEMINI_API_KEY_5 · HTTP 503",
+        "BAST_GEMINI_API_KEY · HTTP 503",
+        "BAST_GEMINI_API_KEY_9 · HTTP 503",
+        "BAST_GEMINI_API_KEY_3 · HTTP 503",
+        "BAST_GEMINI_API_KEY_4 · HTTP 503",
+        "BAST_GEMINI_API_KEY_7 · HTTP 429",
+        "BAST_GEMINI_API_KEY_3 · HTTP 429",
+        "BAST_GEMINI_API_KEY_4 · HTTP 429",
+        "BAST_GEMINI_API_KEY · HTTP 429",
+        "BAST_GEMINI_API_KEY_9 · HTTP 429"
+      ]
+    },
+    {
+      "batch_id": "s03_p03",
+      "pass": "pass1_section",
+      "attempt": 1,
+      "call_ref": "20261207T150906Z-54f1fa/s02-015",
+      "state": "ok",
+      "started_at": "2026-12-07T15:21:33.609+00:00",
+      "ended_at": "2026-12-07T15:22:15.651+00:00",
+      "error": null,
+      "key_errors": [
+        "BAST_GEMINI_API_KEY_7 · HTTP 503",
+        "BAST_GEMINI_API_KEY_2 · HTTP 503"
+      ]
+    },
+    {
+      "batch_id": "s04_p01",
+      "pass": "pass1_section",
+      "attempt": 1,
+      "call_ref": "20261207T150906Z-54f1fa/s02-016",
+      "state": "ok",
+      "started_at": "2026-12-07T15:22:03.269+00:00",
+      "ended_at": "2026-12-07T15:27:04.231+00:00",
+      "error": null,
+      "key_errors": [
+        "BAST_GEMINI_API_KEY_6 · HTTP 429",
+        "BAST_GEMINI_API_KEY_9 · HTTP 429",
+        "BAST_GEMINI_API_KEY_8 · HTTP 429",
+        "BAST_GEMINI_API_KEY_2 · HTTP 429",
+        "BAST_GEMINI_API_KEY · HTTP 429",
+        "BAST_GEMINI_API_KEY_5 · HTTP 503",
+        "BAST_GEMINI_API_KEY_7 · HTTP 503",
+        "BAST_GEMINI_API_KEY_8 · HTTP 503"
+      ]
+    },
+    {
+      "batch_id": "s04_p02",
+      "pass": "pass1_section",
+      "attempt": 1,
+      "call_ref": "20261207T150906Z-54f1fa/s02-017",
+      "state": "ok",
+      "started_at": "2026-12-07T15:22:15.657+00:00",
+      "ended_at": "2026-12-07T15:27:20.777+00:00",
+      "error": null,
+      "key_errors": [
+        "BAST_GEMINI_API_KEY_5 · HTTP 429",
+        "BAST_GEMINI_API_KEY_2 · HTTP 429",
+        "BAST_GEMINI_API_KEY_7 · HTTP 429"
+      ]
+    },
+    {
+      "batch_id": "s02_p01",
+      "pass": "pass1_section",
+      "attempt": 5,
+      "call_ref": "20261207T150906Z-54f1fa/s02-018",
+      "state": "unavailable",
+      "started_at": "2026-12-07T15:25:32.780+00:00",
+      "ended_at": "2026-12-07T15:34:05.816+00:00",
+      "error": "gemini request failed: ReadTimeout",
+      "key_errors": [
+        "BAST_GEMINI_API_KEY_6 · ReadTimeout",
+        "BAST_GEMINI_API_KEY_2 · HTTP 429",
+        "BAST_GEMINI_API_KEY_3 · HTTP 429",
+        "BAST_GEMINI_API_KEY_7 · ReadTimeout"
+      ]
+    },
+    {
+      "batch_id": "s04_p03",
+      "pass": "pass1_section",
+      "attempt": 1,
+      "call_ref": "20261207T150906Z-54f1fa/s02-019",
+      "state": "ok",
+      "started_at": "2026-12-07T15:27:04.238+00:00",
+      "ended_at": "2026-12-07T15:27:34.418+00:00",
+      "error": null,
+      "key_errors": [
+        "BAST_GEMINI_API_KEY · HTTP 503",
+        "BAST_GEMINI_API_KEY_2 · HTTP 503"
+      ]
+    },
+    {
+      "batch_id": "s05_p01",
+      "pass": "pass1_section",
+      "attempt": 1,
+      "call_ref": "20261207T150906Z-54f1fa/s02-020",
+      "state": "unavailable",
+      "started_at": "2026-12-07T15:27:20.811+00:00",
+      "ended_at": "2026-12-07T15:28:56.889+00:00",
+      "error": "gemini answered HTTP 429",
+      "key_errors": [
+        "BAST_GEMINI_API_KEY_3 · HTTP 503",
+        "BAST_GEMINI_API_KEY_5 · HTTP 503",
+        "BAST_GEMINI_API_KEY_7 · HTTP 503",
+        "BAST_GEMINI_API_KEY_6 · HTTP 503",
+        "BAST_GEMINI_API_KEY_8 · HTTP 503",
+        "BAST_GEMINI_API_KEY_2 · HTTP 429",
+        "BAST_GEMINI_API_KEY_9 · HTTP 503",
+        "BAST_GEMINI_API_KEY · HTTP 503",
+        "BAST_GEMINI_API_KEY_4 · HTTP 429",
+        "BAST_GEMINI_API_KEY_8 · HTTP 429"
+      ]
+    },
+    {
+      "batch_id": "s05_p02",
+      "pass": "pass1_section",
+      "attempt": 1,
+      "call_ref": "20261207T150906Z-54f1fa/s02-021",
+      "state": "unavailable",
+      "started_at": "2026-12-07T15:27:34.429+00:00",
+      "ended_at": "2026-12-07T15:31:41.863+00:00",
+      "error": "gemini answered HTTP 503",
+      "key_errors": [
+        "BAST_GEMINI_API_KEY_9 · HTTP 503",
+        "BAST_GEMINI_API_KEY · HTTP 503",
+        "BAST_GEMINI_API_KEY_4 · HTTP 503",
+        "BAST_GEMINI_API_KEY_5 · HTTP 503",
+        "BAST_GEMINI_API_KEY_3 · HTTP 503",
+        "BAST_GEMINI_API_KEY_6 · HTTP 503",
+        "BAST_GEMINI_API_KEY_2 · HTTP 429",
+        "BAST_GEMINI_API_KEY_5 · HTTP 429"
+      ]
+    },
+    {
+      "batch_id": "s05_p01",
+      "pass": "pass1_section",
+      "attempt": 2,
+      "call_ref": "20261207T150906Z-54f1fa/s02-022",
+      "state": "ok",
+      "started_at": "2026-12-07T15:28:56.893+00:00",
+      "ended_at": "2026-12-07T15:31:56.435+00:00",
+      "error": null,
+      "key_errors": [
+        "BAST_GEMINI_API_KEY_9 · HTTP 429",
+        "BAST_GEMINI_API_KEY_6 · HTTP 429",
+        "BAST_GEMINI_API_KEY_8 · HTTP 503",
+        "BAST_GEMINI_API_KEY_2 · HTTP 503",
+        "BAST_GEMINI_API_KEY_3 · HTTP 503"
+      ]
+    },
+    {
+      "batch_id": "s05_p02",
+      "pass": "pass1_section",
+      "attempt": 2,
+      "call_ref": "20261207T150906Z-54f1fa/s02-023",
+      "state": "unavailable",
+      "started_at": "2026-12-07T15:31:41.878+00:00",
+      "ended_at": "2026-12-07T15:33:45.750+00:00",
+      "error": "gemini answered HTTP 503",
+      "key_errors": [
+        "BAST_GEMINI_API_KEY_4 · HTTP 503",
+        "BAST_GEMINI_API_KEY_6 · HTTP 503",
+        "BAST_GEMINI_API_KEY_7 · HTTP 503",
+        "BAST_GEMINI_API_KEY_5 · HTTP 503",
+        "BAST_GEMINI_API_KEY_8 · HTTP 503",
+        "BAST_GEMINI_API_KEY · HTTP 503",
+        "BAST_GEMINI_API_KEY_2 · HTTP 503",
+        "BAST_GEMINI_API_KEY_3 · HTTP 503"
+      ]
+    },
+    {
+      "batch_id": "s06_p01",
+      "pass": "pass1_section",
+      "attempt": 1,
+      "call_ref": "20261207T150906Z-54f1fa/s02-024",
+      "state": "ok",
+      "started_at": "2026-12-07T15:31:56.438+00:00",
+      "ended_at": "2026-12-07T15:34:41.188+00:00",
+      "error": null,
+      "key_errors": [
+        "BAST_GEMINI_API_KEY_5 · HTTP 503",
+        "BAST_GEMINI_API_KEY_9 · HTTP 503",
+        "BAST_GEMINI_API_KEY_4 · HTTP 503",
+        "BAST_GEMINI_API_KEY_7 · HTTP 503",
+        "BAST_GEMINI_API_KEY_8 · HTTP 503",
+        "BAST_GEMINI_API_KEY · HTTP 503",
+        "BAST_GEMINI_API_KEY_4 · HTTP 429"
+      ]
+    },
+    {
+      "batch_id": "s05_p02",
+      "pass": "pass1_section",
+      "attempt": 3,
+      "call_ref": "20261207T150906Z-54f1fa/s02-025",
+      "state": "unavailable",
+      "started_at": "2026-12-07T15:33:45.753+00:00",
+      "ended_at": "2026-12-07T15:47:01.052+00:00",
+      "error": "gemini request failed: ConnectError",
+      "key_errors": [
+        "BAST_GEMINI_API_KEY_2 · HTTP 429",
+        "BAST_GEMINI_API_KEY_3 · HTTP 429",
+        "BAST_GEMINI_API_KEY_9 · HTTP 429",
+        "BAST_GEMINI_API_KEY_6 · HTTP 429",
+        "BAST_GEMINI_API_KEY_8 · HTTP 429",
+        "BAST_GEMINI_API_KEY_5 · HTTP 503",
+        "BAST_GEMINI_API_KEY_3 · HTTP 503",
+        "BAST_GEMINI_API_KEY_5 · ConnectError",
+        "BAST_GEMINI_API_KEY_6 · ConnectError",
+        "BAST_GEMINI_API_KEY_2 · ConnectError",
+        "BAST_GEMINI_API_KEY_7 · ConnectError"
+      ]
+    },
+    {
+      "batch_id": "s02_p01",
+      "pass": "pass1_section",
+      "attempt": 6,
+      "call_ref": "20261207T150906Z-54f1fa/s02-026",
+      "state": "ok",
+      "started_at": "2026-12-07T15:34:05.818+00:00",
+      "ended_at": "2026-12-07T15:49:39.891+00:00",
+      "error": null,
+      "key_errors": [
+        "BAST_GEMINI_API_KEY_6 · HTTP 429",
+        "BAST_GEMINI_API_KEY_7 · ReadTimeout",
+        "BAST_GEMINI_API_KEY_8 · ConnectError",
+        "BAST_GEMINI_API_KEY_9 · ConnectError",
+        "BAST_GEMINI_API_KEY_4 · ConnectError",
+        "BAST_GEMINI_API_KEY_9 · HTTP 503"
+      ]
+    },
+    {
+      "batch_id": "s06_p01",
+      "pass": "pass1_section",
+      "attempt": 1,
+      "call_ref": "20261207T150906Z-54f1fa/s02-027",
+      "state": "ok",
+      "started_at": "2026-12-07T15:34:41.209+00:00",
+      "ended_at": "2026-12-07T15:49:19.569+00:00",
+      "error": null,
+      "key_errors": [
+        "BAST_GEMINI_API_KEY · HTTP 429",
+        "BAST_GEMINI_API_KEY_2 · HTTP 429",
+        "BAST_GEMINI_API_KEY_9 · HTTP 429",
+        "BAST_GEMINI_API_KEY_4 · ConnectError",
+        "BAST_GEMINI_API_KEY_7 · ConnectError",
+        "BAST_GEMINI_API_KEY · ConnectError",
+        "BAST_GEMINI_API_KEY_3 · ConnectError",
+        "BAST_GEMINI_API_KEY_6 · ConnectError",
+        "BAST_GEMINI_API_KEY · HTTP 503"
+      ]
+    },
+    {
+      "batch_id": "s05_p02",
+      "pass": "pass1_section",
+      "attempt": 4,
+      "call_ref": "20261207T150906Z-54f1fa/s02-028",
+      "state": "unavailable",
+      "started_at": "2026-12-07T15:47:01.059+00:00",
+      "ended_at": "2026-12-07T15:51:20.230+00:00",
+      "error": "gemini answered HTTP 503",
+      "key_errors": [
+        "BAST_GEMINI_API_KEY_2 · HTTP 503",
+        "BAST_GEMINI_API_KEY_5 · HTTP 503",
+        "BAST_GEMINI_API_KEY_6 · HTTP 503",
+        "BAST_GEMINI_API_KEY_7 · HTTP 503",
+        "BAST_GEMINI_API_KEY_3 · HTTP 503",
+        "BAST_GEMINI_API_KEY_9 · HTTP 503",
+        "BAST_GEMINI_API_KEY_8 · HTTP 503"
+      ]
+    },
+    {
+      "batch_id": "s06_p02",
+      "pass": "pass1_section",
+      "attempt": 1,
+      "call_ref": "20261207T150906Z-54f1fa/s02-029",
+      "state": "unavailable",
+      "started_at": "2026-12-07T15:49:19.578+00:00",
+      "ended_at": "2026-12-07T15:51:38.644+00:00",
+      "error": "gemini answered HTTP 429",
+      "key_errors": [
+        "BAST_GEMINI_API_KEY_8 · HTTP 503",
+        "BAST_GEMINI_API_KEY_4 · HTTP 503",
+        "BAST_GEMINI_API_KEY · HTTP 503",
+        "BAST_GEMINI_API_KEY_2 · HTTP 503",
+        "BAST_GEMINI_API_KEY_9 · HTTP 503",
+        "BAST_GEMINI_API_KEY_3 · HTTP 503",
+        "BAST_GEMINI_API_KEY · HTTP 429",
+        "BAST_GEMINI_API_KEY_6 · HTTP 503",
+        "BAST_GEMINI_API_KEY_4 · HTTP 429"
+      ]
+    },
+    {
+      "batch_id": "s06_p03",
+      "pass": "pass1_section",
+      "attempt": 1,
+      "call_ref": "20261207T150906Z-54f1fa/s02-030",
+      "state": "ok",
+      "started_at": "2026-12-07T15:49:39.902+00:00",
+      "ended_at": "2026-12-07T15:50:11.915+00:00",
+      "error": null,
+      "key_errors": [
+        "BAST_GEMINI_API_KEY_3 · HTTP 503"
+      ]
+    },
+    {
+      "batch_id": "s07_p01",
+      "pass": "pass1_section",
+      "attempt": 1,
+      "call_ref": "20261207T150906Z-54f1fa/s02-031",
+      "state": "unavailable",
+      "started_at": "2026-12-07T15:50:11.924+00:00",
+      "ended_at": "2026-12-07T15:56:55.101+00:00",
+      "error": "gemini answered HTTP 503",
+      "key_errors": [
+        "BAST_GEMINI_API_KEY_5 · HTTP 503",
+        "BAST_GEMINI_API_KEY_4 · HTTP 503",
+        "BAST_GEMINI_API_KEY_2 · HTTP 503",
+        "BAST_GEMINI_API_KEY_7 · HTTP 503",
+        "BAST_GEMINI_API_KEY_9 · HTTP 429",
+        "BAST_GEMINI_API_KEY_6 · HTTP 503",
+        "BAST_GEMINI_API_KEY_5 · HTTP 429",
+        "BAST_GEMINI_API_KEY_3 · HTTP 429",
+        "BAST_GEMINI_API_KEY_9 · HTTP 503",
+        "BAST_GEMINI_API_KEY_8 · HTTP 503",
+        "BAST_GEMINI_API_KEY · HTTP 503"
+      ]
+    },
+    {
+      "batch_id": "s05_p02",
+      "pass": "pass1_section",
+      "attempt": 5,
+      "call_ref": "20261207T150906Z-54f1fa/s02-032",
+      "state": "unavailable",
+      "started_at": "2026-12-07T15:51:20.245+00:00",
+      "ended_at": "2026-12-07T15:57:59.221+00:00",
+      "error": "gemini answered HTTP 503",
+      "key_errors": [
+        "BAST_GEMINI_API_KEY_5 · HTTP 503",
+        "BAST_GEMINI_API_KEY_2 · HTTP 429",
+        "BAST_GEMINI_API_KEY_8 · HTTP 429",
+        "BAST_GEMINI_API_KEY · HTTP 429",
+        "BAST_GEMINI_API_KEY_3 · HTTP 429",
+        "BAST_GEMINI_API_KEY_6 · HTTP 503",
+        "BAST_GEMINI_API_KEY_9 · HTTP 503",
+        "BAST_GEMINI_API_KEY_2 · HTTP 503",
+        "BAST_GEMINI_API_KEY_3 · HTTP 503",
+        "BAST_GEMINI_API_KEY_4 · HTTP 503"
+      ]
+    },
+    {
+      "batch_id": "s06_p02",
+      "pass": "pass1_section",
+      "attempt": 2,
+      "call_ref": "20261207T150906Z-54f1fa/s02-033",
+      "state": "unavailable",
+      "started_at": "2026-12-07T15:51:38.650+00:00",
+      "ended_at": "2026-12-07T15:59:20.783+00:00",
+      "error": "gemini answered HTTP 503",
+      "key_errors": [
+        "BAST_GEMINI_API_KEY_8 · HTTP 429",
+        "BAST_GEMINI_API_KEY_7 · HTTP 503",
+        "BAST_GEMINI_API_KEY_2 · HTTP 503",
+        "BAST_GEMINI_API_KEY_4 · HTTP 503",
+        "BAST_GEMINI_API_KEY_5 · HTTP 503",
+        "BAST_GEMINI_API_KEY_6 · HTTP 503",
+        "BAST_GEMINI_API_KEY_3 · HTTP 503",
+        "BAST_GEMINI_API_KEY_8 · HTTP 503"
+      ]
+    },
+    {
+      "batch_id": "s07_p01",
+      "pass": "pass1_section",
+      "attempt": 2,
+      "call_ref": "20261207T150906Z-54f1fa/s02-034",
+      "state": "ok",
+      "started_at": "2026-12-07T15:56:55.106+00:00",
+      "ended_at": "2026-12-07T15:59:12.678+00:00",
+      "error": null,
+      "key_errors": [
+        "BAST_GEMINI_API_KEY_5 · HTTP 503",
+        "BAST_GEMINI_API_KEY_8 · HTTP 503",
+        "BAST_GEMINI_API_KEY_2 · HTTP 503",
+        "BAST_GEMINI_API_KEY_3 · HTTP 503",
+        "BAST_GEMINI_API_KEY · HTTP 503"
+      ]
+    },
+    {
+      "batch_id": "s05_p02",
+      "pass": "pass1_section",
+      "attempt": 6,
+      "call_ref": "20261207T150906Z-54f1fa/s02-035",
+      "state": "ok",
+      "started_at": "2026-12-07T15:57:59.233+00:00",
+      "ended_at": "2026-12-07T15:58:36.811+00:00",
+      "error": null,
+      "key_errors": [
+        "BAST_GEMINI_API_KEY_4 · HTTP 503"
+      ]
+    },
+    {
+      "batch_id": "s07_p02",
+      "pass": "pass1_section",
+      "attempt": 1,
+      "call_ref": "20261207T150906Z-54f1fa/s02-036",
+      "state": "unavailable",
+      "started_at": "2026-12-07T15:58:36.828+00:00",
+      "ended_at": "2026-12-07T16:01:04.311+00:00",
+      "error": "gemini answered HTTP 503",
+      "key_errors": [
+        "BAST_GEMINI_API_KEY · HTTP 503",
+        "BAST_GEMINI_API_KEY_9 · HTTP 503",
+        "BAST_GEMINI_API_KEY_5 · HTTP 503",
+        "BAST_GEMINI_API_KEY_4 · HTTP 503",
+        "BAST_GEMINI_API_KEY_3 · HTTP 503",
+        "BAST_GEMINI_API_KEY_8 · HTTP 503",
+        "BAST_GEMINI_API_KEY_2 · HTTP 503",
+        "BAST_GEMINI_API_KEY_7 · HTTP 503"
+      ]
+    },
+    {
+      "batch_id": "s08_p01",
+      "pass": "pass1_section",
+      "attempt": 1,
+      "call_ref": "20261207T150906Z-54f1fa/s02-037",
+      "state": "ok",
+      "started_at": "2026-12-07T15:59:12.691+00:00",
+      "ended_at": "2026-12-07T16:00:38.586+00:00",
+      "error": null,
+      "key_errors": [
+        "BAST_GEMINI_API_KEY_6 · HTTP 503"
+      ]
+    },
+    {
+      "batch_id": "s06_p02",
+      "pass": "pass1_section",
+      "attempt": 3,
+      "call_ref": "20261207T150906Z-54f1fa/s02-038",
+      "state": "unavailable",
+      "started_at": "2026-12-07T15:59:20.789+00:00",
+      "ended_at": "2026-12-07T16:02:13.724+00:00",
+      "error": "gemini answered HTTP 429",
+      "key_errors": [
+        "BAST_GEMINI_API_KEY_7 · HTTP 503",
+        "BAST_GEMINI_API_KEY_6 · HTTP 503",
+        "BAST_GEMINI_API_KEY · HTTP 503",
+        "BAST_GEMINI_API_KEY_9 · HTTP 503",
+        "BAST_GEMINI_API_KEY_4 · HTTP 503",
+        "BAST_GEMINI_API_KEY_5 · HTTP 503",
+        "BAST_GEMINI_API_KEY_2 · HTTP 503",
+        "BAST_GEMINI_API_KEY_3 · HTTP 429"
+      ]
+    },
+    {
+      "batch_id": "s08_p02",
+      "pass": "pass1_section",
+      "attempt": 1,
+      "call_ref": "20261207T150906Z-54f1fa/s02-039",
+      "state": "unavailable",
+      "started_at": "2026-12-07T16:00:38.595+00:00",
+      "ended_at": "2026-12-07T16:07:15.107+00:00",
+      "error": "gemini answered HTTP 503",
+      "key_errors": [
+        "BAST_GEMINI_API_KEY_6 · HTTP 503",
+        "BAST_GEMINI_API_KEY_3 · HTTP 503",
+        "BAST_GEMINI_API_KEY_2 · HTTP 503",
+        "BAST_GEMINI_API_KEY_4 · HTTP 429",
+        "BAST_GEMINI_API_KEY_9 · HTTP 429",
+        "BAST_GEMINI_API_KEY_2 · HTTP 429",
+        "BAST_GEMINI_API_KEY_7 · HTTP 503",
+        "BAST_GEMINI_API_KEY_9 · HTTP 503"
+      ]
+    },
+    {
+      "batch_id": "s07_p02",
+      "pass": "pass1_section",
+      "attempt": 2,
+      "call_ref": "20261207T150906Z-54f1fa/s02-040",
+      "state": "unavailable",
+      "started_at": "2026-12-07T16:01:04.325+00:00",
+      "ended_at": "2026-12-07T16:07:11.597+00:00",
+      "error": "gemini answered HTTP 503",
+      "key_errors": [
+        "BAST_GEMINI_API_KEY · HTTP 503",
+        "BAST_GEMINI_API_KEY_9 · HTTP 503",
+        "BAST_GEMINI_API_KEY_2 · HTTP 503",
+        "BAST_GEMINI_API_KEY_6 · HTTP 503",
+        "BAST_GEMINI_API_KEY_5 · HTTP 503",
+        "BAST_GEMINI_API_KEY_8 · HTTP 429",
+        "BAST_GEMINI_API_KEY · HTTP 429",
+        "BAST_GEMINI_API_KEY_4 · HTTP 429",
+        "BAST_GEMINI_API_KEY_3 · HTTP 503",
+        "BAST_GEMINI_API_KEY_8 · HTTP 503"
+      ]
+    },
+    {
+      "batch_id": "s06_p02",
+      "pass": "pass1_section",
+      "attempt": 4,
+      "call_ref": "20261207T150906Z-54f1fa/s02-041",
+      "state": "ok",
+      "started_at": "2026-12-07T16:02:13.730+00:00",
+      "ended_at": "2026-12-07T16:07:40.479+00:00",
+      "error": null,
+      "key_errors": [
+        "BAST_GEMINI_API_KEY · HTTP 429",
+        "BAST_GEMINI_API_KEY_5 · HTTP 503",
+        "BAST_GEMINI_API_KEY_8 · HTTP 503",
+        "BAST_GEMINI_API_KEY · HTTP 503",
+        "BAST_GEMINI_API_KEY_4 · HTTP 429"
+      ]
+    },
+    {
+      "batch_id": "s07_p02",
+      "pass": "pass1_section",
+      "attempt": 3,
+      "call_ref": "20261207T150906Z-54f1fa/s02-042",
+      "state": "ok",
+      "started_at": "2026-12-07T16:07:11.604+00:00",
+      "ended_at": "2026-12-07T16:12:52.782+00:00",
+      "error": null,
+      "key_errors": [
+        "BAST_GEMINI_API_KEY · HTTP 503",
+        "BAST_GEMINI_API_KEY_8 · HTTP 503",
+        "BAST_GEMINI_API_KEY_2 · HTTP 503",
+        "BAST_GEMINI_API_KEY_3 · HTTP 429",
+        "BAST_GEMINI_API_KEY_6 · HTTP 503",
+        "BAST_GEMINI_API_KEY_5 · HTTP 503",
+        "BAST_GEMINI_API_KEY_4 · HTTP 503",
+        "BAST_GEMINI_API_KEY_4 · HTTP 429"
+      ]
+    },
+    {
+      "batch_id": "s08_p02",
+      "pass": "pass1_section",
+      "attempt": 2,
+      "call_ref": "20261207T150906Z-54f1fa/s02-043",
+      "state": "unavailable",
+      "started_at": "2026-12-07T16:07:15.114+00:00",
+      "ended_at": "2026-12-07T16:10:27.671+00:00",
+      "error": "gemini answered HTTP 503",
+      "key_errors": [
+        "BAST_GEMINI_API_KEY_2 · HTTP 503",
+        "BAST_GEMINI_API_KEY_4 · HTTP 503",
+        "BAST_GEMINI_API_KEY · HTTP 503",
+        "BAST_GEMINI_API_KEY_3 · HTTP 503",
+        "BAST_GEMINI_API_KEY_6 · HTTP 503",
+        "BAST_GEMINI_API_KEY_5 · HTTP 503",
+        "BAST_GEMINI_API_KEY_7 · HTTP 503",
+        "BAST_GEMINI_API_KEY_9 · HTTP 503",
+        "BAST_GEMINI_API_KEY_8 · HTTP 429",
+        "BAST_GEMINI_API_KEY_3 · HTTP 429"
+      ]
+    },
+    {
+      "batch_id": "s09_p01",
+      "pass": "pass1_section",
+      "attempt": 1,
+      "call_ref": "20261207T150906Z-54f1fa/s02-044",
+      "state": "unavailable",
+      "started_at": "2026-12-07T16:07:40.495+00:00",
+      "ended_at": "2026-12-07T16:12:56.240+00:00",
+      "error": "gemini answered HTTP 503",
+      "key_errors": [
+        "BAST_GEMINI_API_KEY_7 · HTTP 503",
+        "BAST_GEMINI_API_KEY_9 · HTTP 503",
+        "BAST_GEMINI_API_KEY_4 · HTTP 429",
+        "BAST_GEMINI_API_KEY_2 · HTTP 429",
+        "BAST_GEMINI_API_KEY_8 · HTTP 503",
+        "BAST_GEMINI_API_KEY_2 · HTTP 503",
+        "BAST_GEMINI_API_KEY_9 · HTTP 429",
+        "BAST_GEMINI_API_KEY · HTTP 503"
+      ]
+    },
+    {
+      "batch_id": "s08_p02",
+      "pass": "pass1_section",
+      "attempt": 3,
+      "call_ref": "20261207T150906Z-54f1fa/s02-045",
+      "state": "ok",
+      "started_at": "2026-12-07T16:10:27.677+00:00",
+      "ended_at": "2026-12-07T16:13:03.243+00:00",
+      "error": null,
+      "key_errors": [
+        "BAST_GEMINI_API_KEY_3 · HTTP 429",
+        "BAST_GEMINI_API_KEY_5 · HTTP 503",
+        "BAST_GEMINI_API_KEY_8 · HTTP 503"
+      ]
+    },
+    {
+      "batch_id": "s07_p02",
+      "pass": "pass1_section",
+      "attempt": 1,
+      "call_ref": "20261207T150906Z-54f1fa/s02-046",
+      "state": "unavailable",
+      "started_at": "2026-12-07T16:12:52.798+00:00",
+      "ended_at": "2026-12-07T16:14:20.755+00:00",
+      "error": "gemini answered HTTP 429",
+      "key_errors": [
+        "BAST_GEMINI_API_KEY_2 · HTTP 429",
+        "BAST_GEMINI_API_KEY_3 · HTTP 429",
+        "BAST_GEMINI_API_KEY_4 · HTTP 429",
+        "BAST_GEMINI_API_KEY · HTTP 429",
+        "BAST_GEMINI_API_KEY_6 · HTTP 503",
+        "BAST_GEMINI_API_KEY_5 · HTTP 503",
+        "BAST_GEMINI_API_KEY_7 · HTTP 429",
+        "BAST_GEMINI_API_KEY_2 · HTTP 503",
+        "BAST_GEMINI_API_KEY_4 · HTTP 503",
+        "BAST_GEMINI_API_KEY_3 · HTTP 503",
+        "BAST_GEMINI_API_KEY_8 · HTTP 429"
+      ]
+    },
+    {
+      "batch_id": "s09_p01",
+      "pass": "pass1_section",
+      "attempt": 2,
+      "call_ref": "20261207T150906Z-54f1fa/s02-047",
+      "state": "ok",
+      "started_at": "2026-12-07T16:12:56.245+00:00",
+      "ended_at": "2026-12-07T16:13:44.994+00:00",
+      "error": null,
+      "key_errors": [
+        "BAST_GEMINI_API_KEY_9 · HTTP 503"
+      ]
+    },
+    {
+      "batch_id": "s09_p02",
+      "pass": "pass1_section",
+      "attempt": 1,
+      "call_ref": "20261207T150906Z-54f1fa/s02-048",
+      "state": "ok",
+      "started_at": "2026-12-07T16:13:03.252+00:00",
+      "ended_at": "2026-12-07T16:15:31.783+00:00",
+      "error": null,
+      "key_errors": [
+        "BAST_GEMINI_API_KEY_6 · HTTP 503",
+        "BAST_GEMINI_API_KEY_9 · RemoteProtocolError"
+      ]
+    },
+    {
+      "batch_id": "s09_p01",
+      "pass": "pass1_section",
+      "attempt": 1,
+      "call_ref": "20261207T150906Z-54f1fa/s02-049",
+      "state": "unavailable",
+      "started_at": "2026-12-07T16:13:45.001+00:00",
+      "ended_at": "2026-12-07T16:20:37.774+00:00",
+      "error": "gemini answered HTTP 503",
+      "key_errors": [
+        "BAST_GEMINI_API_KEY_8 · HTTP 503",
+        "BAST_GEMINI_API_KEY_9 · HTTP 503",
+        "BAST_GEMINI_API_KEY_3 · ReadTimeout",
+        "BAST_GEMINI_API_KEY_4 · HTTP 503",
+        "BAST_GEMINI_API_KEY_6 · HTTP 503",
+        "BAST_GEMINI_API_KEY_2 · HTTP 503",
+        "BAST_GEMINI_API_KEY_7 · HTTP 503",
+        "BAST_GEMINI_API_KEY_3 · HTTP 429",
+        "BAST_GEMINI_API_KEY_2 · HTTP 429"
+      ]
+    },
+    {
+      "batch_id": "s07_p02",
+      "pass": "pass1_section",
+      "attempt": 2,
+      "call_ref": "20261207T150906Z-54f1fa/s02-050",
+      "state": "ok",
+      "started_at": "2026-12-07T16:14:20.759+00:00",
+      "ended_at": "2026-12-07T16:17:24.320+00:00",
+      "error": null,
+      "key_errors": [
+        "BAST_GEMINI_API_KEY · HTTP 503",
+        "BAST_GEMINI_API_KEY_6 · HTTP 429",
+        "BAST_GEMINI_API_KEY_7 · HTTP 429",
+        "BAST_GEMINI_API_KEY_3 · HTTP 429",
+        "BAST_GEMINI_API_KEY_8 · HTTP 429",
+        "BAST_GEMINI_API_KEY · HTTP 429",
+        "BAST_GEMINI_API_KEY_2 · HTTP 503"
+      ]
+    },
+    {
+      "batch_id": "s10_p01",
+      "pass": "pass1_section",
+      "attempt": 1,
+      "call_ref": "20261207T150906Z-54f1fa/s02-051",
+      "state": "unavailable",
+      "started_at": "2026-12-07T16:15:31.792+00:00",
+      "ended_at": "2026-12-07T16:20:40.482+00:00",
+      "error": "gemini answered HTTP 503",
+      "key_errors": [
+        "BAST_GEMINI_API_KEY_4 · HTTP 429",
+        "BAST_GEMINI_API_KEY_5 · HTTP 429",
+        "BAST_GEMINI_API_KEY_9 · HTTP 429",
+        "BAST_GEMINI_API_KEY_3 · HTTP 503",
+        "BAST_GEMINI_API_KEY · HTTP 503",
+        "BAST_GEMINI_API_KEY_5 · HTTP 503",
+        "BAST_GEMINI_API_KEY_2 · HTTP 503",
+        "BAST_GEMINI_API_KEY_8 · HTTP 429",
+        "BAST_GEMINI_API_KEY_7 · HTTP 503"
+      ]
+    },
+    {
+      "batch_id": "s10_p02",
+      "pass": "pass1_section",
+      "attempt": 1,
+      "call_ref": "20261207T150906Z-54f1fa/s02-052",
+      "state": "unavailable",
+      "started_at": "2026-12-07T16:17:24.344+00:00",
+      "ended_at": "2026-12-07T16:21:56.475+00:00",
+      "error": "gemini answered HTTP 503",
+      "key_errors": [
+        "BAST_GEMINI_API_KEY_7 · HTTP 503",
+        "BAST_GEMINI_API_KEY_9 · HTTP 503",
+        "BAST_GEMINI_API_KEY_6 · HTTP 503",
+        "BAST_GEMINI_API_KEY_4 · HTTP 503",
+        "BAST_GEMINI_API_KEY · HTTP 429",
+        "BAST_GEMINI_API_KEY_6 · HTTP 429",
+        "BAST_GEMINI_API_KEY_7 · HTTP 429",
+        "BAST_GEMINI_API_KEY_3 · HTTP 503",
+        "BAST_GEMINI_API_KEY_5 · HTTP 429"
+      ]
+    },
+    {
+      "batch_id": "s09_p01",
+      "pass": "pass1_section",
+      "attempt": 2,
+      "call_ref": "20261207T150906Z-54f1fa/s02-053",
+      "state": "ok",
+      "started_at": "2026-12-07T16:20:37.788+00:00",
+      "ended_at": "2026-12-07T16:24:46.017+00:00",
+      "error": null,
+      "key_errors": [
+        "BAST_GEMINI_API_KEY_2 · HTTP 503",
+        "BAST_GEMINI_API_KEY_8 · HTTP 429",
+        "BAST_GEMINI_API_KEY_9 · HTTP 503",
+        "BAST_GEMINI_API_KEY_4 · HTTP 503",
+        "BAST_GEMINI_API_KEY_5 · HTTP 429",
+        "BAST_GEMINI_API_KEY_7 · HTTP 503"
+      ]
+    },
+    {
+      "batch_id": "s10_p01",
+      "pass": "pass1_section",
+      "attempt": 2,
+      "call_ref": "20261207T150906Z-54f1fa/s02-054",
+      "state": "unavailable",
+      "started_at": "2026-12-07T16:20:40.496+00:00",
+      "ended_at": "2026-12-07T16:25:03.268+00:00",
+      "error": "gemini answered HTTP 503",
+      "key_errors": [
+        "BAST_GEMINI_API_KEY_4 · HTTP 429",
+        "BAST_GEMINI_API_KEY_6 · HTTP 429",
+        "BAST_GEMINI_API_KEY · HTTP 503",
+        "BAST_GEMINI_API_KEY_3 · HTTP 503",
+        "BAST_GEMINI_API_KEY_5 · HTTP 503",
+        "BAST_GEMINI_API_KEY_7 · HTTP 503",
+        "BAST_GEMINI_API_KEY_8 · HTTP 503",
+        "BAST_GEMINI_API_KEY_2 · HTTP 429",
+        "BAST_GEMINI_API_KEY_5 · HTTP 429",
+        "BAST_GEMINI_API_KEY_9 · HTTP 429",
+        "BAST_GEMINI_API_KEY · HTTP 429"
+      ]
+    },
+    {
+      "batch_id": "s10_p02",
+      "pass": "pass1_section",
+      "attempt": 2,
+      "call_ref": "20261207T150906Z-54f1fa/s02-055",
+      "state": "ok",
+      "started_at": "2026-12-07T16:21:56.487+00:00",
+      "ended_at": "2026-12-07T16:23:10.903+00:00",
+      "error": null
+    },
+    {
+      "batch_id": "s10_p02",
+      "pass": "pass1_section",
+      "attempt": 1,
+      "call_ref": "20261207T150906Z-54f1fa/s02-056",
+      "state": "unavailable",
+      "started_at": "2026-12-07T16:23:10.916+00:00",
+      "ended_at": "2026-12-07T16:30:55.241+00:00",
+      "error": "gemini answered HTTP 503",
+      "key_errors": [
+        "BAST_GEMINI_API_KEY_6 · HTTP 503",
+        "BAST_GEMINI_API_KEY_4 · ReadTimeout",
+        "BAST_GEMINI_API_KEY · HTTP 503",
+        "BAST_GEMINI_API_KEY_8 · HTTP 503",
+        "BAST_GEMINI_API_KEY_4 · HTTP 503",
+        "BAST_GEMINI_API_KEY_3 · HTTP 503",
+        "BAST_GEMINI_API_KEY_2 · HTTP 503",
+        "BAST_GEMINI_API_KEY_5 · HTTP 503"
+      ]
+    },
+    {
+      "batch_id": "s11_p01",
+      "pass": "pass1_section",
+      "attempt": 1,
+      "call_ref": "20261207T150906Z-54f1fa/s02-057",
+      "state": "unavailable",
+      "started_at": "2026-12-07T16:24:46.037+00:00",
+      "ended_at": "2026-12-07T16:27:32.203+00:00",
+      "error": "gemini answered HTTP 503",
+      "key_errors": [
+        "BAST_GEMINI_API_KEY_4 · HTTP 503",
+        "BAST_GEMINI_API_KEY_5 · HTTP 503",
+        "BAST_GEMINI_API_KEY_6 · HTTP 429",
+        "BAST_GEMINI_API_KEY_2 · HTTP 503",
+        "BAST_GEMINI_API_KEY_9 · HTTP 429",
+        "BAST_GEMINI_API_KEY · HTTP 503",
+        "BAST_GEMINI_API_KEY_5 · HTTP 429",
+        "BAST_GEMINI_API_KEY_8 · HTTP 503",
+        "BAST_GEMINI_API_KEY_9 · HTTP 503",
+        "BAST_GEMINI_API_KEY_3 · HTTP 503"
+      ]
+    },
+    {
+      "batch_id": "s10_p01",
+      "pass": "pass1_section",
+      "attempt": 3,
+      "call_ref": "20261207T150906Z-54f1fa/s02-058",
+      "state": "unavailable",
+      "started_at": "2026-12-07T16:25:03.282+00:00",
+      "ended_at": "2026-12-07T16:34:29.102+00:00",
+      "error": "gemini answered HTTP 429",
+      "key_errors": [
+        "BAST_GEMINI_API_KEY_8 · HTTP 429",
+        "BAST_GEMINI_API_KEY_7 · HTTP 503",
+        "BAST_GEMINI_API_KEY_3 · HTTP 429",
+        "BAST_GEMINI_API_KEY_4 · HTTP 429",
+        "BAST_GEMINI_API_KEY · HTTP 503",
+        "BAST_GEMINI_API_KEY_2 · HTTP 503",
+        "BAST_GEMINI_API_KEY_3 · ReadTimeout",
+        "BAST_GEMINI_API_KEY · HTTP 429"
+      ]
+    },
+    {
+      "batch_id": "s11_p01",
+      "pass": "pass1_section",
+      "attempt": 2,
+      "call_ref": "20261207T150906Z-54f1fa/s02-059",
+      "state": "unavailable",
+      "started_at": "2026-12-07T16:27:32.217+00:00",
+      "ended_at": "2026-12-07T16:30:50.787+00:00",
+      "error": "gemini answered HTTP 503",
+      "key_errors": [
+        "BAST_GEMINI_API_KEY_5 · HTTP 503",
+        "BAST_GEMINI_API_KEY_6 · HTTP 503",
+        "BAST_GEMINI_API_KEY · HTTP 503",
+        "BAST_GEMINI_API_KEY_9 · HTTP 503",
+        "BAST_GEMINI_API_KEY_8 · HTTP 429",
+        "BAST_GEMINI_API_KEY_7 · HTTP 503",
+        "BAST_GEMINI_API_KEY_8 · HTTP 503",
+        "BAST_GEMINI_API_KEY_2 · HTTP 503",
+        "BAST_GEMINI_API_KEY_4 · HTTP 503"
+      ]
+    },
+    {
+      "batch_id": "s11_p01",
+      "pass": "pass1_section",
+      "attempt": 3,
+      "call_ref": "20261207T150906Z-54f1fa/s02-060",
+      "state": "unavailable",
+      "started_at": "2026-12-07T16:30:50.794+00:00",
+      "ended_at": "2026-12-07T16:38:07.985+00:00",
+      "error": "gemini answered HTTP 503",
+      "key_errors": [
+        "BAST_GEMINI_API_KEY_9 · HTTP 503",
+        "BAST_GEMINI_API_KEY_6 · HTTP 503",
+        "BAST_GEMINI_API_KEY_2 · HTTP 503",
+        "BAST_GEMINI_API_KEY_4 · HTTP 503",
+        "BAST_GEMINI_API_KEY_7 · HTTP 503",
+        "BAST_GEMINI_API_KEY · HTTP 503",
+        "BAST_GEMINI_API_KEY_6 · HTTP 429",
+        "BAST_GEMINI_API_KEY_8 · HTTP 503",
+        "BAST_GEMINI_API_KEY_3 · HTTP 503"
+      ]
+    },
+    {
+      "batch_id": "s10_p02",
+      "pass": "pass1_section",
+      "attempt": 2,
+      "call_ref": "20261207T150906Z-54f1fa/s02-061",
+      "state": "unavailable",
+      "started_at": "2026-12-07T16:30:55.249+00:00",
+      "ended_at": "2026-12-07T16:35:44.027+00:00",
+      "error": "gemini answered HTTP 429",
+      "key_errors": [
+        "BAST_GEMINI_API_KEY · HTTP 503",
+        "BAST_GEMINI_API_KEY_3 · HTTP 503",
+        "BAST_GEMINI_API_KEY_6 · HTTP 503",
+        "BAST_GEMINI_API_KEY_2 · HTTP 503",
+        "BAST_GEMINI_API_KEY_5 · HTTP 503",
+        "BAST_GEMINI_API_KEY_8 · HTTP 503",
+        "BAST_GEMINI_API_KEY_9 · HTTP 503",
+        "BAST_GEMINI_API_KEY_6 · HTTP 429",
+        "BAST_GEMINI_API_KEY_8 · HTTP 429"
+      ]
+    },
+    {
+      "batch_id": "s10_p01",
+      "pass": "pass1_section",
+      "attempt": 4,
+      "call_ref": "20261207T150906Z-54f1fa/s02-062",
+      "state": "ok",
+      "started_at": "2026-12-07T16:34:29.115+00:00",
+      "ended_at": "2026-12-07T16:40:25.861+00:00",
+      "error": null,
+      "key_errors": [
+        "BAST_GEMINI_API_KEY_4 · HTTP 503",
+        "BAST_GEMINI_API_KEY_6 · HTTP 503",
+        "BAST_GEMINI_API_KEY_7 · HTTP 503",
+        "BAST_GEMINI_API_KEY · HTTP 503",
+        "BAST_GEMINI_API_KEY_5 · HTTP 503",
+        "BAST_GEMINI_API_KEY_8 · HTTP 503",
+        "BAST_GEMINI_API_KEY_9 · HTTP 503"
+      ]
+    },
+    {
+      "batch_id": "s10_p02",
+      "pass": "pass1_section",
+      "attempt": 3,
+      "call_ref": "20261207T150906Z-54f1fa/s02-063",
+      "state": "unavailable",
+      "started_at": "2026-12-07T16:35:44.034+00:00",
+      "ended_at": "2026-12-07T16:41:45.747+00:00",
+      "error": "gemini answered HTTP 503",
+      "key_errors": [
+        "BAST_GEMINI_API_KEY_2 · HTTP 429",
+        "BAST_GEMINI_API_KEY_3 · HTTP 503",
+        "BAST_GEMINI_API_KEY_6 · HTTP 503",
+        "BAST_GEMINI_API_KEY_7 · HTTP 503",
+        "BAST_GEMINI_API_KEY_9 · HTTP 503",
+        "BAST_GEMINI_API_KEY_2 · HTTP 503",
+        "BAST_GEMINI_API_KEY · HTTP 503",
+        "BAST_GEMINI_API_KEY_5 · HTTP 503",
+        "BAST_GEMINI_API_KEY_8 · HTTP 503"
+      ]
+    },
+    {
+      "batch_id": "s11_p01",
+      "pass": "pass1_section",
+      "attempt": 4,
+      "call_ref": "20261207T150906Z-54f1fa/s02-064",
+      "state": "unavailable",
+      "started_at": "2026-12-07T16:38:07.992+00:00",
+      "ended_at": "2026-12-07T16:41:53.120+00:00",
+      "error": "gemini answered HTTP 503",
+      "key_errors": [
+        "BAST_GEMINI_API_KEY_6 · HTTP 429",
+        "BAST_GEMINI_API_KEY_8 · HTTP 503",
+        "BAST_GEMINI_API_KEY · HTTP 503",
+        "BAST_GEMINI_API_KEY_2 · HTTP 503",
+        "BAST_GEMINI_API_KEY_3 · HTTP 503",
+        "BAST_GEMINI_API_KEY_6 · HTTP 503",
+        "BAST_GEMINI_API_KEY_5 · HTTP 503",
+        "BAST_GEMINI_API_KEY_7 · HTTP 503",
+        "BAST_GEMINI_API_KEY_4 · HTTP 503"
+      ]
+    },
+    {
+      "batch_id": "s10_p01",
+      "pass": "pass1_section",
+      "attempt": 1,
+      "call_ref": "20261207T150906Z-54f1fa/s02-065",
+      "state": "unavailable",
+      "started_at": "2026-12-07T16:40:25.877+00:00",
+      "ended_at": "2026-12-07T16:43:29.981+00:00",
+      "error": "gemini answered HTTP 503",
+      "key_errors": [
+        "BAST_GEMINI_API_KEY_4 · HTTP 503",
+        "BAST_GEMINI_API_KEY_9 · HTTP 503",
+        "BAST_GEMINI_API_KEY_7 · HTTP 503",
+        "BAST_GEMINI_API_KEY_3 · HTTP 503",
+        "BAST_GEMINI_API_KEY · HTTP 503",
+        "BAST_GEMINI_API_KEY_8 · HTTP 503",
+        "BAST_GEMINI_API_KEY_6 · HTTP 503",
+        "BAST_GEMINI_API_KEY_8 · HTTP 429"
+      ]
+    },
+    {
+      "batch_id": "s10_p02",
+      "pass": "pass1_section",
+      "attempt": 4,
+      "call_ref": "20261207T150906Z-54f1fa/s02-066",
+      "state": "unavailable",
+      "started_at": "2026-12-07T16:41:45.761+00:00",
+      "ended_at": "2026-12-07T16:50:33.839+00:00",
+      "error": "gemini answered HTTP 503",
+      "key_errors": [
+        "BAST_GEMINI_API_KEY_7 · HTTP 503",
+        "BAST_GEMINI_API_KEY · HTTP 503",
+        "BAST_GEMINI_API_KEY_4 · HTTP 429",
+        "BAST_GEMINI_API_KEY_3 · HTTP 429",
+        "BAST_GEMINI_API_KEY_8 · HTTP 429",
+        "BAST_GEMINI_API_KEY_2 · HTTP 429",
+        "BAST_GEMINI_API_KEY_6 · HTTP 503",
+        "BAST_GEMINI_API_KEY_2 · HTTP 503",
+        "BAST_GEMINI_API_KEY_4 · HTTP 503",
+        "BAST_GEMINI_API_KEY_5 · ReadTimeout"
+      ]
+    },
+    {
+      "batch_id": "s11_p01",
+      "pass": "pass1_section",
+      "attempt": 5,
+      "call_ref": "20261207T150906Z-54f1fa/s02-067",
+      "state": "unavailable",
+      "started_at": "2026-12-07T16:41:53.134+00:00",
+      "ended_at": "2026-12-07T16:50:47.628+00:00",
+      "error": "gemini answered HTTP 503",
+      "key_errors": [
+        "BAST_GEMINI_API_KEY_7 · HTTP 429",
+        "BAST_GEMINI_API_KEY_2 · HTTP 503",
+        "BAST_GEMINI_API_KEY · HTTP 429",
+        "BAST_GEMINI_API_KEY_6 · HTTP 429",
+        "BAST_GEMINI_API_KEY_5 · HTTP 429",
+        "BAST_GEMINI_API_KEY_9 · HTTP 503",
+        "BAST_GEMINI_API_KEY_4 · HTTP 429",
+        "BAST_GEMINI_API_KEY_8 · ReadTimeout",
+        "BAST_GEMINI_API_KEY_4 · HTTP 503",
+        "BAST_GEMINI_API_KEY_6 · HTTP 503",
+        "BAST_GEMINI_API_KEY_7 · HTTP 503"
+      ]
+    },
+    {
+      "batch_id": "s10_p01",
+      "pass": "pass1_section",
+      "attempt": 2,
+      "call_ref": "20261207T150906Z-54f1fa/s02-068",
+      "state": "ok",
+      "started_at": "2026-12-07T16:43:29.997+00:00",
+      "ended_at": "2026-12-07T16:48:11.315+00:00",
+      "error": null,
+      "key_errors": [
+        "BAST_GEMINI_API_KEY · HTTP 429",
+        "BAST_GEMINI_API_KEY_3 · HTTP 429",
+        "BAST_GEMINI_API_KEY_5 · HTTP 503",
+        "BAST_GEMINI_API_KEY_9 · HTTP 503"
+      ]
+    },
+    {
+      "batch_id": "s11_p02",
+      "pass": "pass1_section",
+      "attempt": 1,
+      "call_ref": "20261207T150906Z-54f1fa/s02-069",
+      "state": "unavailable",
+      "started_at": "2026-12-07T16:48:11.336+00:00",
+      "ended_at": "2026-12-07T16:51:20.496+00:00",
+      "error": "gemini answered HTTP 503",
+      "key_errors": [
+        "BAST_GEMINI_API_KEY_6 · HTTP 503",
+        "BAST_GEMINI_API_KEY_7 · HTTP 503",
+        "BAST_GEMINI_API_KEY_8 · HTTP 503",
+        "BAST_GEMINI_API_KEY_3 · RemoteProtocolError",
+        "BAST_GEMINI_API_KEY_4 · HTTP 503",
+        "BAST_GEMINI_API_KEY_5 · HTTP 503",
+        "BAST_GEMINI_API_KEY_9 · HTTP 503",
+        "BAST_GEMINI_API_KEY · RemoteProtocolError"
+      ]
+    },
+    {
+      "batch_id": "s10_p02",
+      "pass": "pass1_section",
+      "attempt": 5,
+      "call_ref": "20261207T150906Z-54f1fa/s02-070",
+      "state": "ok",
+      "started_at": "2026-12-07T16:50:33.855+00:00",
+      "ended_at": "2026-12-07T16:50:48.847+00:00",
+      "error": null
+    },
+    {
+      "batch_id": "s11_p01",
+      "pass": "pass1_section",
+      "attempt": 6,
+      "call_ref": "20261207T150906Z-54f1fa/s02-071",
+      "state": "unavailable",
+      "started_at": "2026-12-07T16:50:47.636+00:00",
+      "ended_at": "2026-12-07T16:53:18.472+00:00",
+      "error": "gemini answered HTTP 429",
+      "key_errors": [
+        "BAST_GEMINI_API_KEY · HTTP 503",
+        "BAST_GEMINI_API_KEY_3 · HTTP 503",
+        "BAST_GEMINI_API_KEY_9 · HTTP 503",
+        "BAST_GEMINI_API_KEY_4 · HTTP 503",
+        "BAST_GEMINI_API_KEY_6 · HTTP 503",
+        "BAST_GEMINI_API_KEY_8 · HTTP 503",
+        "BAST_GEMINI_API_KEY_3 · HTTP 429",
+        "BAST_GEMINI_API_KEY_7 · HTTP 429",
+        "BAST_GEMINI_API_KEY · HTTP 429"
+      ]
+    },
+    {
+      "batch_id": "s12_p01",
+      "pass": "pass1_section",
+      "attempt": 1,
+      "call_ref": "20261207T150906Z-54f1fa/s02-072",
+      "state": "ok",
+      "started_at": "2026-12-07T16:50:48.867+00:00",
+      "ended_at": "2026-12-07T16:52:59.912+00:00",
+      "error": null,
+      "key_errors": [
+        "BAST_GEMINI_API_KEY_9 · HTTP 503",
+        "BAST_GEMINI_API_KEY_3 · HTTP 503",
+        "BAST_GEMINI_API_KEY_2 · HTTP 503",
+        "BAST_GEMINI_API_KEY_6 · HTTP 503"
+      ]
+    },
+    {
+      "batch_id": "s11_p02",
+      "pass": "pass1_section",
+      "attempt": 2,
+      "call_ref": "20261207T150906Z-54f1fa/s02-073",
+      "state": "ok",
+      "started_at": "2026-12-07T16:51:20.505+00:00",
+      "ended_at": "2026-12-07T16:52:29.627+00:00",
+      "error": null,
+      "key_errors": [
+        "BAST_GEMINI_API_KEY_5 · HTTP 503",
+        "BAST_GEMINI_API_KEY_8 · HTTP 503",
+        "BAST_GEMINI_API_KEY_7 · HTTP 503",
+        "BAST_GEMINI_API_KEY · HTTP 429"
+      ]
+    },
+    {
+      "batch_id": "s11_p02",
+      "pass": "pass1_section",
+      "attempt": 1,
+      "call_ref": "20261207T150906Z-54f1fa/s02-074",
+      "state": "ok",
+      "started_at": "2026-12-07T16:52:29.635+00:00",
+      "ended_at": "2026-12-07T16:53:00.605+00:00",
+      "error": null,
+      "key_errors": [
+        "BAST_GEMINI_API_KEY_5 · HTTP 503",
+        "BAST_GEMINI_API_KEY_2 · HTTP 429"
+      ]
+    },
+    {
+      "batch_id": "s12_p01",
+      "pass": "pass1_section",
+      "attempt": 1,
+      "call_ref": "20261207T150906Z-54f1fa/s02-075",
+      "state": "ok",
+      "started_at": "2026-12-07T16:52:59.928+00:00",
+      "ended_at": "2026-12-07T16:58:03.447+00:00",
+      "error": null,
+      "key_errors": [
+        "BAST_GEMINI_API_KEY_4 · HTTP 429",
+        "BAST_GEMINI_API_KEY_6 · HTTP 503",
+        "BAST_GEMINI_API_KEY_9 · HTTP 503",
+        "BAST_GEMINI_API_KEY_8 · HTTP 429",
+        "BAST_GEMINI_API_KEY_2 · HTTP 429",
+        "BAST_GEMINI_API_KEY_3 · HTTP 429",
+        "BAST_GEMINI_API_KEY_4 · HTTP 503",
+        "BAST_GEMINI_API_KEY_5 · HTTP 503",
+        "BAST_GEMINI_API_KEY_8 · HTTP 503"
+      ]
+    },
+    {
+      "batch_id": "s12_p02",
+      "pass": "pass1_section",
+      "attempt": 1,
+      "call_ref": "20261207T150906Z-54f1fa/s02-076",
+      "state": "unavailable",
+      "started_at": "2026-12-07T16:53:00.625+00:00",
+      "ended_at": "2026-12-07T16:57:31.097+00:00",
+      "error": "gemini answered HTTP 503",
+      "key_errors": [
+        "BAST_GEMINI_API_KEY_5 · HTTP 503",
+        "BAST_GEMINI_API_KEY_6 · HTTP 503",
+        "BAST_GEMINI_API_KEY_3 · HTTP 503",
+        "BAST_GEMINI_API_KEY_7 · HTTP 429",
+        "BAST_GEMINI_API_KEY · HTTP 429",
+        "BAST_GEMINI_API_KEY_4 · HTTP 429",
+        "BAST_GEMINI_API_KEY_2 · HTTP 503",
+        "BAST_GEMINI_API_KEY_9 · HTTP 503",
+        "BAST_GEMINI_API_KEY · HTTP 503"
+      ]
+    },
+    {
+      "batch_id": "s13_p01",
+      "pass": "pass1_section",
+      "attempt": 1,
+      "call_ref": "20261207T150906Z-54f1fa/s02-077",
+      "state": "ok",
+      "started_at": "2026-12-07T16:53:18.479+00:00",
+      "ended_at": "2026-12-07T16:54:31.465+00:00",
+      "error": null,
+      "key_errors": [
+        "BAST_GEMINI_API_KEY_5 · HTTP 429"
+      ]
+    },
+    {
+      "batch_id": "s13_p02",
+      "pass": "pass1_section",
+      "attempt": 1,
+      "call_ref": "20261207T150906Z-54f1fa/s02-078",
+      "state": "ok",
+      "started_at": "2026-12-07T16:54:31.479+00:00",
+      "ended_at": "2026-12-07T16:57:29.855+00:00",
+      "error": null,
+      "key_errors": [
+        "BAST_GEMINI_API_KEY_5 · HTTP 429",
+        "BAST_GEMINI_API_KEY_6 · HTTP 429",
+        "BAST_GEMINI_API_KEY_9 · HTTP 429",
+        "BAST_GEMINI_API_KEY_3 · HTTP 503",
+        "BAST_GEMINI_API_KEY_7 · HTTP 503"
+      ]
+    },
+    {
+      "batch_id": "s14_p01",
+      "pass": "pass1_section",
+      "attempt": 1,
+      "call_ref": "20261207T150906Z-54f1fa/s02-079",
+      "state": "unavailable",
+      "started_at": "2026-12-07T16:57:29.872+00:00",
+      "ended_at": "2026-12-07T17:00:48.805+00:00",
+      "error": "gemini answered HTTP 429",
+      "key_errors": [
+        "BAST_GEMINI_API_KEY_4 · HTTP 503",
+        "BAST_GEMINI_API_KEY_2 · HTTP 503",
+        "BAST_GEMINI_API_KEY · HTTP 503",
+        "BAST_GEMINI_API_KEY_5 · HTTP 503",
+        "BAST_GEMINI_API_KEY_7 · HTTP 429",
+        "BAST_GEMINI_API_KEY_8 · HTTP 429",
+        "BAST_GEMINI_API_KEY_9 · HTTP 503",
+        "BAST_GEMINI_API_KEY_3 · HTTP 503",
+        "BAST_GEMINI_API_KEY_8 · HTTP 503",
+        "BAST_GEMINI_API_KEY_3 · HTTP 429"
+      ]
+    },
+    {
+      "batch_id": "s12_p02",
+      "pass": "pass1_section",
+      "attempt": 2,
+      "call_ref": "20261207T150906Z-54f1fa/s02-080",
+      "state": "ok",
+      "started_at": "2026-12-07T16:57:31.102+00:00",
+      "ended_at": "2026-12-07T16:58:26.611+00:00",
+      "error": null,
+      "key_errors": [
+        "BAST_GEMINI_API_KEY_2 · HTTP 503"
+      ]
+    },
+    {
+      "batch_id": "s14_p02",
+      "pass": "pass1_section",
+      "attempt": 1,
+      "call_ref": "20261207T150906Z-54f1fa/s02-081",
+      "state": "unavailable",
+      "started_at": "2026-12-07T16:58:03.459+00:00",
+      "ended_at": "2026-12-07T17:03:01.221+00:00",
+      "error": "gemini answered HTTP 503",
+      "key_errors": [
+        "BAST_GEMINI_API_KEY_3 · HTTP 503",
+        "BAST_GEMINI_API_KEY_6 · HTTP 503",
+        "BAST_GEMINI_API_KEY · HTTP 429",
+        "BAST_GEMINI_API_KEY_3 · HTTP 429",
+        "BAST_GEMINI_API_KEY_2 · HTTP 429",
+        "BAST_GEMINI_API_KEY · HTTP 503",
+        "BAST_GEMINI_API_KEY_4 · HTTP 503",
+        "BAST_GEMINI_API_KEY_9 · HTTP 503"
+      ]
+    },
+    {
+      "batch_id": "s14_p03",
+      "pass": "pass1_section",
+      "attempt": 1,
+      "call_ref": "20261207T150906Z-54f1fa/s02-082",
+      "state": "unavailable",
+      "started_at": "2026-12-07T16:58:26.626+00:00",
+      "ended_at": "2026-12-07T17:04:10.607+00:00",
+      "error": "gemini answered HTTP 503",
+      "key_errors": [
+        "BAST_GEMINI_API_KEY_4 · HTTP 429",
+        "BAST_GEMINI_API_KEY_2 · HTTP 429",
+        "BAST_GEMINI_API_KEY_5 · HTTP 429",
+        "BAST_GEMINI_API_KEY_9 · HTTP 503",
+        "BAST_GEMINI_API_KEY_6 · HTTP 503",
+        "BAST_GEMINI_API_KEY_7 · HTTP 503",
+        "BAST_GEMINI_API_KEY · HTTP 503",
+        "BAST_GEMINI_API_KEY_3 · HTTP 503"
+      ]
+    },
+    {
+      "batch_id": "s14_p01",
+      "pass": "pass1_section",
+      "attempt": 2,
+      "call_ref": "20261207T150906Z-54f1fa/s02-083",
+      "state": "unavailable",
+      "started_at": "2026-12-07T17:00:48.812+00:00",
+      "ended_at": "2026-12-07T17:06:13.270+00:00",
+      "error": "gemini answered HTTP 503",
+      "key_errors": [
+        "BAST_GEMINI_API_KEY_5 · HTTP 503",
+        "BAST_GEMINI_API_KEY_8 · HTTP 503",
+        "BAST_GEMINI_API_KEY_2 · HTTP 503",
+        "BAST_GEMINI_API_KEY_9 · HTTP 503",
+        "BAST_GEMINI_API_KEY_8 · HTTP 429",
+        "BAST_GEMINI_API_KEY_4 · HTTP 503",
+        "BAST_GEMINI_API_KEY_6 · HTTP 503",
+        "BAST_GEMINI_API_KEY_7 · HTTP 503"
+      ]
+    },
+    {
+      "batch_id": "s14_p02",
+      "pass": "pass1_section",
+      "attempt": 2,
+      "call_ref": "20261207T150906Z-54f1fa/s02-084",
+      "state": "unavailable",
+      "started_at": "2026-12-07T17:03:01.233+00:00",
+      "ended_at": "2026-12-07T17:06:19.017+00:00",
+      "error": "gemini answered HTTP 503",
+      "key_errors": [
+        "BAST_GEMINI_API_KEY_4 · HTTP 503",
+        "BAST_GEMINI_API_KEY_5 · HTTP 503",
+        "BAST_GEMINI_API_KEY_6 · HTTP 503",
+        "BAST_GEMINI_API_KEY_8 · HTTP 503",
+        "BAST_GEMINI_API_KEY · HTTP 503",
+        "BAST_GEMINI_API_KEY_9 · HTTP 503"
+      ]
+    },
+    {
+      "batch_id": "s14_p03",
+      "pass": "pass1_section",
+      "attempt": 2,
+      "call_ref": "20261207T150906Z-54f1fa/s02-085",
+      "state": "ok",
+      "started_at": "2026-12-07T17:04:10.623+00:00",
+      "ended_at": "2026-12-07T17:07:25.498+00:00",
+      "error": null,
+      "key_errors": [
+        "BAST_GEMINI_API_KEY_7 · HTTP 503",
+        "BAST_GEMINI_API_KEY_9 · HTTP 503",
+        "BAST_GEMINI_API_KEY_3 · HTTP 503",
+        "BAST_GEMINI_API_KEY_2 · HTTP 503",
+        "BAST_GEMINI_API_KEY · HTTP 503",
+        "BAST_GEMINI_API_KEY_8 · HTTP 503"
+      ]
+    },
+    {
+      "batch_id": "s14_p01",
+      "pass": "pass1_section",
+      "attempt": 3,
+      "call_ref": "20261207T150906Z-54f1fa/s02-086",
+      "state": "ok",
+      "started_at": "2026-12-07T17:06:13.277+00:00",
+      "ended_at": "2026-12-07T17:12:33.640+00:00",
+      "error": null,
+      "key_errors": [
+        "BAST_GEMINI_API_KEY_2 · HTTP 503",
+        "BAST_GEMINI_API_KEY_6 · HTTP 503",
+        "BAST_GEMINI_API_KEY_7 · HTTP 503",
+        "BAST_GEMINI_API_KEY_9 · HTTP 503",
+        "BAST_GEMINI_API_KEY_3 · HTTP 429",
+        "BAST_GEMINI_API_KEY_7 · HTTP 429",
+        "BAST_GEMINI_API_KEY_5 · HTTP 429",
+        "BAST_GEMINI_API_KEY_8 · HTTP 503",
+        "BAST_GEMINI_API_KEY · HTTP 503"
+      ]
+    },
+    {
+      "batch_id": "s14_p02",
+      "pass": "pass1_section",
+      "attempt": 3,
+      "call_ref": "20261207T150906Z-54f1fa/s02-087",
+      "state": "unavailable",
+      "started_at": "2026-12-07T17:06:19.029+00:00",
+      "ended_at": "2026-12-07T17:13:19.875+00:00",
+      "error": "gemini answered HTTP 503",
+      "key_errors": [
+        "BAST_GEMINI_API_KEY_6 · HTTP 503",
+        "BAST_GEMINI_API_KEY_7 · HTTP 503",
+        "BAST_GEMINI_API_KEY_5 · HTTP 503",
+        "BAST_GEMINI_API_KEY_2 · HTTP 429",
+        "BAST_GEMINI_API_KEY_5 · HTTP 429",
+        "BAST_GEMINI_API_KEY_8 · HTTP 503",
+        "BAST_GEMINI_API_KEY_4 · HTTP 429",
+        "BAST_GEMINI_API_KEY_2 · HTTP 503",
+        "BAST_GEMINI_API_KEY_4 · HTTP 503"
+      ]
+    },
+    {
+      "batch_id": "s14_p03",
+      "pass": "pass1_section",
+      "attempt": 1,
+      "call_ref": "20261207T150906Z-54f1fa/s02-088",
+      "state": "unavailable",
+      "started_at": "2026-12-07T17:07:25.516+00:00",
+      "ended_at": "2026-12-07T17:13:22.419+00:00",
+      "error": "gemini answered HTTP 503",
+      "key_errors": [
+        "BAST_GEMINI_API_KEY_4 · HTTP 429",
+        "BAST_GEMINI_API_KEY_6 · HTTP 429",
+        "BAST_GEMINI_API_KEY · HTTP 429",
+        "BAST_GEMINI_API_KEY_3 · HTTP 429",
+        "BAST_GEMINI_API_KEY_6 · HTTP 503",
+        "BAST_GEMINI_API_KEY_9 · HTTP 503",
+        "BAST_GEMINI_API_KEY_3 · HTTP 503",
+        "BAST_GEMINI_API_KEY_4 · HTTP 503",
+        "BAST_GEMINI_API_KEY_7 · HTTP 503",
+        "BAST_GEMINI_API_KEY_5 · HTTP 503",
+        "BAST_GEMINI_API_KEY · HTTP 503"
+      ]
+    },
+    {
+      "batch_id": "s14_p01",
+      "pass": "pass1_section",
+      "attempt": 1,
+      "call_ref": "20261207T150906Z-54f1fa/s02-089",
+      "state": "ok",
+      "started_at": "2026-12-07T17:12:33.654+00:00",
+      "ended_at": "2026-12-07T17:13:07.487+00:00",
+      "error": null,
+      "key_errors": [
+        "BAST_GEMINI_API_KEY_5 · HTTP 503"
+      ]
+    },
+    {
+      "batch_id": "s14_p04",
+      "pass": "pass1_section",
+      "attempt": 1,
+      "call_ref": "20261207T150906Z-54f1fa/s02-090",
+      "state": "ok",
+      "started_at": "2026-12-07T17:13:07.507+00:00",
+      "ended_at": "2026-12-07T17:13:32.767+00:00",
+      "error": null
+    },
+    {
+      "batch_id": "s14_p02",
+      "pass": "pass1_section",
+      "attempt": 4,
+      "call_ref": "20261207T150906Z-54f1fa/s02-091",
+      "state": "ok",
+      "started_at": "2026-12-07T17:13:19.886+00:00",
+      "ended_at": "2026-12-07T17:18:03.293+00:00",
+      "error": null,
+      "key_errors": [
+        "BAST_GEMINI_API_KEY_9 · HTTP 503",
+        "BAST_GEMINI_API_KEY_3 · HTTP 503",
+        "BAST_GEMINI_API_KEY_2 · HTTP 429",
+        "BAST_GEMINI_API_KEY_6 · HTTP 429",
+        "BAST_GEMINI_API_KEY_3 · HTTP 429",
+        "BAST_GEMINI_API_KEY_8 · HTTP 429",
+        "BAST_GEMINI_API_KEY · HTTP 429",
+        "BAST_GEMINI_API_KEY_4 · HTTP 503",
+        "BAST_GEMINI_API_KEY_5 · HTTP 503",
+        "BAST_GEMINI_API_KEY_7 · HTTP 503"
+      ]
+    },
+    {
+      "batch_id": "s14_p03",
+      "pass": "pass1_section",
+      "attempt": 2,
+      "call_ref": "20261207T150906Z-54f1fa/s02-092",
+      "state": "ok",
+      "started_at": "2026-12-07T17:13:22.428+00:00",
+      "ended_at": "2026-12-07T17:18:15.976+00:00",
+      "error": null,
+      "key_errors": [
+        "BAST_GEMINI_API_KEY_8 · HTTP 503",
+        "BAST_GEMINI_API_KEY_7 · HTTP 429",
+        "BAST_GEMINI_API_KEY_5 · HTTP 429",
+        "BAST_GEMINI_API_KEY_4 · HTTP 429",
+        "BAST_GEMINI_API_KEY_9 · HTTP 429",
+        "BAST_GEMINI_API_KEY_2 · HTTP 429",
+        "BAST_GEMINI_API_KEY_3 · HTTP 503",
+        "BAST_GEMINI_API_KEY_6 · HTTP 503",
+        "BAST_GEMINI_API_KEY · HTTP 503",
+        "BAST_GEMINI_API_KEY_2 · HTTP 503"
+      ]
+    },
+    {
+      "batch_id": "s14_p02",
+      "pass": "pass1_section",
+      "attempt": 1,
+      "call_ref": "20261207T150906Z-54f1fa/s02-093",
+      "state": "ok",
+      "started_at": "2026-12-07T17:18:03.314+00:00",
+      "ended_at": "2026-12-07T17:19:21.196+00:00",
+      "error": null,
+      "key_errors": [
+        "BAST_GEMINI_API_KEY_4 · HTTP 503",
+        "BAST_GEMINI_API_KEY_9 · HTTP 503",
+        "BAST_GEMINI_API_KEY_3 · HTTP 503",
+        "BAST_GEMINI_API_KEY_5 · HTTP 503",
+        "BAST_GEMINI_API_KEY_6 · HTTP 503"
+      ]
+    },
+    {
+      "batch_id": "consolidation",
+      "pass": "pass2_consolidation",
+      "attempt": 1,
+      "call_ref": "20261207T150906Z-54f1fa/s02-094",
+      "state": "ok",
+      "started_at": "2026-12-07T17:19:21.214+00:00",
+      "ended_at": "2026-12-07T17:19:43.084+00:00",
+      "error": null
+    },
+    {
+      "batch_id": "vocabulary_entity",
+      "pass": "pass2_consolidation",
+      "attempt": 1,
+      "call_ref": "20261207T150906Z-54f1fa/s02-095",
+      "state": "ok",
+      "started_at": "2026-12-07T17:19:43.194+00:00",
+      "ended_at": "2026-12-07T17:19:52.305+00:00",
+      "error": null
+    },
+    {
+      "batch_id": "vocabulary_role",
+      "pass": "pass2_consolidation",
+      "attempt": 1,
+      "call_ref": "20261207T150906Z-54f1fa/s02-096",
+      "state": "ok",
+      "started_at": "2026-12-07T17:19:43.204+00:00",
+      "ended_at": "2026-12-07T17:19:47.588+00:00",
+      "error": null
+    },
+    {
+      "batch_id": "vocabulary_field",
+      "pass": "pass2_consolidation",
+      "attempt": 1,
+      "call_ref": "20261207T150906Z-54f1fa/s02-097",
+      "state": "ok",
+      "started_at": "2026-12-07T17:19:52.447+00:00",
+      "ended_at": "2026-12-07T17:20:21.002+00:00",
+      "error": null,
+      "key_errors": [
+        "BAST_GEMINI_API_KEY_2 · HTTP 503"
+      ]
+    },
+    {
+      "batch_id": "card_links",
+      "pass": "pass2_consolidation",
+      "attempt": 1,
+      "call_ref": "20261207T150906Z-54f1fa/s02-098",
+      "state": "ok",
+      "started_at": "2026-12-07T17:20:21.040+00:00",
+      "ended_at": "2026-12-07T17:21:07.060+00:00",
+      "error": null,
+      "key_errors": [
+        "BAST_GEMINI_API_KEY_4 · HTTP 503",
+        "BAST_GEMINI_API_KEY_5 · HTTP 503",
+        "BAST_GEMINI_API_KEY_6 · HTTP 503",
+        "BAST_GEMINI_API_KEY_7 · HTTP 503",
+        "BAST_GEMINI_API_KEY_8 · HTTP 503",
+        "BAST_GEMINI_API_KEY_9 · HTTP 503",
+        "BAST_GEMINI_API_KEY · HTTP 503",
+        "BAST_GEMINI_API_KEY_2 · HTTP 503"
+      ]
+    },
+    {
+      "batch_id": "s04-001",
+      "pass": "review_business_document_source",
+      "attempt": 1,
+      "call_ref": "20261207T150906Z-54f1fa/s04-001",
+      "state": "ok",
+      "started_at": "2026-12-07T17:21:09.051+00:00",
+      "ended_at": "2026-12-07T17:21:52.175+00:00",
+      "error": null
+    },
+    {
+      "batch_id": "s04-002",
+      "pass": "review_business_document_source",
+      "attempt": 1,
+      "call_ref": "20261207T150906Z-54f1fa/s04-002",
+      "state": "ok",
+      "started_at": "2026-12-07T17:21:09.070+00:00",
+      "ended_at": "2026-12-07T17:22:20.248+00:00",
+      "error": null,
+      "key_errors": [
+        "BAST_GEMINI_API_KEY_5 · HTTP 503",
+        "BAST_GEMINI_API_KEY_4 · HTTP 503"
+      ]
+    },
+    {
+      "batch_id": "s04-003",
+      "pass": "review_business_document_source",
+      "attempt": 1,
+      "call_ref": "20261207T150906Z-54f1fa/s04-003",
+      "state": "unavailable",
+      "started_at": "2026-12-07T17:21:09.076+00:00",
+      "ended_at": "2026-12-07T17:23:48.356+00:00",
+      "error": "gemini answered HTTP 503",
+      "key_errors": [
+        "BAST_GEMINI_API_KEY_3 · HTTP 503",
+        "BAST_GEMINI_API_KEY_6 · HTTP 503",
+        "BAST_GEMINI_API_KEY_7 · HTTP 503",
+        "BAST_GEMINI_API_KEY_9 · HTTP 503",
+        "BAST_GEMINI_API_KEY · HTTP 503",
+        "BAST_GEMINI_API_KEY_2 · HTTP 503",
+        "BAST_GEMINI_API_KEY_8 · HTTP 429",
+        "BAST_GEMINI_API_KEY_6 · HTTP 429"
+      ]
+    },
+    {
+      "batch_id": "s04-004",
+      "pass": "review_business_document_source",
+      "attempt": 1,
+      "call_ref": "20261207T150906Z-54f1fa/s04-004",
+      "state": "ok",
+      "started_at": "2026-12-07T17:21:52.189+00:00",
+      "ended_at": "2026-12-07T17:23:27.446+00:00",
+      "error": null,
+      "key_errors": [
+        "BAST_GEMINI_API_KEY_3 · HTTP 503",
+        "BAST_GEMINI_API_KEY_8 · HTTP 503",
+        "BAST_GEMINI_API_KEY_2 · HTTP 503",
+        "BAST_GEMINI_API_KEY · HTTP 503",
+        "BAST_GEMINI_API_KEY_5 · HTTP 429"
+      ]
+    },
+    {
+      "batch_id": "s04-005",
+      "pass": "review_business_document_source",
+      "attempt": 1,
+      "call_ref": "20261207T150906Z-54f1fa/s04-005",
+      "state": "ok",
+      "started_at": "2026-12-07T17:22:20.271+00:00",
+      "ended_at": "2026-12-07T17:24:15.186+00:00",
+      "error": null,
+      "key_errors": [
+        "BAST_GEMINI_API_KEY_4 · HTTP 503",
+        "BAST_GEMINI_API_KEY_6 · HTTP 503",
+        "BAST_GEMINI_API_KEY · HTTP 503",
+        "BAST_GEMINI_API_KEY_9 · HTTP 503"
+      ]
+    },
+    {
+      "batch_id": "s04-006",
+      "pass": "review_business_document_source",
+      "attempt": 1,
+      "call_ref": "20261207T150906Z-54f1fa/s04-006",
+      "state": "unavailable",
+      "started_at": "2026-12-07T17:23:27.460+00:00",
+      "ended_at": "2026-12-07T17:28:14.887+00:00",
+      "error": "gemini answered HTTP 503",
+      "key_errors": [
+        "BAST_GEMINI_API_KEY_7 · HTTP 429",
+        "BAST_GEMINI_API_KEY_3 · HTTP 429",
+        "BAST_GEMINI_API_KEY_4 · HTTP 429",
+        "BAST_GEMINI_API_KEY_8 · HTTP 429",
+        "BAST_GEMINI_API_KEY_5 · HTTP 503",
+        "BAST_GEMINI_API_KEY_7 · HTTP 503",
+        "BAST_GEMINI_API_KEY · HTTP 503",
+        "BAST_GEMINI_API_KEY_3 · HTTP 503"
+      ]
+    },
+    {
+      "batch_id": "s04-007",
+      "pass": "review_business_document_source",
+      "attempt": 1,
+      "call_ref": "20261207T150906Z-54f1fa/s04-007",
+      "state": "ok",
+      "started_at": "2026-12-07T17:23:48.374+00:00",
+      "ended_at": "2026-12-07T17:28:31.831+00:00",
+      "error": null,
+      "key_errors": [
+        "BAST_GEMINI_API_KEY_5 · HTTP 503",
+        "BAST_GEMINI_API_KEY · HTTP 503",
+        "BAST_GEMINI_API_KEY_6 · HTTP 429",
+        "BAST_GEMINI_API_KEY_7 · HTTP 503",
+        "BAST_GEMINI_API_KEY · HTTP 429",
+        "BAST_GEMINI_API_KEY_6 · HTTP 503",
+        "BAST_GEMINI_API_KEY_2 · HTTP 503"
+      ]
+    },
+    {
+      "batch_id": "s04-008",
+      "pass": "review_business_document_source",
+      "attempt": 1,
+      "call_ref": "20261207T150906Z-54f1fa/s04-008",
+      "state": "ok",
+      "started_at": "2026-12-07T17:24:15.202+00:00",
+      "ended_at": "2026-12-07T17:28:50.487+00:00",
+      "error": null,
+      "key_errors": [
+        "BAST_GEMINI_API_KEY_9 · HTTP 429",
+        "BAST_GEMINI_API_KEY_2 · HTTP 503",
+        "BAST_GEMINI_API_KEY_3 · HTTP 503",
+        "BAST_GEMINI_API_KEY_4 · HTTP 429",
+        "BAST_GEMINI_API_KEY_5 · HTTP 429",
+        "BAST_GEMINI_API_KEY_7 · HTTP 429",
+        "BAST_GEMINI_API_KEY_9 · HTTP 503",
+        "BAST_GEMINI_API_KEY_4 · HTTP 503",
+        "BAST_GEMINI_API_KEY_6 · HTTP 503",
+        "BAST_GEMINI_API_KEY_8 · HTTP 503"
+      ]
+    },
+    {
+      "batch_id": "s04-009",
+      "pass": "review_business_document_source",
+      "attempt": 1,
+      "call_ref": "20261207T150906Z-54f1fa/s04-009",
+      "state": "ok",
+      "started_at": "2026-12-07T17:28:14.905+00:00",
+      "ended_at": "2026-12-07T17:29:20.366+00:00",
+      "error": null,
+      "key_errors": [
+        "BAST_GEMINI_API_KEY_5 · HTTP 503"
+      ]
+    },
+    {
+      "batch_id": "s04-010",
+      "pass": "review_business_document_source",
+      "attempt": 1,
+      "call_ref": "20261207T150906Z-54f1fa/s04-010",
+      "state": "ok",
+      "started_at": "2026-12-07T17:28:31.838+00:00",
+      "ended_at": "2026-12-07T17:30:16.759+00:00",
+      "error": null,
+      "key_errors": [
+        "BAST_GEMINI_API_KEY_5 · HTTP 503",
+        "BAST_GEMINI_API_KEY_9 · HTTP 503",
+        "BAST_GEMINI_API_KEY_6 · HTTP 503",
+        "BAST_GEMINI_API_KEY_3 · HTTP 503"
+      ]
+    },
+    {
+      "batch_id": "s04-011",
+      "pass": "review_business_document_source",
+      "attempt": 1,
+      "call_ref": "20261207T150906Z-54f1fa/s04-011",
+      "state": "unavailable",
+      "started_at": "2026-12-07T17:28:50.495+00:00",
+      "ended_at": "2026-12-07T17:31:01.941+00:00",
+      "error": "gemini answered HTTP 429",
+      "key_errors": [
+        "BAST_GEMINI_API_KEY · HTTP 503",
+        "BAST_GEMINI_API_KEY_2 · HTTP 503",
+        "BAST_GEMINI_API_KEY_4 · HTTP 503",
+        "BAST_GEMINI_API_KEY_5 · HTTP 503",
+        "BAST_GEMINI_API_KEY_7 · HTTP 503",
+        "BAST_GEMINI_API_KEY_8 · HTTP 503",
+        "BAST_GEMINI_API_KEY_3 · HTTP 503",
+        "BAST_GEMINI_API_KEY_6 · HTTP 503",
+        "BAST_GEMINI_API_KEY_9 · HTTP 429",
+        "BAST_GEMINI_API_KEY_4 · HTTP 429",
+        "BAST_GEMINI_API_KEY_8 · HTTP 429"
+      ]
+    },
+    {
+      "batch_id": "s04-012",
+      "pass": "review_business_document_source",
+      "attempt": 1,
+      "call_ref": "20261207T150906Z-54f1fa/s04-012",
+      "state": "ok",
+      "started_at": "2026-12-07T17:29:20.380+00:00",
+      "ended_at": "2026-12-07T17:30:02.701+00:00",
+      "error": null
+    },
+    {
+      "batch_id": "s04-013",
+      "pass": "review_business_document_source",
+      "attempt": 1,
+      "call_ref": "20261207T150906Z-54f1fa/s04-013",
+      "state": "unavailable",
+      "started_at": "2026-12-07T17:30:02.721+00:00",
+      "ended_at": "2026-12-07T17:34:57.244+00:00",
+      "error": "gemini answered HTTP 503",
+      "key_errors": [
+        "BAST_GEMINI_API_KEY_6 · HTTP 503",
+        "BAST_GEMINI_API_KEY_7 · HTTP 429",
+        "BAST_GEMINI_API_KEY · HTTP 503",
+        "BAST_GEMINI_API_KEY_4 · HTTP 503",
+        "BAST_GEMINI_API_KEY_9 · HTTP 503",
+        "BAST_GEMINI_API_KEY_3 · HTTP 503",
+        "BAST_GEMINI_API_KEY_5 · HTTP 429",
+        "BAST_GEMINI_API_KEY_7 · HTTP 503",
+        "BAST_GEMINI_API_KEY_8 · HTTP 503"
+      ]
+    },
+    {
+      "batch_id": "s04-014",
+      "pass": "review_business_document_source",
+      "attempt": 1,
+      "call_ref": "20261207T150906Z-54f1fa/s04-014",
+      "state": "ok",
+      "started_at": "2026-12-07T17:30:16.782+00:00",
+      "ended_at": "2026-12-07T17:35:25.634+00:00",
+      "error": null,
+      "key_errors": [
+        "BAST_GEMINI_API_KEY_5 · HTTP 429",
+        "BAST_GEMINI_API_KEY_8 · HTTP 429",
+        "BAST_GEMINI_API_KEY_9 · HTTP 503",
+        "BAST_GEMINI_API_KEY_2 · HTTP 429",
+        "BAST_GEMINI_API_KEY_4 · HTTP 429",
+        "BAST_GEMINI_API_KEY_8 · HTTP 503",
+        "BAST_GEMINI_API_KEY · HTTP 503",
+        "BAST_GEMINI_API_KEY_5 · HTTP 503",
+        "BAST_GEMINI_API_KEY_3 · HTTP 503",
+        "BAST_GEMINI_API_KEY_6 · HTTP 503"
+      ]
+    },
+    {
+      "batch_id": "s04-015",
+      "pass": "review_business_document_source",
+      "attempt": 1,
+      "call_ref": "20261207T150906Z-54f1fa/s04-015",
+      "state": "ok",
+      "started_at": "2026-12-07T17:31:01.954+00:00",
+      "ended_at": "2026-12-07T17:36:38.381+00:00",
+      "error": null,
+      "key_errors": [
+        "BAST_GEMINI_API_KEY · HTTP 503",
+        "BAST_GEMINI_API_KEY_6 · HTTP 503",
+        "BAST_GEMINI_API_KEY_9 · HTTP 503",
+        "BAST_GEMINI_API_KEY_2 · HTTP 503",
+        "BAST_GEMINI_API_KEY_4 · HTTP 503",
+        "BAST_GEMINI_API_KEY_6 · RemoteProtocolError",
+        "BAST_GEMINI_API_KEY_3 · HTTP 503"
+      ]
+    },
+    {
+      "batch_id": "s04-016",
+      "pass": "encode_document_policies",
+      "attempt": 1,
+      "call_ref": "20261207T150906Z-54f1fa/s04-016",
+      "state": "ok",
+      "started_at": "2026-12-07T17:36:39.286+00:00",
+      "ended_at": "2026-12-07T17:36:45.744+00:00",
+      "error": null,
+      "key_errors": [
+        "BAST_GEMINI_API_KEY_6 · HTTP 503"
+      ]
+    },
+    {
+      "batch_id": "s04-017",
+      "pass": "encode_document_policies",
+      "attempt": 1,
+      "call_ref": "20261207T150906Z-54f1fa/s04-017",
+      "state": "ok",
+      "started_at": "2026-12-07T17:36:45.753+00:00",
+      "ended_at": "2026-12-07T17:36:57.749+00:00",
+      "error": null
+    },
+    {
+      "batch_id": "s04-018",
+      "pass": "encode_document_policies",
+      "attempt": 1,
+      "call_ref": "20261207T150906Z-54f1fa/s04-018",
+      "state": "ok",
+      "started_at": "2026-12-07T17:36:57.768+00:00",
+      "ended_at": "2026-12-07T17:37:12.013+00:00",
+      "error": null
+    },
+    {
+      "batch_id": "s04-019",
+      "pass": "encode_document_policies",
+      "attempt": 1,
+      "call_ref": "20261207T150906Z-54f1fa/s04-019",
+      "state": "ok",
+      "started_at": "2026-12-07T17:37:12.023+00:00",
+      "ended_at": "2026-12-07T17:37:24.169+00:00",
+      "error": null,
+      "key_errors": [
+        "BAST_GEMINI_API_KEY · HTTP 503",
+        "BAST_GEMINI_API_KEY_2 · HTTP 503"
+      ]
+    },
+    {
+      "batch_id": "s04-020",
+      "pass": "encode_document_policies",
+      "attempt": 1,
+      "call_ref": "20261207T150906Z-54f1fa/s04-020",
+      "state": "ok",
+      "started_at": "2026-12-07T17:37:24.187+00:00",
+      "ended_at": "2026-12-07T17:37:35.753+00:00",
+      "error": null
+    },
+    {
+      "batch_id": "s04-021",
+      "pass": "encode_document_policies",
+      "attempt": 1,
+      "call_ref": "20261207T150906Z-54f1fa/s04-021",
+      "state": "ok",
+      "started_at": "2026-12-07T17:37:35.774+00:00",
+      "ended_at": "2026-12-07T17:38:07.083+00:00",
+      "error": null,
+      "key_errors": [
+        "BAST_GEMINI_API_KEY_5 · HTTP 503",
+        "BAST_GEMINI_API_KEY_6 · HTTP 503",
+        "BAST_GEMINI_API_KEY_7 · HTTP 503",
+        "BAST_GEMINI_API_KEY_8 · HTTP 503",
+        "BAST_GEMINI_API_KEY_9 · HTTP 503",
+        "BAST_GEMINI_API_KEY · HTTP 503"
+      ]
+    },
+    {
+      "batch_id": "s04-022",
+      "pass": "encode_document_policies",
+      "attempt": 1,
+      "call_ref": "20261207T150906Z-54f1fa/s04-022",
+      "state": "ok",
+      "started_at": "2026-12-07T17:38:07.098+00:00",
+      "ended_at": "2026-12-07T17:38:19.853+00:00",
+      "error": null
+    },
+    {
+      "batch_id": "s04-023",
+      "pass": "encode_document_policies",
+      "attempt": 1,
+      "call_ref": "20261207T150906Z-54f1fa/s04-023",
+      "state": "ok",
+      "started_at": "2026-12-07T17:38:19.874+00:00",
+      "ended_at": "2026-12-07T17:39:08.122+00:00",
+      "error": null
+    },
+    {
+      "batch_id": "s04-024",
+      "pass": "encode_document_policies",
+      "attempt": 1,
+      "call_ref": "20261207T150906Z-54f1fa/s04-024",
+      "state": "ok",
+      "started_at": "2026-12-07T17:39:08.133+00:00",
+      "ended_at": "2026-12-07T17:39:20.372+00:00",
+      "error": null
+    },
+    {
+      "batch_id": "s04-025",
+      "pass": "encode_document_policies",
+      "attempt": 1,
+      "call_ref": "20261207T150906Z-54f1fa/s04-025",
+      "state": "ok",
+      "started_at": "2026-12-07T17:39:20.382+00:00",
+      "ended_at": "2026-12-07T17:39:29.443+00:00",
+      "error": null,
+      "key_errors": [
+        "BAST_GEMINI_API_KEY_6 · HTTP 503",
+        "BAST_GEMINI_API_KEY_7 · HTTP 503"
+      ]
+    },
+    {
+      "batch_id": "s04-026",
+      "pass": "encode_document_policies",
+      "attempt": 1,
+      "call_ref": "20261207T150906Z-54f1fa/s04-026",
+      "state": "ok",
+      "started_at": "2026-12-07T17:39:29.461+00:00",
+      "ended_at": "2026-12-07T17:39:37.427+00:00",
+      "error": null
+    },
+    {
+      "batch_id": "s04-027",
+      "pass": "encode_document_policies",
+      "attempt": 1,
+      "call_ref": "20261207T150906Z-54f1fa/s04-027",
+      "state": "ok",
+      "started_at": "2026-12-07T17:39:37.437+00:00",
+      "ended_at": "2026-12-07T17:40:08.905+00:00",
+      "error": null,
+      "key_errors": [
+        "BAST_GEMINI_API_KEY · HTTP 503",
+        "BAST_GEMINI_API_KEY_2 · HTTP 503",
+        "BAST_GEMINI_API_KEY_3 · HTTP 503",
+        "BAST_GEMINI_API_KEY_4 · HTTP 503",
+        "BAST_GEMINI_API_KEY_5 · HTTP 429",
+        "BAST_GEMINI_API_KEY_6 · HTTP 503"
+      ]
+    },
+    {
+      "batch_id": "s04-028",
+      "pass": "encode_document_policies",
+      "attempt": 1,
+      "call_ref": "20261207T150906Z-54f1fa/s04-028",
+      "state": "ok",
+      "started_at": "2026-12-07T17:40:08.924+00:00",
+      "ended_at": "2026-12-07T17:40:18.500+00:00",
+      "error": null
+    },
+    {
+      "batch_id": "s04-029",
+      "pass": "encode_document_policies",
+      "attempt": 1,
+      "call_ref": "20261207T150906Z-54f1fa/s04-029",
+      "state": "ok",
+      "started_at": "2026-12-07T17:40:18.518+00:00",
+      "ended_at": "2026-12-07T17:42:59.020+00:00",
+      "error": null,
+      "key_errors": [
+        "BAST_GEMINI_API_KEY_9 · HTTP 429",
+        "BAST_GEMINI_API_KEY · HTTP 429",
+        "BAST_GEMINI_API_KEY_2 · HTTP 429",
+        "BAST_GEMINI_API_KEY_3 · HTTP 429",
+        "BAST_GEMINI_API_KEY_4 · HTTP 429",
+        "BAST_GEMINI_API_KEY_5 · HTTP 503",
+        "BAST_GEMINI_API_KEY_6 · HTTP 429"
+      ]
+    },
+    {
+      "batch_id": "s04-030",
+      "pass": "encode_document_policies",
+      "attempt": 1,
+      "call_ref": "20261207T150906Z-54f1fa/s04-030",
+      "state": "ok",
+      "started_at": "2026-12-07T17:42:59.037+00:00",
+      "ended_at": "2026-12-07T17:43:42.736+00:00",
+      "error": null,
+      "key_errors": [
+        "BAST_GEMINI_API_KEY_8 · HTTP 503",
+        "BAST_GEMINI_API_KEY_9 · HTTP 429",
+        "BAST_GEMINI_API_KEY · HTTP 503",
+        "BAST_GEMINI_API_KEY_2 · HTTP 503",
+        "BAST_GEMINI_API_KEY_3 · HTTP 503",
+        "BAST_GEMINI_API_KEY_4 · HTTP 503",
+        "BAST_GEMINI_API_KEY_5 · HTTP 503",
+        "BAST_GEMINI_API_KEY_6 · HTTP 429"
+      ]
+    },
+    {
+      "batch_id": "s04-031",
+      "pass": "encode_document_policies",
+      "attempt": 1,
+      "call_ref": "20261207T150906Z-54f1fa/s04-031",
+      "state": "ok",
+      "started_at": "2026-12-07T17:43:42.756+00:00",
+      "ended_at": "2026-12-07T17:43:51.888+00:00",
+      "error": null,
+      "key_errors": [
+        "BAST_GEMINI_API_KEY_8 · HTTP 503"
+      ]
+    },
+    {
+      "batch_id": "s04-032",
+      "pass": "encode_document_policies",
+      "attempt": 1,
+      "call_ref": "20261207T150906Z-54f1fa/s04-032",
+      "state": "ok",
+      "started_at": "2026-12-07T17:43:51.901+00:00",
+      "ended_at": "2026-12-07T17:44:08.025+00:00",
+      "error": null,
+      "key_errors": [
+        "BAST_GEMINI_API_KEY_7 · HTTP 503",
+        "BAST_GEMINI_API_KEY_8 · HTTP 429"
+      ]
+    },
+    {
+      "batch_id": "s04-033",
+      "pass": "encode_document_policies",
+      "attempt": 1,
+      "call_ref": "20261207T150906Z-54f1fa/s04-033",
+      "state": "ok",
+      "started_at": "2026-12-07T17:44:08.036+00:00",
+      "ended_at": "2026-12-07T17:44:16.506+00:00",
+      "error": null
+    },
+    {
+      "batch_id": "s04-034",
+      "pass": "encode_document_policies",
+      "attempt": 1,
+      "call_ref": "20261207T150906Z-54f1fa/s04-034",
+      "state": "ok",
+      "started_at": "2026-12-07T17:44:16.525+00:00",
+      "ended_at": "2026-12-07T17:44:47.492+00:00",
+      "error": null,
+      "key_errors": [
+        "BAST_GEMINI_API_KEY_7 · HTTP 503",
+        "BAST_GEMINI_API_KEY · HTTP 503",
+        "BAST_GEMINI_API_KEY_2 · HTTP 429",
+        "BAST_GEMINI_API_KEY_3 · HTTP 429"
+      ]
+    },
+    {
+      "batch_id": "s04-035",
+      "pass": "review_global_inventory",
+      "attempt": 1,
+      "call_ref": "20261207T150906Z-54f1fa/s04-035",
+      "state": "ok",
+      "started_at": "2026-12-07T17:44:47.679+00:00",
+      "ended_at": "2026-12-07T17:45:08.616+00:00",
+      "error": null
+    },
+    {
+      "batch_id": "s04-036",
+      "pass": "review_global_inventory",
+      "attempt": 1,
+      "call_ref": "20261207T150906Z-54f1fa/s04-036",
+      "state": "ok",
+      "started_at": "2026-12-07T17:45:08.678+00:00",
+      "ended_at": "2026-12-07T17:45:17.920+00:00",
+      "error": null
+    },
+    {
+      "batch_id": "s04-037",
+      "pass": "review_global_inventory",
+      "attempt": 1,
+      "call_ref": "20261207T150906Z-54f1fa/s04-037",
+      "state": "ok",
+      "started_at": "2026-12-07T17:45:17.940+00:00",
+      "ended_at": "2026-12-07T17:45:24.986+00:00",
+      "error": null
+    },
+    {
+      "batch_id": "s04-038",
+      "pass": "review_global_inventory",
+      "attempt": 1,
+      "call_ref": "20261207T150906Z-54f1fa/s04-038",
+      "state": "ok",
+      "started_at": "2026-12-07T17:45:25.027+00:00",
+      "ended_at": "2026-12-07T17:45:29.804+00:00",
+      "error": null
+    },
+    {
+      "batch_id": "s04-039",
+      "pass": "review_global_inventory",
+      "attempt": 1,
+      "call_ref": "20261207T150906Z-54f1fa/s04-039",
+      "state": "ok",
+      "started_at": "2026-12-07T17:45:29.816+00:00",
+      "ended_at": "2026-12-07T17:45:36.036+00:00",
+      "error": null
+    },
+    {
+      "batch_id": "s04-040",
+      "pass": "review_global_inventory",
+      "attempt": 1,
+      "call_ref": "20261207T150906Z-54f1fa/s04-040",
+      "state": "ok",
+      "started_at": "2026-12-07T17:45:36.094+00:00",
+      "ended_at": "2026-12-07T17:45:44.101+00:00",
+      "error": null
+    },
+    {
+      "batch_id": "s04-041",
+      "pass": "review_global_inventory",
+      "attempt": 1,
+      "call_ref": "20261207T150906Z-54f1fa/s04-041",
+      "state": "ok",
+      "started_at": "2026-12-07T17:45:44.109+00:00",
+      "ended_at": "2026-12-07T17:45:53.067+00:00",
+      "error": null
+    },
+    {
+      "batch_id": "s04-042",
+      "pass": "review_global_inventory",
+      "attempt": 1,
+      "call_ref": "20261207T150906Z-54f1fa/s04-042",
+      "state": "ok",
+      "started_at": "2026-12-07T17:45:53.096+00:00",
+      "ended_at": "2026-12-07T17:45:57.362+00:00",
+      "error": null
+    },
+    {
+      "batch_id": "s04-043",
+      "pass": "review_global_inventory",
+      "attempt": 1,
+      "call_ref": "20261207T150906Z-54f1fa/s04-043",
+      "state": "ok",
+      "started_at": "2026-12-07T17:45:57.374+00:00",
+      "ended_at": "2026-12-07T17:46:03.006+00:00",
+      "error": null
+    },
+    {
+      "batch_id": "s04-044",
+      "pass": "review_global_inventory",
+      "attempt": 1,
+      "call_ref": "20261207T150906Z-54f1fa/s04-044",
+      "state": "ok",
+      "started_at": "2026-12-07T17:46:03.027+00:00",
+      "ended_at": "2026-12-07T17:46:08.955+00:00",
+      "error": null
+    },
+    {
+      "batch_id": "s04-045",
+      "pass": "review_global_inventory",
+      "attempt": 1,
+      "call_ref": "20261207T150906Z-54f1fa/s04-045",
+      "state": "ok",
+      "started_at": "2026-12-07T17:46:08.972+00:00",
+      "ended_at": "2026-12-07T17:46:27.077+00:00",
+      "error": null
+    },
+    {
+      "batch_id": "s04-046",
+      "pass": "review_global_inventory",
+      "attempt": 1,
+      "call_ref": "20261207T150906Z-54f1fa/s04-046",
+      "state": "ok",
+      "started_at": "2026-12-07T17:46:27.108+00:00",
+      "ended_at": "2026-12-07T17:46:40.138+00:00",
+      "error": null
+    },
+    {
+      "batch_id": "s04-047",
+      "pass": "review_global_inventory",
+      "attempt": 1,
+      "call_ref": "20261207T150906Z-54f1fa/s04-047",
+      "state": "ok",
+      "started_at": "2026-12-07T17:46:40.156+00:00",
+      "ended_at": "2026-12-07T17:46:50.254+00:00",
+      "error": null
+    },
+    {
+      "batch_id": "s04-048",
+      "pass": "review_global_inventory",
+      "attempt": 1,
+      "call_ref": "20261207T150906Z-54f1fa/s04-048",
+      "state": "ok",
+      "started_at": "2026-12-07T17:46:50.267+00:00",
+      "ended_at": "2026-12-07T17:47:02.915+00:00",
+      "error": null
+    },
+    {
+      "batch_id": "s04-049",
+      "pass": "review_global_inventory",
+      "attempt": 1,
+      "call_ref": "20261207T150906Z-54f1fa/s04-049",
+      "state": "ok",
+      "started_at": "2026-12-07T17:47:02.968+00:00",
+      "ended_at": "2026-12-07T17:47:14.751+00:00",
+      "error": null
+    },
+    {
+      "batch_id": "s04-050",
+      "pass": "review_global_inventory",
+      "attempt": 1,
+      "call_ref": "20261207T150906Z-54f1fa/s04-050",
+      "state": "ok",
+      "started_at": "2026-12-07T17:47:14.762+00:00",
+      "ended_at": "2026-12-07T17:47:20.287+00:00",
+      "error": null
+    },
+    {
+      "batch_id": "s04-051",
+      "pass": "review_global_inventory",
+      "attempt": 1,
+      "call_ref": "20261207T150906Z-54f1fa/s04-051",
+      "state": "ok",
+      "started_at": "2026-12-07T17:47:20.416+00:00",
+      "ended_at": "2026-12-07T17:47:25.245+00:00",
+      "error": null
+    },
+    {
+      "batch_id": "s04-052",
+      "pass": "review_global_inventory",
+      "attempt": 1,
+      "call_ref": "20261207T150906Z-54f1fa/s04-052",
+      "state": "ok",
+      "started_at": "2026-12-07T17:47:25.289+00:00",
+      "ended_at": "2026-12-07T17:47:28.945+00:00",
+      "error": null
+    },
+    {
+      "batch_id": "s04-053",
+      "pass": "review_global_inventory",
+      "attempt": 1,
+      "call_ref": "20261207T150906Z-54f1fa/s04-053",
+      "state": "ok",
+      "started_at": "2026-12-07T17:47:28.999+00:00",
+      "ended_at": "2026-12-07T17:47:34.430+00:00",
+      "error": null
+    },
+    {
+      "batch_id": "s04-054",
+      "pass": "review_global_inventory",
+      "attempt": 1,
+      "call_ref": "20261207T150906Z-54f1fa/s04-054",
+      "state": "ok",
+      "started_at": "2026-12-07T17:47:34.439+00:00",
+      "ended_at": "2026-12-07T17:47:37.533+00:00",
+      "error": null
+    },
+    {
+      "batch_id": "s04-055",
+      "pass": "review_global_inventory",
+      "attempt": 1,
+      "call_ref": "20261207T150906Z-54f1fa/s04-055",
+      "state": "ok",
+      "started_at": "2026-12-07T17:47:37.548+00:00",
+      "ended_at": "2026-12-07T17:47:43.737+00:00",
+      "error": null
+    },
+    {
+      "batch_id": "s04-056",
+      "pass": "review_global_inventory",
+      "attempt": 1,
+      "call_ref": "20261207T150906Z-54f1fa/s04-056",
+      "state": "ok",
+      "started_at": "2026-12-07T17:47:43.748+00:00",
+      "ended_at": "2026-12-07T17:47:50.266+00:00",
+      "error": null
+    },
+    {
+      "batch_id": "s04-057",
+      "pass": "review_global_inventory",
+      "attempt": 1,
+      "call_ref": "20261207T150906Z-54f1fa/s04-057",
+      "state": "ok",
+      "started_at": "2026-12-07T17:47:50.281+00:00",
+      "ended_at": "2026-12-07T17:48:05.383+00:00",
+      "error": null
+    },
+    {
+      "batch_id": "s04-058",
+      "pass": "review_global_inventory",
+      "attempt": 1,
+      "call_ref": "20261207T150906Z-54f1fa/s04-058",
+      "state": "ok",
+      "started_at": "2026-12-07T17:48:05.398+00:00",
+      "ended_at": "2026-12-07T17:48:35.188+00:00",
+      "error": null,
+      "key_errors": [
+        "BAST_GEMINI_API_KEY_2 · HTTP 429"
+      ]
+    },
+    {
+      "batch_id": "s04-059",
+      "pass": "review_global_inventory",
+      "attempt": 1,
+      "call_ref": "20261207T150906Z-54f1fa/s04-059",
+      "state": "ok",
+      "started_at": "2026-12-07T17:48:35.202+00:00",
+      "ended_at": "2026-12-07T17:48:49.708+00:00",
+      "error": null
+    },
+    {
+      "batch_id": "s04-060",
+      "pass": "review_global_inventory",
+      "attempt": 1,
+      "call_ref": "20261207T150906Z-54f1fa/s04-060",
+      "state": "ok",
+      "started_at": "2026-12-07T17:48:49.728+00:00",
+      "ended_at": "2026-12-07T17:49:07.442+00:00",
+      "error": null
+    },
+    {
+      "batch_id": "s04-061",
+      "pass": "review_global_inventory",
+      "attempt": 1,
+      "call_ref": "20261207T150906Z-54f1fa/s04-061",
+      "state": "ok",
+      "started_at": "2026-12-07T17:49:07.459+00:00",
+      "ended_at": "2026-12-07T17:49:14.518+00:00",
+      "error": null
+    },
+    {
+      "batch_id": "s06-001:map_1",
+      "pass": "build_system_map",
+      "attempt": 1,
+      "call_ref": "20261207T150906Z-54f1fa/s06-001",
+      "state": "ok",
+      "started_at": "2026-12-07T17:49:17.308+00:00",
+      "ended_at": "2026-12-07T17:49:31.311+00:00",
+      "error": null
+    },
+    {
+      "batch_id": "s06-002:map_2",
+      "pass": "build_system_map",
+      "attempt": 1,
+      "call_ref": "20261207T150906Z-54f1fa/s06-002",
+      "state": "ok",
+      "started_at": "2026-12-07T17:49:31.334+00:00",
+      "ended_at": "2026-12-07T17:50:28.630+00:00",
+      "error": null,
+      "key_errors": [
+        "BAST_GEMINI_API_KEY_8 · HTTP 503",
+        "BAST_GEMINI_API_KEY_9 · HTTP 503",
+        "BAST_GEMINI_API_KEY · HTTP 503",
+        "BAST_GEMINI_API_KEY_2 · HTTP 503",
+        "BAST_GEMINI_API_KEY_3 · HTTP 503",
+        "BAST_GEMINI_API_KEY_4 · HTTP 503",
+        "BAST_GEMINI_API_KEY_5 · HTTP 503",
+        "BAST_GEMINI_API_KEY_6 · HTTP 503"
+      ]
+    },
+    {
+      "batch_id": "s06-003:map_3",
+      "pass": "build_system_map",
+      "attempt": 1,
+      "call_ref": "20261207T150906Z-54f1fa/s06-003",
+      "state": "ok",
+      "started_at": "2026-12-07T17:50:28.649+00:00",
+      "ended_at": "2026-12-07T17:51:10.945+00:00",
+      "error": null,
+      "key_errors": [
+        "BAST_GEMINI_API_KEY_8 · HTTP 503",
+        "BAST_GEMINI_API_KEY_9 · HTTP 503",
+        "BAST_GEMINI_API_KEY_7 · HTTP 503"
+      ]
+    },
+    {
+      "batch_id": "s06-004:map_4",
+      "pass": "build_system_map",
+      "attempt": 1,
+      "call_ref": "20261207T150906Z-54f1fa/s06-004",
+      "state": "ok",
+      "started_at": "2026-12-07T17:51:10.967+00:00",
+      "ended_at": "2026-12-07T17:51:37.863+00:00",
+      "error": null,
+      "key_errors": [
+        "BAST_GEMINI_API_KEY_2 · HTTP 503",
+        "BAST_GEMINI_API_KEY_3 · HTTP 503"
+      ]
+    },
+    {
+      "batch_id": "s06-005:map_fields",
+      "pass": "build_system_map",
+      "attempt": 1,
+      "call_ref": "20261207T150906Z-54f1fa/s06-005",
+      "state": "ok",
+      "started_at": "2026-12-07T17:51:37.882+00:00",
+      "ended_at": "2026-12-07T17:51:52.733+00:00",
+      "error": null,
+      "key_errors": [
+        "BAST_GEMINI_API_KEY_5 · HTTP 503"
+      ]
+    },
+    {
+      "batch_id": "s06-006:map_fields_2",
+      "pass": "build_system_map",
+      "attempt": 1,
+      "call_ref": "20261207T150906Z-54f1fa/s06-006",
+      "state": "ok",
+      "started_at": "2026-12-07T17:51:52.741+00:00",
+      "ended_at": "2026-12-07T17:52:58.227+00:00",
+      "error": null,
+      "key_errors": [
+        "BAST_GEMINI_API_KEY_7 · HTTP 503",
+        "BAST_GEMINI_API_KEY_8 · HTTP 503",
+        "BAST_GEMINI_API_KEY_9 · HTTP 503",
+        "BAST_GEMINI_API_KEY · HTTP 503",
+        "BAST_GEMINI_API_KEY_2 · HTTP 503",
+        "BAST_GEMINI_API_KEY_3 · HTTP 503",
+        "BAST_GEMINI_API_KEY_4 · HTTP 503"
+      ]
+    },
+    {
+      "batch_id": "s06-007:map_fields_3",
+      "pass": "build_system_map",
+      "attempt": 1,
+      "call_ref": "20261207T150906Z-54f1fa/s06-007",
+      "state": "ok",
+      "started_at": "2026-12-07T17:52:58.241+00:00",
+      "ended_at": "2026-12-07T17:53:06.341+00:00",
+      "error": null,
+      "key_errors": [
+        "BAST_GEMINI_API_KEY_6 · HTTP 503"
+      ]
+    },
+    {
+      "batch_id": "s06-008:map_fields_4",
+      "pass": "build_system_map",
+      "attempt": 1,
+      "call_ref": "20261207T150906Z-54f1fa/s06-008",
+      "state": "ok",
+      "started_at": "2026-12-07T17:53:06.362+00:00",
+      "ended_at": "2026-12-07T17:53:19.247+00:00",
+      "error": null,
+      "key_errors": [
+        "BAST_GEMINI_API_KEY_8 · HTTP 503",
+        "BAST_GEMINI_API_KEY_5 · HTTP 429"
+      ]
+    },
+    {
+      "batch_id": "s06-009:map_remaining",
+      "pass": "build_system_map",
+      "attempt": 1,
+      "call_ref": "20261207T150906Z-54f1fa/s06-009",
+      "state": "ok",
+      "started_at": "2026-12-07T17:53:19.258+00:00",
+      "ended_at": "2026-12-07T17:53:24.637+00:00",
+      "error": null
+    },
+    {
+      "batch_id": "s07-001:entity:s01_p01_entity_01",
+      "pass": "generate_security_scenarios",
+      "attempt": 1,
+      "call_ref": "20261207T150906Z-54f1fa/s07-001",
+      "state": "unavailable",
+      "started_at": "2026-12-07T17:53:25.063+00:00",
+      "ended_at": "2026-12-07T17:55:23.792+00:00",
+      "error": "gemini answered HTTP 503",
+      "key_errors": [
+        "BAST_GEMINI_API_KEY_8 · HTTP 503",
+        "BAST_GEMINI_API_KEY_9 · HTTP 503",
+        "BAST_GEMINI_API_KEY · HTTP 503",
+        "BAST_GEMINI_API_KEY_2 · HTTP 503",
+        "BAST_GEMINI_API_KEY_3 · HTTP 503",
+        "BAST_GEMINI_API_KEY_4 · HTTP 503",
+        "BAST_GEMINI_API_KEY_6 · HTTP 503",
+        "BAST_GEMINI_API_KEY_7 · ConnectError"
+      ]
+    },
+    {
+      "batch_id": "s07-002:entity:s01_p01_entity_02",
+      "pass": "generate_security_scenarios",
+      "attempt": 1,
+      "call_ref": "20261207T150906Z-54f1fa/s07-002",
+      "state": "ok",
+      "started_at": "2026-12-07T17:55:23.811+00:00",
+      "ended_at": "2026-12-07T17:55:38.025+00:00",
+      "error": null
+    },
+    {
+      "batch_id": "s07-003:batch:03",
+      "pass": "generate_security_scenarios",
+      "attempt": 1,
+      "call_ref": "20261207T150906Z-54f1fa/s07-003",
+      "state": "ok",
+      "started_at": "2026-12-07T17:55:38.047+00:00",
+      "ended_at": "2026-12-07T17:58:17.502+00:00",
+      "error": null,
+      "key_errors": [
+        "BAST_GEMINI_API_KEY_4 · ReadTimeout"
+      ]
+    },
+    {
+      "batch_id": "s07-004:batch:04",
+      "pass": "generate_security_scenarios",
+      "attempt": 1,
+      "call_ref": "20261207T150906Z-54f1fa/s07-004",
+      "state": "ok",
+      "started_at": "2026-12-07T17:58:17.530+00:00",
+      "ended_at": "2026-12-07T17:58:47.663+00:00",
+      "error": null,
+      "key_errors": [
+        "BAST_GEMINI_API_KEY_6 · HTTP 503",
+        "BAST_GEMINI_API_KEY_7 · HTTP 503"
+      ]
+    },
+    {
+      "batch_id": "s07-005:batch:05",
+      "pass": "generate_security_scenarios",
+      "attempt": 1,
+      "call_ref": "20261207T150906Z-54f1fa/s07-005",
+      "state": "ok",
+      "started_at": "2026-12-07T17:58:47.681+00:00",
+      "ended_at": "2026-12-07T17:59:26.691+00:00",
+      "error": null
+    },
+    {
+      "batch_id": "s07-006:batch:06",
+      "pass": "generate_security_scenarios",
+      "attempt": 1,
+      "call_ref": "20261207T150906Z-54f1fa/s07-006",
+      "state": "ok",
+      "started_at": "2026-12-07T17:59:26.706+00:00",
+      "ended_at": "2026-12-07T18:00:19.944+00:00",
+      "error": null,
+      "key_errors": [
+        "BAST_GEMINI_API_KEY · HTTP 503",
+        "BAST_GEMINI_API_KEY_2 · HTTP 503",
+        "BAST_GEMINI_API_KEY_3 · HTTP 503",
+        "BAST_GEMINI_API_KEY_4 · HTTP 503",
+        "BAST_GEMINI_API_KEY_5 · HTTP 503"
+      ]
+    },
+    {
+      "batch_id": "s07-007:batch:07",
+      "pass": "generate_security_scenarios",
+      "attempt": 1,
+      "call_ref": "20261207T150906Z-54f1fa/s07-007",
+      "state": "ok",
+      "started_at": "2026-12-07T18:00:19.959+00:00",
+      "ended_at": "2026-12-07T18:01:01.053+00:00",
+      "error": null,
+      "key_errors": [
+        "BAST_GEMINI_API_KEY_7 · HTTP 503",
+        "BAST_GEMINI_API_KEY_8 · HTTP 503"
+      ]
+    },
+    {
+      "batch_id": "s07-008:cross_entity",
+      "pass": "generate_security_scenarios",
+      "attempt": 1,
+      "call_ref": "20261207T150906Z-54f1fa/s07-008",
+      "state": "ok",
+      "started_at": "2026-12-07T18:01:01.072+00:00",
+      "ended_at": "2026-12-07T18:01:20.295+00:00",
+      "error": null,
+      "key_errors": [
+        "BAST_GEMINI_API_KEY · HTTP 503",
+        "BAST_GEMINI_API_KEY_2 · HTTP 503",
+        "BAST_GEMINI_API_KEY_3 · HTTP 503"
+      ]
+    },
+    {
+      "batch_id": "s07-009:cross_entity_2",
+      "pass": "generate_security_scenarios",
+      "attempt": 1,
+      "call_ref": "20261207T150906Z-54f1fa/s07-009",
+      "state": "ok",
+      "started_at": "2026-12-07T18:01:20.316+00:00",
+      "ended_at": "2026-12-07T18:01:32.838+00:00",
+      "error": null
+    },
+    {
+      "batch_id": "s07-010:cross_entity_3",
+      "pass": "generate_security_scenarios",
+      "attempt": 1,
+      "call_ref": "20261207T150906Z-54f1fa/s07-010",
+      "state": "ok",
+      "started_at": "2026-12-07T18:01:32.859+00:00",
+      "ended_at": "2026-12-07T18:02:21.066+00:00",
+      "error": null,
+      "key_errors": [
+        "BAST_GEMINI_API_KEY_6 · HTTP 503",
+        "BAST_GEMINI_API_KEY_7 · HTTP 503",
+        "BAST_GEMINI_API_KEY_8 · HTTP 503"
+      ]
+    },
+    {
+      "batch_id": "s07-011:cross_entity_4",
+      "pass": "generate_security_scenarios",
+      "attempt": 1,
+      "call_ref": "20261207T150906Z-54f1fa/s07-011",
+      "state": "ok",
+      "started_at": "2026-12-07T18:02:21.080+00:00",
+      "ended_at": "2026-12-07T18:02:46.841+00:00",
+      "error": null,
+      "key_errors": [
+        "BAST_GEMINI_API_KEY · HTTP 503",
+        "BAST_GEMINI_API_KEY_2 · HTTP 503",
+        "BAST_GEMINI_API_KEY_3 · HTTP 503"
+      ]
+    },
+    {
+      "batch_id": "s07-012:cross_entity_5",
+      "pass": "generate_security_scenarios",
+      "attempt": 1,
+      "call_ref": "20261207T150906Z-54f1fa/s07-012",
+      "state": "ok",
+      "started_at": "2026-12-07T18:02:46.856+00:00",
+      "ended_at": "2026-12-07T18:03:50.957+00:00",
+      "error": null,
+      "key_errors": [
+        "BAST_GEMINI_API_KEY_5 · HTTP 503",
+        "BAST_GEMINI_API_KEY_6 · HTTP 503",
+        "BAST_GEMINI_API_KEY_7 · HTTP 503",
+        "BAST_GEMINI_API_KEY_8 · HTTP 429"
+      ]
+    },
+    {
+      "batch_id": "s07-013:uncovered_ops_1",
+      "pass": "generate_security_scenarios",
+      "attempt": 1,
+      "call_ref": "20261207T150906Z-54f1fa/s07-013",
+      "state": "ok",
+      "started_at": "2026-12-07T18:03:51.135+00:00",
+      "ended_at": "2026-12-07T18:04:53.171+00:00",
+      "error": null,
+      "key_errors": [
+        "BAST_GEMINI_API_KEY · HTTP 503",
+        "BAST_GEMINI_API_KEY_2 · HTTP 503",
+        "BAST_GEMINI_API_KEY_3 · HTTP 503"
+      ]
+    },
+    {
+      "batch_id": "s07-014:uncovered_ops_2",
+      "pass": "generate_security_scenarios",
+      "attempt": 1,
+      "call_ref": "20261207T150906Z-54f1fa/s07-014",
+      "state": "ok",
+      "started_at": "2026-12-07T18:04:53.191+00:00",
+      "ended_at": "2026-12-07T18:05:11.603+00:00",
+      "error": null,
+      "key_errors": [
+        "BAST_GEMINI_API_KEY_5 · HTTP 503"
+      ]
+    },
+    {
+      "batch_id": "s07-015:uncovered_ops_3",
+      "pass": "generate_security_scenarios",
+      "attempt": 1,
+      "call_ref": "20261207T150906Z-54f1fa/s07-015",
+      "state": "ok",
+      "started_at": "2026-12-07T18:05:11.617+00:00",
+      "ended_at": "2026-12-07T18:06:22.249+00:00",
+      "error": null,
+      "key_errors": [
+        "BAST_GEMINI_API_KEY_7 · HTTP 503",
+        "BAST_GEMINI_API_KEY_8 · HTTP 503",
+        "BAST_GEMINI_API_KEY_9 · HTTP 503",
+        "BAST_GEMINI_API_KEY · HTTP 503",
+        "BAST_GEMINI_API_KEY_2 · HTTP 503"
+      ]
+    },
+    {
+      "batch_id": "s07-016:uncovered_ops_4",
+      "pass": "generate_security_scenarios",
+      "attempt": 1,
+      "call_ref": "20261207T150906Z-54f1fa/s07-016",
+      "state": "ok",
+      "started_at": "2026-12-07T18:06:22.257+00:00",
+      "ended_at": "2026-12-07T18:06:44.127+00:00",
+      "error": null
+    },
+    {
+      "batch_id": "s07-017:uncovered_claims_1",
+      "pass": "generate_security_scenarios",
+      "attempt": 1,
+      "call_ref": "20261207T150906Z-54f1fa/s07-017",
+      "state": "ok",
+      "started_at": "2026-12-07T18:06:44.136+00:00",
+      "ended_at": "2026-12-07T18:07:05.204+00:00",
+      "error": null,
+      "key_errors": [
+        "BAST_GEMINI_API_KEY_5 · HTTP 503"
+      ]
+    },
+    {
+      "batch_id": "s07-018:uncovered_claims_2",
+      "pass": "generate_security_scenarios",
+      "attempt": 1,
+      "call_ref": "20261207T150906Z-54f1fa/s07-018",
+      "state": "ok",
+      "started_at": "2026-12-07T18:07:05.220+00:00",
+      "ended_at": "2026-12-07T18:07:53.534+00:00",
+      "error": null,
+      "key_errors": [
+        "BAST_GEMINI_API_KEY_7 · HTTP 503",
+        "BAST_GEMINI_API_KEY_8 · HTTP 503",
+        "BAST_GEMINI_API_KEY_9 · HTTP 503",
+        "BAST_GEMINI_API_KEY · HTTP 503"
+      ]
+    },
+    {
+      "batch_id": "s07-019:uncovered_claims_3",
+      "pass": "generate_security_scenarios",
+      "attempt": 1,
+      "call_ref": "20261207T150906Z-54f1fa/s07-019",
+      "state": "ok",
+      "started_at": "2026-12-07T18:07:53.554+00:00",
+      "ended_at": "2026-12-07T18:08:21.344+00:00",
+      "error": null,
+      "key_errors": [
+        "BAST_GEMINI_API_KEY_3 · HTTP 503",
+        "BAST_GEMINI_API_KEY_4 · HTTP 503"
+      ]
+    },
+    {
+      "batch_id": "s07-020:uncovered_claims_4",
+      "pass": "generate_security_scenarios",
+      "attempt": 1,
+      "call_ref": "20261207T150906Z-54f1fa/s07-020",
+      "state": "ok",
+      "started_at": "2026-12-07T18:08:21.356+00:00",
+      "ended_at": "2026-12-07T18:08:39.870+00:00",
+      "error": null
+    },
+    {
+      "batch_id": "s07-021:uncovered_claims_5",
+      "pass": "generate_security_scenarios",
+      "attempt": 1,
+      "call_ref": "20261207T150906Z-54f1fa/s07-021",
+      "state": "ok",
+      "started_at": "2026-12-07T18:08:39.885+00:00",
+      "ended_at": "2026-12-07T18:08:53.987+00:00",
+      "error": null
+    }
+  ]
+}

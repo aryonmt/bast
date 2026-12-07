@@ -1,0 +1,20 @@
+{
+  "run_id": "20261207T150906Z-54f1fa",
+  "state": "COMPLETED",
+  "stage": "s10_report",
+  "started_at": "2026-12-07T15:09:19.427119Z",
+  "finished_at": "2026-12-07T18:26:50.982878Z",
+  "stage_outcomes": {
+    "s01_ingest": "ok",
+    "s02_extract": "ok",
+    "s03_structural_check": "ok",
+    "s04_semantic_judge": "ok",
+    "s05_matrix": "ok",
+    "s06_system_map": "ok",
+    "s07_objectives": "ok",
+    "s08_agent_loop": "ok",
+    "s09_adjudicator": "ok",
+    "s10_report": "ok"
+  },
+  "error_code": null
+}

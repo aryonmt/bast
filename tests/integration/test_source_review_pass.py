@@ -9,10 +9,10 @@ from pydantic import BaseModel
 from src.domain.blocks import Block, DocumentBlocks
 from src.modules.doc_analysis.analysis_intake import build_intake
 from src.modules.doc_analysis.analysis_package import load_package
-from src.modules.doc_analysis.s04_semantic_judge import SemanticJudgeStage
 from src.modules.doc_analysis.s05_matrix import MatrixStage
-from src.modules.doc_analysis.source_review import SourceReviewer
-from src.modules.doc_analysis.source_review_pass import run_source_review_pass
+from src.modules.doc_analysis.s4_semantic_judge import SemanticJudgeStage
+from src.modules.doc_analysis.s4_source_review import SourceReviewer
+from src.modules.doc_analysis.s4_source_review_pass import run_source_review_pass
 from src.modules.stage import StageContext
 from src.ports.llm_provider import LlmRequest, LlmResponse
 from tests.fakes.run_store import InMemoryRunStore

@@ -1,0 +1,138 @@
+"""Human-readable Persian Markdown report builder for stage 3 (``structural_report.md``)."""
+
+from __future__ import annotations
+
+from collections import Counter
+from typing import TYPE_CHECKING, Any
+
+from src.modules.doc_analysis.model_report import escape_code, escape_md
+
+if TYPE_CHECKING:
+    from src.domain.structural_model import ValidatedBusinessModel
+
+
+def _render_rejected_section(model: ValidatedBusinessModel) -> list[str]:
+    lines: list[str] = ["", "## موارد ردشده در چک ساختاری", ""]
+    rejected_items: list[str] = []
+    for label, items in (
+        ("موجودیت", model.entities),
+        ("نقش", model.business_roles),
+        ("فیلد", model.business_fields),
+        ("کارت", model.cards),
+        ("اصل صریح", model.explicit_principles),
+    ):
+        for item in items:
+            if item.get("validation_status") != "rejected":
+                continue
+            lid = escape_code(str(item.get("local_id", "نامشخص")))
+            source = item.get("source_blocks")
+            blocks = (
+                escape_code(", ".join(map(str, source))) if isinstance(source, list) else "ندارد"
+            )
+            err_codes = escape_code(
+                ", ".join(str(e.get("code", "")) for e in item.get("validation_errors", []))
+            )
+            rejected_items.append(f"- {label} `{lid}` (بندها: `{blocks}`): خطاها `{err_codes}`")
+    if rejected_items:
+        lines.extend(rejected_items)
+    else:
+        lines.append("- هیچ موردی در چک ساختاری رد نشد.")
+    return lines
+
+
+def _render_overrides_section(model: ValidatedBusinessModel) -> list[str]:
+    lines: list[str] = ["", "## نتیجه‌ی اعمال اصلاحات دستی (rules_override)", ""]
+    if not model.override_results:
+        lines.append("- هیچ فایل اصلاح دستی (`rules_override.json`) برای این اجرا ثبت نشده است.")
+        return lines
+    for outcome in model.override_results:
+        state = "اعمال شد" if outcome.applied else "رد شد"
+        target = f" روی `{escape_code(outcome.target)}`" if outcome.target else ""
+        key = f" -> `{escape_code(outcome.result_rule_key)}`" if outcome.result_rule_key else ""
+        codes = escape_code(", ".join(e.code for e in outcome.errors))
+        errs = f" (خطا: `{codes}`)" if outcome.errors else ""
+        action = escape_code(outcome.action)
+        lines.append(f"- ردیف {outcome.index + 1} (`{action}`{target}): {state}{key}{errs}")
+    return lines
+
+
+def _render_unresolved_and_warnings(model: ValidatedBusinessModel) -> list[str]:
+    lines: list[str] = ["", "## بندهای حل‌نشده و هشدارهای ساختاری", ""]
+    unresolved_cov = [c for c in model.block_coverage if c.disposition == "unresolved"]
+    if unresolved_cov:
+        for cov in unresolved_cov:
+            reason = escape_md(cov.reason or "")
+            lines.append(f"- بند `{escape_code(cov.block_id)}` (`{cov.reason_code}`): {reason}")
+    else:
+        lines.append("- هیچ بند حل‌نشده‌ای وجود ندارد.")
+
+    warnings = model.structural_validation.warnings
+    if warnings:
+        lines.append("")
+        for warn in warnings:
+            lines.append(f"- هشدار `{warn.code}`: {escape_md(warn.message)}")  # noqa: PERF401 - clearer as a loop with one step per item
+    return lines
+
+
+def _count_card_types(cards: list[dict[str, Any]]) -> list[str]:
+    counts = Counter(str(c.get("type", "unknown")) for c in cards)
+    if not counts:
+        return ["- هیچ کارت قاعده‌ای ثبت نشده است."]
+    return [f"- نوع `{escape_code(ctype)}`: {cnt} کارت" for ctype, cnt in sorted(counts.items())]
+
+
+def render_structural_report_fa(model: ValidatedBusinessModel) -> str:
+    """Render the Persian Markdown validation and coverage report for stage 3.
+
+    Args:
+        model: Stage 3 validated business model.
+
+    Returns:
+        UTF-8 Persian Markdown text for ``structural_report.md``.
+    """
+    sv = model.structural_validation
+    cs = model.coverage_summary
+
+    lines: list[str] = [
+        "# گزارش چک ساختاری و پوشش مدل کسب‌وکار (مرحله‌ی ۳)",
+        "",
+        f"- شناسه‌ی اجرا: `{escape_code(model.run_id)}`",
+        f"- هش سند: `{escape_code(model.document_hash)}`",
+        "",
+        "## خلاصه‌ی اعتبارسنجی ساختاری",
+        "",
+        "| بخش | کل | معتبر | فقط‌متنی | غیرفعال | ردشده |",
+        "|---|---:|---:|---:|---:|---:|",
+        f"| موجودیت‌ها | {sv.total_entities} | {sv.valid_entities} | 0 | 0 | "  # noqa: RUF001 - Persian text, the letters are intended
+        f"{sv.rejected_entities} |",
+        f"| نقش‌های کسب‌وکار | {sv.total_roles} | {sv.valid_roles} | 0 | 0 | {sv.rejected_roles} |",
+        f"| فیلدهای کسب‌وکار | {sv.total_fields} | {sv.valid_fields} | 0 | 0 | "
+        f"{sv.rejected_fields} |",
+        f"| کارت‌های قاعده | {sv.total_cards} | {sv.valid_cards} | "
+        f"{sv.valid_text_only_cards} | {sv.disabled_cards} | {sv.rejected_cards} |",
+        f"| اصل‌های صریح | {sv.total_principles} | {sv.valid_principles} | 0 | 0 | "
+        f"{sv.rejected_principles} |",
+        "",
+        "## خلاصه‌ی پوشش بندهای سند",
+        "",
+        "| وضعیت پوشش | تعداد بند |",
+        "|---|---:|",
+        f"| کل بندهای سند (`blocks.json`) | {cs.total_blocks} |",
+        f"| دارای قاعده (`has_rules`) | {cs.has_rules} |",
+        f"| پشتیبان (`supporting_only`) | {cs.supporting_only} |",
+        f"| زمینه‌ای (`context_only`) | {cs.context_only} |",
+        f"| غیرامنیتی در انتظار مرحله‌ی ۴ (`non_security`) | {cs.non_security_pending} |",
+        f"| حل‌نشده (`unresolved`) | {cs.unresolved} |",
+        f"| پرشده‌ی خودکار (بند ساختاری جاافتاده) | {cs.auto_filled_structural} |",
+        f"| جاافتاده‌ی غیرساختاری (`MISSING_FROM_EXTRACTION`) | {cs.missing_non_structural} |",
+        f"| تنزل‌یافته به‌دلیل رد همه‌ی کارت‌ها (`ALL_CARDS_REJECTED`) | "  # noqa: RUF001 - Persian text, the letters are intended
+        f"{cs.demoted_all_cards_rejected} |",
+        "",
+        "## تفکیک کارت‌ها بر اساس نوع",  # noqa: RUF001 - Persian text, the letters are intended
+        "",
+        *_count_card_types(model.cards),
+        *_render_rejected_section(model),
+        *_render_overrides_section(model),
+        *_render_unresolved_and_warnings(model),
+    ]
+    return "\n".join(lines) + "\n"

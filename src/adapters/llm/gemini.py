@@ -23,6 +23,7 @@ from pydantic import BaseModel
 from src.adapters.llm.answers import parse_answer
 from src.adapters.llm.gemini_diagnostics import quota_categories
 from src.ports.llm_provider import (
+    LlmModelNotFoundError,
     LlmOutputInvalidError,
     LlmRequest,
     LlmResponse,
@@ -37,6 +38,8 @@ logger = logging.getLogger(__name__)
 _UNAVAILABLE_STATUSES = frozenset({401, 403, 404, 429})
 _HTTP_OK = 200
 _HTTP_RATE_LIMITED = 429
+_HTTP_NOT_FOUND = 404
+_ERROR_TEXT_LIMIT = 300
 _HTTP_SERVER_ERROR = 500
 # Overload and gateway errors are transient: they are retried with the same bounded backoff.
 _TRANSIENT_STATUSES = frozenset({429, 500, 502, 503, 504})
@@ -58,6 +61,7 @@ class _Answer:
     quota: str | None = None
     finish_reason: str | None = None
     usage: dict[str, int] = field(default_factory=dict)
+    error_message: str = ""
 
     def diagnostic(self) -> str:
         """Describe how the answer ended, for the error of a rejected answer."""
@@ -114,6 +118,10 @@ class GeminiProvider:
         """
         started = time.monotonic()
         result = self._call_with_rate_limit_retry(request)
+        if result.status == _HTTP_NOT_FOUND:
+            detail = f": {result.error_message}" if result.error_message else ""
+            msg = f"gemini model '{self._model}' not found (HTTP 404){detail}"
+            raise LlmModelNotFoundError(msg)
         if result.status in _UNAVAILABLE_STATUSES or result.status >= _HTTP_SERVER_ERROR:
             suffix = f" (quota={result.quota})" if result.quota is not None else ""
             msg = f"gemini answered HTTP {result.status}{suffix}"
@@ -129,6 +137,9 @@ class GeminiProvider:
             # same request is sent again instead of asking the model to repair its JSON.
             msg = f"gemini answer ended before its finish reason ({result.diagnostic()})"
             raise LlmUnavailableError(msg)
+        if result.finish_reason == "MAX_TOKENS":
+            msg = f"gemini answer truncated at MAX_TOKENS [{result.diagnostic()}]"
+            raise LlmOutputInvalidError(msg, raw_text=result.text)
         try:
             parsed, dropped = parse_answer(request.response_schema, result.text)
         except LlmOutputInvalidError as exc:
@@ -205,6 +216,7 @@ class GeminiProvider:
                 request.on_key_error(f"{self._key_label} · HTTP {response.status_code}")
             return _Answer(
                 status=response.status_code,
+                error_message=_error_message(response),
                 retry_after=_retry_after_seconds(response),
                 quota=(
                     quota_categories(response.content)
@@ -247,6 +259,17 @@ class GeminiProvider:
                 "responseJsonSchema": request.response_schema.model_json_schema(),
             },
         }
+
+
+def _error_message(response: httpx.Response) -> str:
+    """Return the API's short error text (no request data, no key), bounded in length."""
+    try:
+        data = response.json()
+    except ValueError:
+        return ""
+    error = data.get("error") if isinstance(data, dict) else None
+    message = error.get("message") if isinstance(error, dict) else None
+    return message[:_ERROR_TEXT_LIMIT] if isinstance(message, str) else ""
 
 
 def _http_date(raw: str) -> datetime | None:

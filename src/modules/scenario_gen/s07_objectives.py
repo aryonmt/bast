@@ -35,6 +35,7 @@ from src.modules.scenario_gen.scenario_slicing import (
     build_uncovered_ops_slices,
 )
 from src.modules.scenario_gen.scenario_validator import validate_and_prioritize_scenarios
+from src.modules.stage import RunCancelled
 from src.ports.llm_provider import (
     LlmError,
     LlmOutputInvalidError,
@@ -79,10 +80,18 @@ class ObjectivesStage:
         api_catalog = _read_optional_json(ctx, CATALOG_ARTIFACT)
 
         slices = build_scenario_slices(package, system_map=system_map, api_catalog=api_catalog)
+        ctx.log(
+            STAGE_NAME,
+            f"قوانین به {len(slices)} برش تقسیم شدند؛ تولید سناریو روی 5 دسته و 17 زیرمحور...",
+            level="running",
+            details={"slices": len(slices)},
+        )
         progress = CallProgress(
             ctx.store, ctx.run_id, lambda text: str(self._redact(text)), preserve_existing=True
         )
-        all_drafts, all_na, failed_slices, last_error = self._run_slices(slices, progress)
+        all_drafts, all_na, failed_slices, last_error = self._run_slices(
+            slices, progress, is_cancelled=ctx.is_cancelled
+        )
         if slices and len(failed_slices) == len(slices) and last_error is not None:
             raise last_error
 
@@ -94,8 +103,15 @@ class ObjectivesStage:
         )
         artifact = first_pass
         if gap_slices:
+            ctx.log(
+                STAGE_NAME,
+                f"تولید دور دوم برای {len(gap_slices)} برش تکمیلی پوشش...",
+                level="running",
+            )
             missing_now = _missing_names(first_pass)
-            gap_drafts, gap_na, gap_failed, _ = self._run_slices(gap_slices, progress)
+            gap_drafts, gap_na, gap_failed, _ = self._run_slices(
+                gap_slices, progress, is_cancelled=ctx.is_cancelled
+            )
             all_drafts.extend(gap_drafts)
             all_na.extend(item for item in gap_na if item.sub_check in missing_now)
             failed_slices.extend(gap_failed)
@@ -142,6 +158,8 @@ class ObjectivesStage:
         self,
         slices: Sequence[ScenarioSlice],
         progress: CallProgress,
+        *,
+        is_cancelled: Callable[[], bool] | None = None,
     ) -> tuple[
         list[ScenarioDraft],
         list[NotApplicableItem],
@@ -153,6 +171,8 @@ class ObjectivesStage:
         failed: list[str] = []
         last_error: LlmError | None = None
         for slice_item in slices:
+            if is_cancelled is not None and is_cancelled():
+                raise RunCancelled
             try:
                 batch = self._generate_slice(slice_item, progress)
             except (LlmUnavailableError, LlmOutputInvalidError) as exc:
@@ -194,7 +214,13 @@ class ObjectivesStage:
                 progress.finish(index, "unavailable", str(exc))
                 raise
             else:
-                progress.finish(index, "ok")
+                if resp.dropped and not resp.parsed.scenarios and not resp.parsed.not_applicable:
+                    msg = f"all {len(resp.dropped)} generated item(s) failed schema validation"
+                    progress.finish(index, "invalid", msg, raw_output=resp.raw_text)
+                    last_error = LlmOutputInvalidError(msg, raw_text=resp.raw_text)
+                    continue
+                note = f"dropped {len(resp.dropped)} invalid item(s)" if resp.dropped else None
+                progress.finish(index, "ok", note)
                 return resp.parsed
         if last_error is not None:
             raise last_error
@@ -225,11 +251,12 @@ def _build_gap_slices(
 
 
 def _covered_operation_ids(scenarios: Iterable[SecurityScenario]) -> set[str]:
-    """Return operations bound by scenarios that survived validation."""
+    """Return operations bound by runnable scenarios that survived validation."""
     return {
         op_id
         for scenario in scenarios
         if scenario.api_binding is not None
+        and scenario.api_binding.binding_status in {"bound", "partial"}
         for op_id in scenario.api_binding.operation_ids
     }
 
