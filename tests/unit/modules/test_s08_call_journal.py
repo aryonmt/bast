@@ -164,3 +164,44 @@ def test_invalid_llm_output_keeps_raw_text_for_diagnosis() -> None:
     response_line = _parse(lines)[1]
     assert response_line["data"]["error_class"] == "LlmOutputInvalidError"
     assert response_line["data"]["raw_text"] == '{"value": 3'
+
+
+def test_response_preview_masks_secret_fields_in_json_bodies() -> None:
+    lines: list[str] = []
+    body = {"user": "alice", "password": "hunter2-very-secret"}
+    inner = _FakeHttp(response=TargetHttpResponse(status=200, json_data=body, text=""))
+    client = RecordingHttpClient(inner, _journal(lines))
+
+    client.send(TargetHttpRequest(method="GET", path="/api/me"))
+
+    raw = "\n".join(lines)
+    assert "hunter2-very-secret" not in raw
+    assert _parse(lines)[1]["data"]["body_preview"].count("alice") == 1
+
+
+def test_text_body_preview_masks_secret_fields() -> None:
+    lines: list[str] = []
+    text = '{"access_token": "abc.def.ghi-secret", "ok": true}'
+    inner = _FakeHttp(response=TargetHttpResponse(status=200, text=text))
+    client = RecordingHttpClient(inner, _journal(lines))
+
+    client.send(TargetHttpRequest(method="POST", path="/api/login"))
+
+    assert "abc.def.ghi-secret" not in "\n".join(lines)
+
+
+def test_llm_raw_text_masks_secret_fields_in_json() -> None:
+    lines: list[str] = []
+    llm = RecordingLlmProvider(_RawFailingLlm(), _journal(lines))
+    request = LlmRequest(system_prompt="s", user_prompt="u", response_schema=_Answer)
+
+    with pytest.raises(LlmOutputInvalidError):
+        llm.generate_structured(request)
+
+    assert "sk-leaked-value-123" not in "\n".join(lines)
+
+
+class _RawFailingLlm:
+    def generate_structured[T: BaseModel](self, request: LlmRequest[T]) -> LlmResponse[T]:
+        msg = "schema mismatch"
+        raise LlmOutputInvalidError(msg, raw_text='{"api_key": "sk-leaked-value-123"')

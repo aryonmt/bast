@@ -97,3 +97,24 @@ def test_known_secret_never_survives_in_output(secret, prefix, suffix):
     secret = f"zq-{secret}"
     result = Redactor([secret])({"m": f"{prefix}{secret}{suffix}", "n": [f"{secret}{secret}"]})
     assert secret not in str(result)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        '{"password": "hunter2-very-secret", "name": "ali"}',
+        '{"access_token":"eyJhbGciOi.payload.sig", "ok": true}',
+        '{"api_key": "k-123456789"}',
+    ],
+)
+def test_secret_fields_inside_json_text_are_masked(text: str) -> None:
+    result = str(Redactor()(text))
+    assert "hunter2-very-secret" not in result
+    assert "eyJhbGciOi" not in result
+    assert "k-123456789" not in result
+    assert REDACTED in result
+
+
+def test_non_secret_fields_inside_json_text_are_kept() -> None:
+    result = str(Redactor()('{"password": "hunter2", "name": "ali"}'))
+    assert '"name": "ali"' in result

@@ -26,6 +26,11 @@ _SENSITIVE_VALUE = (
     re.compile(r"\beyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+"),
     re.compile(r"\bsk-[A-Za-z0-9_-]{16,}"),
 )
+# A quoted credential-like key followed by a quoted value, as found inside JSON text.
+_SENSITIVE_JSON_FIELD = re.compile(
+    r'(?i)("[^"\n]*(?:password|passwd|secret|token|credential|api[-_]?key|private[-_]?key'
+    r'|authorization|cookie)[^"\n]*"\s*:\s*")([^"\n]*)(")'
+)
 
 
 class Redactor:
@@ -68,7 +73,7 @@ class Redactor:
             text = text.replace(secret, REDACTED)
         for pattern in _SENSITIVE_VALUE:
             text = pattern.sub(REDACTED, text)
-        return text
+        return _SENSITIVE_JSON_FIELD.sub(lambda m: f"{m.group(1)}{REDACTED}{m.group(3)}", text)
 
 
 def redact(value: object, known_secrets: Iterable[str] = ()) -> object:

@@ -61,6 +61,25 @@ class CallJournal:
         """Write the ``response`` line for the call with sequence number ``seq``."""
         self._write(seq, kind, "response", data)
 
+    def preview(self, value: object) -> str:
+        """Return a masked, bounded text preview of a response body.
+
+        Masking happens before truncation, so a secret cannot be cut in half and survive.
+
+        Args:
+            value: Parsed JSON value or raw response text.
+
+        Returns:
+            At most ``_PREVIEW_LIMIT`` characters of the redacted value.
+        """
+        masked = self._redact(value)
+        text = (
+            masked
+            if isinstance(masked, str)
+            else json.dumps(masked, ensure_ascii=False, default=str)
+        )
+        return text[:_PREVIEW_LIMIT]
+
     def _write(self, seq: int, kind: str, phase: str, data: Mapping[str, object]) -> None:
         line = {"seq": seq, "kind": kind, "phase": phase, "data": self._redact(dict(data))}
         self._append(json.dumps(line, ensure_ascii=False, default=str) + "\n")
@@ -115,7 +134,9 @@ class RecordingHttpClient:
                 "duration_ms": response.duration_ms,
                 "blocked_by_safety": response.blocked_reason,
                 "error": response.error,
-                "body_preview": _preview(response),
+                "body_preview": self._journal.preview(
+                    response.json_data if response.json_data is not None else response.text
+                ),
             },
         )
         return response
@@ -182,12 +203,6 @@ class RecordingLlmProvider:
             },
         )
         return response
-
-
-def _preview(response: TargetHttpResponse) -> str:
-    if response.json_data is not None:
-        return json.dumps(response.json_data, ensure_ascii=False, default=str)[:_PREVIEW_LIMIT]
-    return response.text[:_PREVIEW_LIMIT]
 
 
 def _llm_error_data(exc: LlmError) -> dict[str, Any]:
