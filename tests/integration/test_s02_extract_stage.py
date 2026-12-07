@@ -76,6 +76,9 @@ class _MemoryRunStore:
             size_bytes=len(raw),
         )
 
+    def append_text(self, run_id: str, name: str, text: str) -> None:
+        self.files[(run_id, name)] = self.files.get((run_id, name), "") + text
+
     def read_text(self, run_id: str, name: str) -> str:
         return self.files[(run_id, name)]
 

@@ -20,6 +20,10 @@ class RunStore(Protocol):
         """Store UTF-8 text and return its reference."""
         ...
 
+    def append_text(self, run_id: str, name: str, text: str) -> None:
+        """Append UTF-8 text to an artifact, creating it if needed (for line-based journals)."""
+        ...
+
     def read_text(self, run_id: str, name: str) -> str:
         """Return the stored text; raises ``RunNotFoundError`` if it does not exist."""
         ...

@@ -9,6 +9,13 @@ from src.domain.s08_execution import ExecutionResults
 from src.domain.scenarios import ObjectivesArtifact
 from src.domain.system_map import AccountRef, ApiCatalog, SystemMap
 from src.kernel.errors import RunNotFoundError
+from src.kernel.redaction import Redactor
+from src.modules.execution.s08_call_journal import (
+    CALL_JOURNAL_ARTIFACT,
+    CallJournal,
+    RecordingHttpClient,
+    RecordingLlmProvider,
+)
 from src.modules.execution.s08_scenario_executor import (
     DEFAULT_MAX_SCENARIOS,
     ExecutionDeps,
@@ -30,7 +37,7 @@ _SYSTEM_MAP_ARTIFACT = "system_map.json"
 _OBJECTIVES_ARTIFACT = "objectives.json"
 
 
-def run_stage8(
+def run_stage8(  # noqa: PLR0913 - explicit stage inputs, all keyword-only
     *,
     ctx: StageContext,
     http_client: TargetHttpClient,
@@ -38,8 +45,12 @@ def run_stage8(
     secret_lookup: Callable[[str], str | None] | None = None,
     llm: LlmProvider | None = None,
     max_scenarios: int = DEFAULT_MAX_SCENARIOS,
+    redact: Callable[[object], object] | None = None,
 ) -> ExecutionResults:
-    """Authenticate test accounts, discover world state and execute bound stage-7 scenarios."""
+    """Authenticate test accounts, discover world state and execute bound stage-7 scenarios.
+
+    Every HTTP and LLM call is journaled to ``s08_calls.jsonl`` before it is sent.
+    """
     catalog, system_map = _load_stage6_artifacts(ctx)
     if catalog is None or system_map is None:
         return ExecutionResults(
@@ -47,8 +58,15 @@ def run_stage8(
             safety_stats=http_client.stats(),
             skipped="missing_stage6_artifacts",
         )
+    ctx.store.write_text(ctx.run_id, CALL_JOURNAL_ARTIFACT, "")
+    journal = CallJournal(
+        lambda line: ctx.store.append_text(ctx.run_id, CALL_JOURNAL_ARTIFACT, line),
+        redact=redact or Redactor(),
+    )
+    recording_http = RecordingHttpClient(http_client, journal)
+    recording_llm = RecordingLlmProvider(llm, journal) if llm is not None else None
     sessions = SessionManager(
-        http_client=http_client,
+        http_client=recording_http,
         catalog=catalog,
         system_map=system_map,
         accounts=accounts,
@@ -56,7 +74,7 @@ def run_stage8(
     )
     session_records = sessions.authenticate_all()
     world_state = discover_world_state(
-        http_client=http_client,
+        http_client=recording_http,
         catalog=catalog,
         system_map=system_map,
         sessions=sessions,
@@ -70,8 +88,8 @@ def run_stage8(
                 system_map=system_map,
                 sessions=sessions,
                 world=world_state,
-                http_client=http_client,
-                llm=llm,
+                http_client=recording_http,
+                llm=recording_llm,
             ),
             max_scenarios=max_scenarios,
         )

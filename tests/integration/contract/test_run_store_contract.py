@@ -37,6 +37,12 @@ def test_text_round_trip(store):
     assert store.read_text(RUN, "note.md") == "متن"
 
 
+def test_append_text_adds_lines_in_order(store):
+    store.append_text(RUN, "s08_calls.jsonl", '{"seq": 1}\n')
+    store.append_text(RUN, "s08_calls.jsonl", '{"seq": 2}\n')
+    assert store.read_text(RUN, "s08_calls.jsonl") == '{"seq": 1}\n{"seq": 2}\n'
+
+
 def test_missing_artifact_raises_run_not_found(store):
     with pytest.raises(RunNotFoundError):
         store.read_text(RUN, "missing.json")

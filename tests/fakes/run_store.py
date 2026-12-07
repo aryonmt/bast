@@ -18,6 +18,10 @@ class InMemoryRunStore:
     def write_text(self, run_id: str, name: str, text: str) -> ArtifactRef:
         return self._write(run_id, name, text.encode("utf-8"))
 
+    def append_text(self, run_id: str, name: str, text: str) -> None:
+        key = (validate_run_id(run_id), validate_artifact_name(name))
+        self.files[key] = self.files.get(key, b"") + text.encode("utf-8")
+
     def read_text(self, run_id: str, name: str) -> str:
         key = (validate_run_id(run_id), validate_artifact_name(name))
         try:

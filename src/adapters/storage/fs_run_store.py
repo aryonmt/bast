@@ -82,6 +82,18 @@ class FsRunStore:
         """Store UTF-8 text atomically and return its reference."""
         return self._write(run_id, name, text.encode("utf-8"))
 
+    def append_text(self, run_id: str, name: str, text: str) -> None:
+        """Append UTF-8 text in place, so each journal line is written as one append.
+
+        Appends are not atomic like ``write_text``; a reader may see a partial last line
+        while a run is still going, which is acceptable for a debugging journal.
+        """
+        path = self.path_for(run_id, name)
+        with _WRITE_LOCK:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            with path.open("a", encoding="utf-8", newline="") as handle:
+                handle.write(text)
+
     def read_text(self, run_id: str, name: str) -> str:
         """Return the stored text.
 

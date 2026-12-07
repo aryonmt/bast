@@ -94,6 +94,7 @@ class AgentLoopStage:
                 secret_lookup=self._execution.secret_lookup,
                 llm=self._execution.llm,
                 max_scenarios=self._execution.max_scenarios,
+                redact=self._execution.redact,
             )
             payload: object = results.model_dump(mode="json")
             if self._execution.redact is not None:
